@@ -293,6 +293,8 @@ td.n,th.n{font-variant-numeric:tabular-nums}
 }
 
 /* Pending request notification: high contrast and readable on iPhone */
+/* The hidden attribute must always win over mobile flex styling */
+#nt[hidden]{display:none!important}
 #nt{
   background:#eaf2ff!important;
   color:#142b47!important;
