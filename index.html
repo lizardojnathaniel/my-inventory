@@ -151,7 +151,7 @@ function renderDet(){
   ${Array.isArray(i.images) && i.images.length ? `
     <h3>Item Photos (${i.images.length})</h3>
     <div class="photo-grid">
-      ${i.images.filter(p=>p&&typeof p.url==="string"&&/^https:\/\/res\\.cloudinary\\.com\/dg0tuchb\//.test(p.url)).map((p,n)=>`
+      ${i.images.filter(p=>p&&typeof p.url==="string"&&/^https:\/\/res\.cloudinary\.com\/dg0tuchb\//.test(p.url)).map((p,n)=>`
         <a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">
           <img src="${esc(p.url)}" alt="${esc(i.name)} photo ${n+1}" loading="lazy">
         </a>
