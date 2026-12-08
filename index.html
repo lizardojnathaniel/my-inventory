@@ -225,8 +225,8 @@ document.addEventListener("click",e=>{
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.dataset.item){sel=e.target.dataset.item;renderList();renderDet()}});
 $("q").addEventListener("input",e=>{q=e.target.value;renderList()});
 
-const CLOUDINARY_UPLOAD_FUNCTION = "https://asia-southeast1-rig-site-inventory.cloudfunctions.net/createCloudinarySignature";
 const CLOUDINARY_CLOUD_NAME = "dg0tuchb";
+const CLOUDINARY_UPLOAD_PRESET = "jnl_inventory_unsigned";
 
 $("det").addEventListener("change", async e => {
   const input = e.target;
@@ -260,7 +260,6 @@ $("det").addEventListener("change", async e => {
   let uploadedCount = 0;
 
   try {
-    const token = await AUTH.currentUser.getIdToken();
 
     for (const file of selected) {
       if (!file.type.startsWith("image/")) {
@@ -272,27 +271,9 @@ $("det").addEventListener("change", async e => {
         continue;
       }
 
-      stat("Preparing " + file.name + "...");
-      const signatureResponse = await fetch(CLOUDINARY_UPLOAD_FUNCTION, {
-        method: "POST",
-        headers: {
-          "Authorization": "Bearer " + token,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({itemId: item.id})
-      });
-      const signed = await signatureResponse.json();
-      if (!signatureResponse.ok) {
-        throw new Error(signed.error || "Could not authorize photo upload.");
-      }
-
       const form = new FormData();
       form.append("file", file);
-      form.append("api_key", signed.api_key);
-      form.append("timestamp", signed.timestamp);
-      form.append("folder", signed.folder);
-      form.append("public_id", signed.public_id);
-      form.append("signature", signed.signature);
+      form.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
 
       stat("Uploading " + file.name + "...");
       const uploadResponse = await fetch(
