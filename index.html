@@ -329,6 +329,17 @@ td.n,th.n{font-variant-numeric:tabular-nums}
   #nt button{font-size:15px!important;padding:10px 16px!important}
 }
 
+/* Show item identifiers in read-only/view-only mode (not only on printouts) */
+body.view #det .viewmeta{
+  display:block!important;
+  color:#263b55!important;
+  opacity:1!important;
+  font-size:16px!important;
+  font-weight:650!important;
+  line-height:1.5!important;
+  margin:5px 0!important;
+}
+
 </style><link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#0b7a3a">
@@ -407,7 +418,7 @@ function renderDet(){
   const rows=[...i.tx].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0).map(t=>{run+=t.type==="IN"?t.q:-t.q;return{...t,b:run}}).filter(t=>(!hf||t.d>=hf)&&(!ht||t.d<=ht)).reverse();
   $("det").innerHTML=`<img class="logo pronly" src="${LOGO}" alt="JNL">
   <h2>${esc(i.name)}</h2>
-  ${i.pn?`<p class="pronly">Part no. ${esc(i.pn)}</p>`:""}${i.loc?`<p class="pronly">Location: ${esc(i.loc)}</p>`:""}<p class="noprint mo"><label>Part no. <input id="ip" value="${esc(i.pn||"")}" placeholder="optional"></label> <label>Location <input id="il" value="${esc(i.loc||"")}" placeholder="optional"></label> <label>Barcode <input id="ic" value="${esc(i.bc||"")}" placeholder="optional"></label><button data-act="scanitem">Scan</button></p>
+  ${i.pn?`<p class="pronly viewmeta">Part no. ${esc(i.pn)}</p>`:""}${i.loc?`<p class="pronly viewmeta">Location: ${esc(i.loc)}</p>`:""}<p class="noprint mo"><label>Part no. <input id="ip" value="${esc(i.pn||"")}" placeholder="optional"></label> <label>Location <input id="il" value="${esc(i.loc||"")}" placeholder="optional"></label> <label>Barcode <input id="ic" value="${esc(i.bc||"")}" placeholder="optional"></label><button data-act="scanitem">Scan</button></p>
   ${SUBS[i.cat]?`<p class="noprint mo"><label>Section <select id="is"><option value="">Unassigned</option>${SUBS[i.cat].map(s=>`<option${i.sub===s?" selected":""}>${esc(s)}</option>`).join("")}</select></label></p>${i.sub?`<p class="pronly">${esc(i.sub)}</p>`:""}`:""}
   <div class="big">${bal(i)} <span class="mu" style="font-size:15px;font-weight:400">${esc(i.unit)} in stock</span></div>
   ${Array.isArray(i.images) && i.images.length ? `
