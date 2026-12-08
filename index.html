@@ -228,52 +228,68 @@ td.n,th.n{font-variant-numeric:tabular-nums}
   input::placeholder{color:#64748b!important;opacity:1!important}
 }
 
-/* iPhone: readable item headings and compact stock-history cards */
+/* iPhone: clear section headings and easy-to-scan stock history */
 @media(max-width:600px){
-  #det h2,#det h3,#det h2 *,#det h3 *{
-    color:#17263b!important;opacity:1!important;text-shadow:none!important;
+  main section h2,main section h3,
+  #list h2,#det h2,#det h3{
+    color:#17263b!important;opacity:1!important;
+    text-shadow:none!important;font-weight:800!important;
   }
-  #det h3{font-weight:800!important;font-size:17px!important}
+  main section p,main section label,main section .mu,
+  #det p,#det label,#det .mu{
+    color:#34465d!important;opacity:1!important;
+  }
   #det .big,#det .big span{color:#145ab0!important}
-  #det label,#det p,#det .mu{color:#34465d!important;opacity:1!important}
   #det .history-scroll{overflow:visible!important;border:0!important}
   #det .history-scroll table,
   #det .history-scroll tbody{display:block!important;width:100%!important}
   #det .history-scroll thead{display:none!important}
   #det .history-scroll tr{
-    display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));
-    gap:0 12px;background:#fff!important;border:1px solid #dce4ef;
-    border-radius:10px;margin:0 0 12px;overflow:hidden;
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-template-areas:
+      "date type"
+      "qty balance"
+      "name name"
+      "remarks remarks"
+      "action action";
+    gap:0 10px;background:#fff!important;
+    border:1px solid #cbd8e8!important;border-radius:12px;
+    margin:0 0 12px;overflow:hidden;
   }
   #det .history-scroll td{
-    display:flex!important;flex-direction:column;justify-content:flex-start;
-    min-width:0!important;padding:10px 11px!important;
-    border-bottom:1px solid #edf1f6!important;
-    color:#17263b!important;font-size:15px!important;line-height:1.35!important;
-    overflow-wrap:anywhere;
+    display:flex!important;flex-direction:column;justify-content:center;
+    min-width:0!important;padding:10px 12px!important;
+    border-bottom:1px solid #e5ebf3!important;
+    background:#fff!important;color:#17263b!important;
+    font-size:15px!important;line-height:1.4!important;
+    overflow-wrap:anywhere;text-align:left!important;
   }
   #det .history-scroll td::before{
-    display:block;color:#52647b;font-size:10px;font-weight:800;
-    letter-spacing:.07em;margin-bottom:4px;
+    display:block;color:#465a74!important;font-size:11px!important;
+    font-weight:850!important;letter-spacing:.075em;margin-bottom:4px;
   }
-  #det .history-scroll td:nth-child(1)::before{content:"DATE"}
-  #det .history-scroll td:nth-child(2)::before{content:"TYPE"}
-  #det .history-scroll td:nth-child(3)::before{content:"QTY"}
-  #det .history-scroll td:nth-child(4)::before{content:"NAME"}
-  #det .history-scroll td:nth-child(5)::before{content:"REMARKS"}
-  #det .history-scroll td:nth-child(6)::before{content:"BALANCE"}
-  #det .history-scroll td:nth-child(4),
-  #det .history-scroll td:nth-child(5){grid-column:1/-1}
+  #det .history-scroll td:nth-child(1){grid-area:date}
+  #det .history-scroll td:nth-child(2){grid-area:type}
+  #det .history-scroll td:nth-child(3){grid-area:qty}
+  #det .history-scroll td:nth-child(4){grid-area:name}
+  #det .history-scroll td:nth-child(5){grid-area:remarks}
   #det .history-scroll td:nth-child(6){
-    background:#edf4ff!important;color:#124f98!important;font-weight:800;
-    border-radius:0 0 0 8px;
+    grid-area:balance;background:#edf4ff!important;
+    color:#124f98!important;font-weight:850!important;
   }
   #det .history-scroll td:nth-child(7){
-    grid-column:1/-1;align-items:flex-end;border-bottom:0!important;
+    grid-area:action;align-items:flex-end;border-bottom:0!important;
   }
+  #det .history-scroll td:nth-child(1)::before{content:"DATE"}
+  #det .history-scroll td:nth-child(2)::before{content:"TRANSACTION"}
+  #det .history-scroll td:nth-child(3)::before{content:"QUANTITY"}
+  #det .history-scroll td:nth-child(4)::before{content:"RECEIVED FROM / ISSUED TO"}
+  #det .history-scroll td:nth-child(5)::before{content:"REMARKS"}
+  #det .history-scroll td:nth-child(6)::before{content:"RUNNING BALANCE"}
   #det .history-scroll td:nth-child(7)::before{content:""}
-  #det .history-scroll td.in{color:#137344!important}
-  #det .history-scroll td.out{color:#b4232c!important}
+  #det .history-scroll td.in{color:#137344!important;font-weight:750!important}
+  #det .history-scroll td.out{color:#b4232c!important;font-weight:750!important}
 }
 
 </style><link rel="manifest" href="manifest.webmanifest">
