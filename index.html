@@ -292,6 +292,41 @@ td.n,th.n{font-variant-numeric:tabular-nums}
   #det .history-scroll td.out{color:#b4232c!important;font-weight:750!important}
 }
 
+/* Pending request notification: high contrast and readable on iPhone */
+#nt{
+  background:#eaf2ff!important;
+  color:#142b47!important;
+  border:1px solid #b8cbea!important;
+  border-left:5px solid #1769c2!important;
+  border-radius:12px!important;
+  padding:14px 16px!important;
+  gap:10px!important;
+}
+#ntt{
+  color:#142b47!important;
+  font-weight:800!important;
+  line-height:1.4!important;
+  opacity:1!important;
+}
+#nt button{
+  background:#fff!important;
+  color:#173b63!important;
+  border:1px solid #9db8d8!important;
+  font-weight:750!important;
+  opacity:1!important;
+  min-height:44px!important;
+}
+#nt #ntv{
+  background:#1769c2!important;
+  color:#fff!important;
+  border-color:#1769c2!important;
+}
+@media(max-width:600px){
+  #nt{display:flex!important;flex-wrap:wrap!important;align-items:center!important}
+  #ntt{flex:1 1 100%!important;font-size:17px!important}
+  #nt button{font-size:15px!important;padding:10px 16px!important}
+}
+
 </style><link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#0b7a3a">
