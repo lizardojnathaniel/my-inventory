@@ -63,6 +63,12 @@ tr.it:hover,tr.sel{background:var(--ac2)}
 .big{font-size:28px;font-weight:700}
 .mu{color:var(--mu)}
 .x{padding:2px 8px}
+
+.photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin:12px 0}
+.photo-grid img{width:100%;height:110px;object-fit:cover;border-radius:8px;border:1px solid var(--bd);cursor:pointer}
+.photo-grid a{display:block}
+.photo-upload{padding:12px;margin:12px 0;border:1px dashed var(--bd);border-radius:8px}
+.photo-upload input{width:100%;margin-top:8px}
 </style><link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#0b7a3a">
@@ -142,6 +148,22 @@ function renderDet(){
   ${i.pn?`<p class="pronly">Part no. ${esc(i.pn)}</p>`:""}${i.loc?`<p class="pronly">Location: ${esc(i.loc)}</p>`:""}<p class="noprint mo"><label>Part no. <input id="ip" value="${esc(i.pn||"")}" placeholder="optional"></label> <label>Location <input id="il" value="${esc(i.loc||"")}" placeholder="optional"></label> <label>Barcode <input id="ic" value="${esc(i.bc||"")}" placeholder="optional"></label><button data-act="scanitem">Scan</button></p>
   ${SUBS[i.cat]?`<p class="noprint mo"><label>Section <select id="is"><option value="">Unassigned</option>${SUBS[i.cat].map(s=>`<option${i.sub===s?" selected":""}>${esc(s)}</option>`).join("")}</select></label></p>${i.sub?`<p class="pronly">${esc(i.sub)}</p>`:""}`:""}
   <div class="big">${bal(i)} <span class="mu" style="font-size:15px;font-weight:400">${esc(i.unit)} in stock</span></div>
+  ${Array.isArray(i.images) && i.images.length ? `
+    <h3>Item Photos (${i.images.length})</h3>
+    <div class="photo-grid">
+      ${i.images.filter(p=>p&&typeof p.url==="string"&&/^https:\/\/res\\.cloudinary\\.com\/dg0tuchb\//.test(p.url)).map((p,n)=>`
+        <a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">
+          <img src="${esc(p.url)}" alt="${esc(i.name)} photo ${n+1}" loading="lazy">
+        </a>
+      `).join("")}
+    </div>
+  ` : '<p class="mu">No photos uploaded yet.</p>'}
+
+  <div class="photo-upload noprint mo">
+    <b>Upload Item Photos</b>
+    <p class="mu">Select multiple photos. Maximum 12 photos per item; 10 MB per photo.</p>
+    <input id="photoFiles" type="file" accept="image/*" multiple>
+  </div>
   <div class="row noprint mo" style="margin-top:12px">
    <select id="tt" aria-label="Type"><option value="IN">Stock in</option><option value="OUT">Stock out</option></select>
    <input id="tq" type="number" min="1" placeholder="Qty" aria-label="Quantity">
@@ -202,6 +224,110 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.dataset.item){sel=e.target.dataset.item;renderList();renderDet()}});
 $("q").addEventListener("input",e=>{q=e.target.value;renderList()});
+
+const CLOUDINARY_UPLOAD_FUNCTION = "https://asia-southeast1-rig-site-inventory.cloudfunctions.net/createCloudinarySignature";
+const CLOUDINARY_CLOUD_NAME = "dg0tuchb";
+
+$("det").addEventListener("change", async e => {
+  const input = e.target;
+  if (input.id !== "photoFiles") return;
+
+  if (role !== "master" || fileView) {
+    stat("Only the master account can upload photos.");
+    return;
+  }
+
+  const item = find(sel);
+  const files = Array.from(input.files || []);
+  if (!item || !files.length) return;
+
+  item.images = Array.isArray(item.images) ? item.images : [];
+  const available = 12 - item.images.length;
+  if (available <= 0) {
+    stat("This item already has 12 photos.");
+    input.value = "";
+    return;
+  }
+
+  if (!AUTH || !AUTH.currentUser || !navigator.onLine) {
+    stat("Sign in to the master account while online before uploading photos.");
+    input.value = "";
+    return;
+  }
+
+  const selected = files.slice(0, available);
+  input.disabled = true;
+  let uploadedCount = 0;
+
+  try {
+    const token = await AUTH.currentUser.getIdToken();
+
+    for (const file of selected) {
+      if (!file.type.startsWith("image/")) {
+        stat("Skipped " + file.name + ": not an image.");
+        continue;
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        stat("Skipped " + file.name + ": maximum size is 10 MB.");
+        continue;
+      }
+
+      stat("Preparing " + file.name + "...");
+      const signatureResponse = await fetch(CLOUDINARY_UPLOAD_FUNCTION, {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + token,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({itemId: item.id})
+      });
+      const signed = await signatureResponse.json();
+      if (!signatureResponse.ok) {
+        throw new Error(signed.error || "Could not authorize photo upload.");
+      }
+
+      const form = new FormData();
+      form.append("file", file);
+      form.append("api_key", signed.api_key);
+      form.append("timestamp", signed.timestamp);
+      form.append("folder", signed.folder);
+      form.append("public_id", signed.public_id);
+      form.append("signature", signed.signature);
+
+      stat("Uploading " + file.name + "...");
+      const uploadResponse = await fetch(
+        "https://api.cloudinary.com/v1_1/" + CLOUDINARY_CLOUD_NAME + "/image/upload",
+        {method:"POST", body:form}
+      );
+      const result = await uploadResponse.json();
+      if (!uploadResponse.ok) {
+        throw new Error(result.error?.message || "Cloudinary upload failed.");
+      }
+
+      item.images.push({
+        url: result.secure_url,
+        publicId: result.public_id,
+        width: result.width,
+        height: result.height
+      });
+      save();
+      uploadedCount++;
+      renderDet();
+      stat(uploadedCount + " photo(s) uploaded and saved.");
+    }
+
+    if (uploadedCount) stat(uploadedCount + " photo(s) successfully uploaded.");
+  } catch (error) {
+    console.error("Photo upload error:", error);
+    stat("Photo upload failed: " + error.message);
+  } finally {
+    const currentInput = $("photoFiles");
+    if (currentInput) {
+      currentInput.value = "";
+      currentInput.disabled = false;
+    }
+  }
+});
 async function saveAs(data,def,key,mime,ext){
   let nm=def;try{nm=localStorage.getItem("rig-name-"+key)||def}catch(e){}
   if(window.showSaveFilePicker){
