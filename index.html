@@ -380,7 +380,7 @@ body.view #det .viewmeta{
 <script>
 const CATS=["Accumulator","Drawworks","Mud Pump","Mud System","BOP","SCR","Top Drive & ST80","Lift","Handling Tools & Rotating","Generator","Electrical","Consumables"];
 const K="rig-inv-v1";
-let S={items:[]},cat=0,sel=null,q="",armed=null;
+let S={items:[]},cat=-1,sel=null,q="",armed=null;
 try{const r=localStorage.getItem(K);if(r)S=JSON.parse(r)}catch(e){}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}queueSync()};
 const $=id=>document.getElementById(id);
