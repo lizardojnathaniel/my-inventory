@@ -698,7 +698,7 @@ async function readWorkbook(buf){
 $("xex").onclick=()=>{
   const items=[...S.items].sort((a,b)=>a.cat-b.cat||a.name.localeCompare(b.name));
   const I=[["ID","Tab","Section","Item","Part No","Location","Barcode","Unit","Current Stock"]];
-  items.forEach(i=>I.push([i.id,CATS[i.cat]||"",i.sub||"",i.name,i.pn||"",i.loc||"",i.bc||"",i.unit,bal(i)]));
+  items.forEach(i=>I.push([i.id,CATS[i.cat]||"",i.sub||"",i.name,i.brand||"",i.jde||"",i.pn||"",i.loc||"",i.bc||"",i.unit,bal(i)]));
   const T=[["Item ID","Tab","Item","Date","Type","Qty","Name","Remarks"]];
   items.forEach(i=>[...i.tx].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0).forEach(t=>T.push([i.id,CATS[i.cat]||"",i.name,t.d,t.type==="IN"?"Stock in":"Stock out",t.q,t.w||"",t.n||""])));
   saveAs(makeXlsx([["Items",I,[10,24,14,36,16,18,18,8,14]],["Transactions",T,[10,24,36,12,10,8,20,30]]]),"rig-inventory.xlsx","rig-excel","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",".xlsx");
@@ -762,7 +762,7 @@ $("iba").onclick=()=>{
 $("csv").onclick=()=>{
   const c=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';
   const L=[["Category","Item","Part No","Location","Barcode","Unit","Date","Type","Qty","Name","Remarks"].map(c).join(",")];
-  S.items.forEach(i=>i.tx.forEach(t=>L.push([CATS[i.cat]+(i.sub?" / "+i.sub:""),i.name,i.pn||"",i.loc||"",i.bc||"",i.unit,t.d,t.type,t.q,t.w,t.n].map(c).join(","))));
+  S.items.forEach(i=>i.tx.forEach(t=>L.push([CATS[i.cat]+(i.sub?" / "+i.sub:""),i.name,i.brand||"",i.jde||"",i.pn||"",i.loc||"",i.bc||"",i.unit,t.d,t.type,t.q,t.w,t.n].map(c).join(","))));
   dl("rig-inventory-history.csv",L.join("\n"),"text/csv")};
 function dl(n,s,m){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([s],{type:m}));a.download=n;a.click()}
 $("imp").onclick=()=>$("file").click();
@@ -794,7 +794,7 @@ function detHtml(i,rows){
  ${wl.length?`<h3>Top withdrawers</h3><div class="scroll"><table><thead><tr><th>Name</th><th class="n">Withdrawn</th></tr></thead><tbody>${wl.map(([n,q])=>`<tr><td>${esc(n)}</td><td class="n">${q} ${u}</td></tr>`).join("")}</tbody></table></div>`:""}`}
 const terms=s=>s.toLowerCase().split(",").map(x=>x.trim()).filter(Boolean);
 function pickHtml(){
- const L=S.items.filter(i=>(rc==="ALL"||String(i.cat)===rc)&&(rs==="ALL"||!SUBS[rc]||(SUBS[rc].includes(i.sub)?i.sub:"NONE")===rs)&&(!terms(rq).length||terms(rq).some(w=>(i.name+" "+(i.pn||"")+" "+(i.loc||"")+" "+(i.bc||"")).toLowerCase().includes(w)))).sort((a,b)=>a.cat-b.cat||a.name.localeCompare(b.name));
+ const L=S.items.filter(i=>(rc==="ALL"||String(i.cat)===rc)&&(rs==="ALL"||!SUBS[rc]||(SUBS[rc].includes(i.sub)?i.sub:"NONE")===rs)&&(!terms(rq).length||terms(rq).some(w=>(i.name+" "+(i.brand||"")+" "+(i.jde||"")+" "+(i.pn||"")+" "+(i.loc||"")+" "+(i.bc||"")).toLowerCase().includes(w)))).sort((a,b)=>a.cat-b.cat||a.name.localeCompare(b.name));
  return `<details id="rd" class="noprint"${ropen?" open":""} style="margin-bottom:10px"><summary>Pick items${rsel.length?" ("+rsel.length+" selected)":""}</summary>${rsel.length?`<div class="row" style="margin-top:8px">${rsel.map(id=>{const x=find(id);return x?`<button data-unpick="${id}">${esc(x.name)} (${esc(CATS[x.cat])}) ✕</button>`:""}).join("")}</div><p class="mu">The report shows these picked items from all tabs. Change the tab or search below to find more items to tick.</p>`:""}<div class="row" style="margin-top:8px"><button id="rclr">Clear selection</button></div><div style="max-height:220px;overflow:auto">${L.length?L.map(i=>`<label style="padding:4px 0"><input type="checkbox" data-pick="${i.id}"${rsel.includes(i.id)?" checked":""}>${esc(i.name)} <span class="mu">${esc(CATS[i.cat])}${i.sub?" / "+esc(i.sub):""}</span></label>`).join(""):`<p class="mu">No items to pick.</p>`}</div></details>`}
 let rv=false,rf=today(),rt=today(),rk="ALL",rc="ALL",rq="",rs="ALL",rsel=[],ropen=false,hf="",ht="";
 function repRows(){const r=[];S.items.forEach(i=>{if(rsel.length?!rsel.includes(i.id):(rc!=="ALL"&&String(i.cat)!==rc)||(rs!=="ALL"&&SUBS[rc]&&(SUBS[rc].includes(i.sub)?i.sub:"NONE")!==rs)||(rsel.length&&!rsel.includes(i.id))||(terms(rq).length&&!terms(rq).some(w=>(i.name+" "+(i.pn||"")+" "+(i.loc||"")+" "+(i.bc||"")).toLowerCase().includes(w))))return;let run=0;[...i.tx].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0).forEach(t=>{run+=t.type==="IN"?t.q:-t.q;if(t.d>=rf&&t.d<=rt&&(rk==="ALL"||t.type===rk))r.push({c:CATS[i.cat]+(i.sub?" / "+i.sub:""),i:i.name,p:i.pn||"",l:i.loc||"",u:i.unit,b:run,...t})})});return r.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.c<b.c?-1:a.c>b.c?1:a.i<b.i?-1:a.i>b.i?1:0)}
@@ -1271,7 +1271,7 @@ function renderFc(){
   $("fcc").onclick=()=>{
     const c=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';
     const L=[["Status","Item","Part No","Location","Tab","In stock","Unit","Withdrawn in period","Avg withdrawn per month","Months left","Tentative depletion date","Last withdrawal"].map(c).join(",")];
-    const base=(i)=>[i.name,i.pn||"",i.loc||"",(CATS[i.cat]||"")+(i.sub?" / "+i.sub:"")];
+    const base=(i)=>[i.name,i.brand||"",i.jde||"",i.pn||"",i.loc||"",(CATS[i.cat]||"")+(i.sub?" / "+i.sub:"")];
     r.zero.forEach(z=>L.push(["Out of stock",...base(z.i),0,z.i.unit,"","","","",z.last].map(c).join(",")));
     r.fc.forEach(x=>L.push(["Forecast",...base(x.i),x.stock,x.i.unit,x.total,f1(x.perMonth),f1(x.months),x.dep,""].map(c).join(",")));
     r.none.forEach(i=>L.push(["No withdrawals",...base(i),bal(i),i.unit,"","","","",""].map(c).join(",")));
