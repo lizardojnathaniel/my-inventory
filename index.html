@@ -401,7 +401,7 @@ function render(){
   renderList();renderDet();
 }
 function renderList(){
-  const items=S.items.filter(x=>{const ce=Array.isArray(x.compatibleEquipment)?x.compatibleEquipment:[];const direct=x.cat===cat;const main=CATS[cat]||"";const belongs=cat===-1||direct||(!direct&&(ce.includes(main)||ce.some(v=>v.startsWith(main+" / "))));if(!belongs)return false;if(cat!==-1&&!direct){if(sub==="NONE")return false;if(sub==="ALL"){if(!ce.some(v=>v===main||v.startsWith(main+" / ")))return false;}else{const section=main+" / "+sub;if(!ce.includes(main)&&!ce.some(v=>v===section||v.startsWith(section+" / ")))return false;}}else if(cat!==-1){if(sub!=="ALL"&&(x.sub||"")!==(sub==="NONE"?"":sub))return false;if(sub!=="ALL"&&sub2!=="ALL"&&(x.sub2||"")!==(sub2==="NONE"?"":sub2))return false;}if(terms(q).length&&!terms(q).some(w=>(x.name+" "+(x.brand||"")+" "+(x.jde||"")+" "+(x.pn||"")+" "+(x.loc||"")+" "+(x.bc||"")+" "+ce.join(" ")+" "+(Array.isArray(x.equivalents)?x.equivalents.map(id=>find(id)).filter(Boolean).map(z=>z.name+" "+(z.pn||"")).join(" "):"")).toLowerCase().includes(w)))return false;return true;}).sort(cmpItems)
+  const items=S.items.filter(x=>{const ce=Array.isArray(x.compatibleEquipment)?x.compatibleEquipment:[];const direct=x.cat===cat;const main=CATS[cat]||"";const belongs=cat===-1||direct||(!direct&&(ce.includes(main)||ce.some(v=>v.startsWith(main+" / "))));if(!belongs)return false;if(cat!==-1&&!direct){if(sub==="NONE")return false;if(sub==="ALL"){if(!ce.some(v=>v===main||v.startsWith(main+" / ")))return false;}else{const section=main+" / "+sub;if(!ce.includes(main)&&!ce.some(v=>v===section||v.startsWith(section+" / ")))return false;}}else if(cat!==-1){if(sub!=="ALL"&&String(x.sub||"").trim().toLowerCase()!==String(sub==="NONE"?"":sub).trim().toLowerCase())return false;if(sub!=="ALL"&&sub2!=="ALL"&&String(x.sub2||"").trim().toLowerCase()!==String(sub2==="NONE"?"":sub2).trim().toLowerCase())return false;}if(terms(q).length&&!terms(q).some(w=>(x.name+" "+(x.brand||"")+" "+(x.jde||"")+" "+(x.pn||"")+" "+(x.loc||"")+" "+(x.bc||"")+" "+ce.join(" ")+" "+(Array.isArray(x.equivalents)?x.equivalents.map(id=>find(id)).filter(Boolean).map(z=>z.name+" "+(z.pn||"")).join(" "):"")).toLowerCase().includes(w)))return false;return true;}).sort(cmpItems)
   shown=items;
   $("list").innerHTML=`<img class="logo pronly" src="${LOGO}" alt="PIONEER 1">
   <h2>${cat===-1?"All Items (A to Z)":esc(CATS[cat])}</h2>
@@ -474,7 +474,7 @@ document.addEventListener("click",e=>{
     if(it.bc&&S.items.some(x=>x.bc&&x.bc.toLowerCase()===it.bc.toLowerCase())){stat("That barcode is already used by another item.");return}
     const o=parseInt($("no").value);
     if(o>0)it.tx.push({id:uid(),type:"IN",q:o,d:$("nd").value||today(),w:"",n:"Opening stock"});
-    S.items.push(it);sel=it.id;save();render()}
+    S.items.push(it);sel=it.id;if(it.sub){sub=it.sub;sub2=it.sub2||"ALL"}else{sub="ALL";sub2="ALL"}save();render()}
   else if(t.dataset.act==="tx"){
     const i=find(sel),type=$("tt").value,qty=parseInt($("tq").value),w=$("tw").value.trim();
     if(!(qty>0))return err("Enter a quantity greater than 0.");
