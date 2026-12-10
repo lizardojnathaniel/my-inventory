@@ -456,11 +456,11 @@ function renderDet(){
 function err(m){const e=$("err");if(e)e.textContent=m}
 
 document.addEventListener("click",e=>{
-  const t=e.target.closest("[data-tab],[data-item],[data-act],[data-del],[data-sub],[data-sub2],[data-equip],[data-eqremove]");
+  const t=e.target.closest("[data-tab],[data-item],[data-act],[data-del],[data-sub],[data-sub2],[data-equip],[data-eqremove],[data-addsection],[data-removesection]");
   if(!t)return;
   if(role!=="master"&&(t.dataset.act==="add"||t.dataset.act==="tx"||t.dataset.del||t.dataset.act==="rm"||["scanadd","scanitem","mkbc","plabels","plabel"].includes(t.dataset.act)))return;
   armed=t.dataset.del||t.dataset.act==="rm"?armed:null;
-  if(t.dataset.addsection!==undefined){const i=find(sel);if(i){i.assignments=Array.isArray(i.assignments)?i.assignments:[];i.assignments.push({cat:i.cat,sub:"",sub2:""});save();renderDet()}}else if(t.dataset.removesection!==undefined){const i=find(sel);if(i){const n=+t.dataset.removesection,extras=extraItemAssignments(i),target=extras[n];if(target){i.assignments=(Array.isArray(i.assignments)?i.assignments:[]).filter(a=>!(+a.cat===target.cat&&String(a.sub||"")===target.sub&&String(a.sub2||"")===target.sub2));save();renderDet()}}}else if(t.dataset.eqremove){const i=find(sel);if(i){i.equivalents=(Array.isArray(i.equivalents)?i.equivalents:[]).filter(id=>id!==t.dataset.eqremove);save();renderDet()}}
+  if(t.dataset.addsection!==undefined){const i=find(sel);if(i){i.assignments=Array.isArray(i.assignments)?i.assignments:[];i.assignments.push({cat:i.cat,sub:"",sub2:"",_extra:true});save();renderDet()}}else if(t.dataset.removesection!==undefined){const i=find(sel);if(i){const n=+t.dataset.removesection,extras=extraItemAssignments(i),target=extras[n];if(target){i.assignments=(Array.isArray(i.assignments)?i.assignments:[]).filter(a=>a!==target);save();renderDet()}}}else if(t.dataset.eqremove){const i=find(sel);if(i){i.equivalents=(Array.isArray(i.equivalents)?i.equivalents:[]).filter(id=>id!==t.dataset.eqremove);save();renderDet()}}
   else if(t.dataset.equip){if(role!=="master")return;const i=find(sel);if(i){i.compatibleEquipment=Array.isArray(i.compatibleEquipment)?i.compatibleEquipment:[];i.compatibleEquipment=i.compatibleEquipment.includes(t.dataset.equip)?i.compatibleEquipment.filter(x=>x!==t.dataset.equip):[...i.compatibleEquipment,t.dataset.equip];save();renderDet()}}
   else if(t.dataset.tab!==undefined){cat=+t.dataset.tab;sub="ALL";sub2="ALL";sel=null;q="";$("q").value="";render()}
   else if(t.dataset.item){sel=t.dataset.item;armed=null;renderList();renderDet()}
@@ -791,7 +791,7 @@ function assignedToSection(i,k,section){return itemAssignments(i).some(a=>a.cat=
 function assignedToSub2(i,k,section,child){return itemAssignments(i).some(a=>a.cat===k&&(!a.sub||(a.sub.toLowerCase()===String(section).toLowerCase()&&(!a.sub2||a.sub2.toLowerCase()===String(child).toLowerCase()))))}
 function extraItemAssignments(i){
   const primary={cat:i.cat,sub:String(i.sub||""),sub2:String(i.sub2||"")};
-  return itemAssignments(i).filter(a=>!(a.cat===primary.cat&&a.sub===primary.sub&&a.sub2===primary.sub2));
+  return (Array.isArray(i.assignments)?i.assignments:[]).filter(a=>a&&typeof a==="object"&&(a._extra||!(+a.cat===primary.cat&&String(a.sub||"")===primary.sub&&String(a.sub2||"")===primary.sub2)));
 }
 function additionalSectionRows(i){
   const extras=extraItemAssignments(i);
