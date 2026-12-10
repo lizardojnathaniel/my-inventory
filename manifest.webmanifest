@@ -1,11 +1,11 @@
 {
   "name": "JNL Rig Site Inventory",
-  "short_name": "Inventory",
+  "short_name": "JNL Inventory",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#0b7a3a",
+  "background_color": "#081b38",
+  "theme_color": "#081b38",
   "icons": [
     {
       "src": "icon-192.png",
