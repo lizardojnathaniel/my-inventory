@@ -401,7 +401,7 @@ function render(){
   renderList();renderDet();
 }
 function renderList(){
-  const items=S.items.filter(x=>{const belongs=cat===-1||assignedToTab(x,cat);if(!belongs)return false;if(cat!==-1){if(sub==="NONE"){if(!itemAssignments(x).some(a=>a.cat===cat&&!a.sub))return false;}else if(sub!=="ALL"){if(!assignedToSection(x,cat,sub))return false;if(sub2!=="ALL"&&!assignedToSub2(x,cat,sub,sub2==="NONE"?"":sub2))return false;}}if(terms(q).length&&!terms(q).some(w=>(x.name+" "+(x.brand||"")+" "+(x.jde||"")+" "+(x.pn||"")+" "+(x.loc||"")+" "+(x.bc||"")+" "+ce.join(" ")+" "+(Array.isArray(x.equivalents)?x.equivalents.map(id=>find(id)).filter(Boolean).map(z=>z.name+" "+(z.pn||"")).join(" "):"")).toLowerCase().includes(w)))return false;return true;}).sort(cmpItems)
+  const items=S.items.filter(x=>{const belongs=cat===-1||assignedToTab(x,cat);if(!belongs)return false;if(cat!==-1){if(sub==="NONE"){if(!itemAssignments(x).some(a=>a.cat===cat&&!a.sub))return false;}else if(sub!=="ALL"){if(!assignedToSection(x,cat,sub))return false;if(sub2!=="ALL"&&!assignedToSub2(x,cat,sub,sub2==="NONE"?"":sub2))return false;}}if(terms(q).length&&!terms(q).some(w=>(x.name+" "+(x.brand||"")+" "+(x.jde||"")+" "+(x.pn||"")+" "+(x.loc||"")+" "+(x.bc||"")+" "+itemAssignments(x).map(a=>CATS[a.cat]+(a.sub?" / "+a.sub:"")+(a.sub2?" / "+a.sub2:"")).join(" ")+" "+(Array.isArray(x.equivalents)?x.equivalents.map(id=>find(id)).filter(Boolean).map(z=>z.name+" "+(z.pn||"")).join(" "):"")).toLowerCase().includes(w)))return false;return true;}).sort(cmpItems)
   shown=items;
   $("list").innerHTML=`<img class="logo pronly" src="${LOGO}" alt="PIONEER 1">
   <h2>${cat===-1?"All Items (A to Z)":esc(CATS[cat])}</h2>
@@ -413,7 +413,7 @@ function renderList(){
 }
 function renderDet(){
   const i=find(sel);
-  if(!i||(cat!==-1&&i.cat!==cat)){$("det").innerHTML=`<h2>Item history</h2><p class="mu">Click an item to see its stock in, stock out and who withdrew it.</p>`;return}
+  if(!i||(cat!==-1&&!assignedToTab(i,cat))){$("det").innerHTML=`<h2>Item history</h2><p class="mu">Click an item to see its stock in, stock out and who withdrew it.</p>`;return}
   let run=0;
   const rows=[...i.tx].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0).map(t=>{run+=t.type==="IN"?t.q:-t.q;return{...t,b:run}}).filter(t=>(!hf||t.d>=hf)&&(!ht||t.d<=ht)).reverse();
   $("det").innerHTML=`<img class="logo pronly" src="${LOGO}" alt="PIONEER 1">
@@ -805,7 +805,7 @@ function assignmentPicker(item,mode){
   return `<div id="${mode==="new"?"newassigns":"editassigns"}" style="width:100%;margin:10px 0"><h3>${mode==="new"?"Show this item under":"Show this item under multiple sections"}</h3><p class="mu">Tick more than one tab, section, or nested sub-tab. The item and its stock balance stay as one record.</p>${cats}</div>`;
 }
 
-function subBar(){const all=S.items.filter(x=>assignedToTab(x,cat));const sections=[...new Set([...(SUBS[cat]||[]),...all.flatMap(x=>itemAssignments(x).filter(a=>a.cat===cat&&a.sub).map(a=>a.sub))])];const o=[["ALL","All",all.length],...sections.map(section=>[section,section,all.filter(x=>assignedToSection(x,cat,section)).length])];const un=all.filter(x=>itemAssignments(x).some(a=>a.cat===cat&&!a.sub)).length;if(un)o.push(["NONE","Others",un]);return `<div class="row noprint">${o.map(([v,n,c])=>`<button class="${v===sub?"p":""}" data-sub="${esc(v)}">${esc(n)} ${c}</button>`).join("")}</div>`}
+function subBar(){const all=S.items.filter(x=>assignedToTab(x,cat));const sections=[...new Set([...(SUBS[cat]||[]),...all.flatMap(x=>itemAssignments(x).filter(a=>a.cat===cat&&a.sub).map(a=>a.sub))])];const o=[["ALL","All",all.length],...sections.map(section=>[section,section,all.filter(x=>assignedToSection(x,cat,section)).length])];const un=all.filter(x=>itemAssignments(x).some(a=>a.cat===cat&&!a.sub)).length;if(un)o.push(["NONE","Others",un]);const top=`<div class="row noprint">${o.map(([v,n,c])=>`<button class="${v===sub?"p":""}" data-sub="${esc(v)}">${esc(n)} ${c}</button>`).join("")}</div>`;if(sub==="ALL"||sub==="NONE")return top;const children=[...new Set([...(SUB2S[cat]&&SUB2S[cat][sub]||[]),...all.flatMap(x=>itemAssignments(x).filter(a=>a.cat===cat&&a.sub===sub&&a.sub2).map(a=>a.sub2))])];if(!children.length)return top;const nested=[["ALL","All sub-tabs",all.filter(x=>assignedToSection(x,cat,sub)).length],...children.map(child=>[child,child,all.filter(x=>assignedToSub2(x,cat,sub,child)).length])];const noChild=all.filter(x=>itemAssignments(x).some(a=>a.cat===cat&&a.sub===sub&&!a.sub2)).length;if(noChild)nested.push(["NONE","Others",noChild]);return top+`<div class="row noprint" style="margin:6px 0 10px 16px">${nested.map(([v,n,c])=>`<button class="${v===sub2?"p":""}" data-sub2="${esc(v)}">${esc(n)} ${c}</button>`).join("")}</div>`}
 function detHtml(i,rows){
  const u=esc(i.unit),sum=a=>a.reduce((x,t)=>x+t.q,0);
  if(!rows.length)return `<h3>Details</h3><p class="mu">No entries in this date range.</p>`;
