@@ -797,8 +797,8 @@ function additionalSectionRows(i){
   const extras=extraItemAssignments(i);
   const opts=(arr,value)=>'<option value="">Choose section</option>'+arr.map(v=>'<option value="'+esc(v)+'"'+(v===value?' selected':'')+'>'+esc(v)+'</option>').join("");
   return '<div id="extraSections" class="noprint mo" style="margin:4px 0 12px 0">'+extras.map(({a,index})=>{
-    const sections=[...new Set([...(SUBS[a.cat]||[]),...S.items.filter(x=>x.cat===a.cat&&x.sub).map(x=>x.sub),...extras.filter(x=>x.cat===a.cat&&x.sub).map(x=>x.sub)])];
-    const children=[...new Set([...(SUB2S[a.cat]&&SUB2S[a.cat][a.sub]||[]),...S.items.filter(x=>x.cat===a.cat&&x.sub===a.sub&&x.sub2).map(x=>x.sub2),...extras.filter(x=>x.cat===a.cat&&x.sub===a.sub&&x.sub2).map(x=>x.sub2)])];
+    const sections=[...new Set([...(SUBS[a.cat]||[]),...S.items.flatMap(x=>itemAssignments(x).filter(v=>v.cat===a.cat&&v.sub).map(v=>v.sub))])];
+    const children=[...new Set([...(SUB2S[a.cat]&&SUB2S[a.cat][a.sub]||[]),...S.items.flatMap(x=>itemAssignments(x).filter(v=>v.cat===a.cat&&v.sub===a.sub&&v.sub2).map(v=>v.sub2))])];
     return '<div class="row" style="gap:6px;margin:7px 0;align-items:center"><select data-extra-cat="'+index+'" aria-label="Additional tab">'+CATS.map((c,k)=>isDel(k)?'':'<option value="'+k+'"'+(k===a.cat?' selected':'')+'>'+esc(c)+'</option>').join("")+'</select><select data-extra-sub="'+index+'" aria-label="Additional section">'+opts(sections,a.sub)+'</select><select data-extra-sub2="'+index+'" aria-label="Additional sub-tab"><option value="">All / no sub-tab</option>'+children.map(v=>'<option value="'+esc(v)+'"'+(v===a.sub2?' selected':'')+'>'+esc(v)+'</option>').join("")+'</select><button type="button" data-removesection="'+index+'" aria-label="Remove additional section">×</button></div>';
   }).join("")+'</div>';
 }
