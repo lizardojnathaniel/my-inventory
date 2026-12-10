@@ -340,23 +340,123 @@ body.view #det .viewmeta{
   margin:5px 0!important;
 }
 
+
+/* JNL crate identity + responsive secure login */
+#gate{
+  background:radial-gradient(ellipse at 18% 18%,rgba(45,91,151,.34),transparent 38%),
+             linear-gradient(135deg,#06152d 0%,#0b2345 54%,#102e55 100%);
+  padding:clamp(14px,3vw,32px);
+}
+.gate-shell{
+  width:min(960px,100%);max-height:calc(100dvh - 36px);
+  display:grid;grid-template-columns:1fr 1fr;overflow:auto;
+  border:1px solid rgba(210,225,245,.22);border-radius:24px;
+  background:#f8faff;box-shadow:0 28px 90px rgba(0,0,0,.34);
+}
+.gate-brand{
+  min-height:530px;padding:48px 42px;display:flex;flex-direction:column;
+  align-items:flex-start;justify-content:center;
+  color:#f7faff;background:linear-gradient(155deg,#0a1b37,#102d53);
+}
+.gate-logo{
+  display:block;width:164px;height:164px;object-fit:cover;border-radius:22px;
+  margin:0 0 28px;box-shadow:0 14px 34px rgba(0,0,0,.28);
+}
+.gate-kicker{
+  margin:0 0 12px;color:#a9c4e8;font-size:11px;font-weight:800;
+  letter-spacing:.19em;
+}
+.gate-brand h1{
+  margin:0;color:#fff;font-size:clamp(25px,3vw,34px);
+  line-height:1.12;letter-spacing:-.045em;font-weight:800;
+}
+.gate-tagline{
+  max-width:310px;margin:15px 0 0;color:#c4d3e7;
+  font-size:15px;line-height:1.65;
+}
+.gbox{
+  max-width:none;width:100%;min-height:530px;padding:48px 42px;
+  display:flex;flex-direction:column;justify-content:center;gap:18px;
+  text-align:left;background:#f8faff;border:0;border-radius:0;
+}
+.gate-heading span{
+  display:block;margin-bottom:10px;color:#55708f;font-size:11px;
+  font-weight:850;letter-spacing:.16em;
+}
+.gate-heading h2{
+  margin:0;color:#142b49;font-size:29px;line-height:1.15;
+  letter-spacing:-.04em;font-weight:800;
+}
+.gate-heading p{margin:10px 0 0;color:#64758a;font-size:14px;line-height:1.5}
+#g1,#g2,#g3{display:flex;flex-direction:column;gap:11px}
+.gbox label{display:flex;flex-direction:column;align-items:stretch;gap:7px;
+  color:#344b67;font-size:13px;font-weight:750;text-align:left}
+.gbox input{
+  width:100%;min-height:49px;padding:12px 14px;border:1px solid #cbd7e6;
+  border-radius:10px;background:#fff;color:#172b45;font-size:16px;
+}
+.gbox input:focus{outline:0;border-color:#467db9;box-shadow:0 0 0 3px rgba(50,111,177,.13)}
+.gbox button{
+  width:100%;min-height:50px;padding:12px 16px;border:1px solid #d3deeb;
+  border-radius:10px;background:#fff;color:#1d3859;font-size:14px;font-weight:750;
+}
+.gbox button:hover{background:#edf3fa}
+.gbox button.p{background:#123b6d;border-color:#123b6d;color:#fff}
+.gbox button.p:hover{background:#1a4d86}
+.gbox p[role="alert"]{margin:0;font-size:13px}
+.gate-foot{margin:auto 0 0;padding-top:8px;color:#8a99aa;font-size:11px}
+@media(max-width:700px){
+  #gate{align-items:center;padding:12px}
+  .gate-shell{width:min(440px,100%);grid-template-columns:1fr;
+    max-height:calc(100dvh - 24px);border-radius:20px}
+  .gate-brand{min-height:0;padding:25px 24px 20px;align-items:center;text-align:center}
+  .gate-logo{width:104px;height:104px;border-radius:17px;margin:0 0 15px}
+  .gate-kicker{margin-bottom:7px;font-size:10px}
+  .gate-brand h1{font-size:23px}
+  .gate-tagline{max-width:290px;margin:8px 0 0;font-size:13px;line-height:1.45}
+  .gbox{min-height:0;padding:25px 23px 27px;gap:16px}
+  .gate-heading h2{font-size:25px}
+  .gate-foot{margin:2px 0 0}
+}
+@media(max-height:700px) and (min-width:701px){
+  .gate-shell{max-height:calc(100dvh - 20px)}
+  .gate-brand,.gbox{min-height:0;padding-top:26px;padding-bottom:26px}
+  .gate-logo{width:124px;height:124px;margin-bottom:17px}
+}
+
 </style><link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-192.png">
-<meta name="theme-color" content="#0b7a3a">
+<link rel="apple-touch-icon" href="icon-192.png?v=6">
+<meta name="theme-color" content="#081b38">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Pioneer 1 Inventory">
+<meta name="apple-mobile-web-app-title" content="JNL Inventory">
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 
 
 </head><body class="locked">
-<div id="gate"><div class="gbox"><img id="gl" class="logo" alt="JNL"><h2>Rig Site Inventory</h2>
-<div id="g1"><button class="p" id="gm">Master account</button><button id="gv">View only</button></div>
-<div id="g2" hidden><label>Email <input id="gem" type="email" autocomplete="username"></label><label>Password <input id="gp" type="password" autocomplete="current-password"></label><p id="ge" class="out" role="alert"></p><button class="p" id="gok">Enter</button><button id="gb">Back</button></div>
-<div id="g3" hidden><label>Password <input id="gvp" type="password" autocomplete="off"></label><p id="gve" class="out" role="alert"></p><button class="p" id="gvok">Enter</button><button id="gvb">Back</button></div>
-</div></div>
+<div id="gate">
+  <div class="gate-shell">
+    <div class="gate-brand">
+      <img id="gl" class="gate-logo" alt="JNL crate logo">
+      <p class="gate-kicker">JNL INVENTORY SYSTEM</p>
+      <h1>Rig Site Inventory</h1>
+      <p class="gate-tagline">A clearer way to manage stock, equipment, and movement.</p>
+    </div>
+    <div class="gbox">
+      <div class="gate-heading">
+        <span>SECURE ACCESS</span>
+        <h2>Welcome back</h2>
+        <p>Choose how you want to access the inventory.</p>
+      </div>
+      <div id="g1"><button class="p" id="gm">Master account</button><button id="gv">View only</button></div>
+      <div id="g2" hidden><label>Email <input id="gem" type="email" autocomplete="username"></label><label>Password <input id="gp" type="password" autocomplete="current-password"></label><p id="ge" class="out" role="alert"></p><button class="p" id="gok">Enter</button><button id="gb">Back</button></div>
+      <div id="g3" hidden><label>Password <input id="gvp" type="password" autocomplete="off"></label><p id="gve" class="out" role="alert"></p><button class="p" id="gvok">Enter</button><button id="gvb">Back</button></div>
+      <p class="gate-foot">Authorized inventory access</p>
+    </div>
+  </div>
+</div>
 <header>
 <img id="lg" class="logo" alt="PIONEER 1">
 <h1>Rig Site Inventory</h1>
@@ -1418,7 +1518,7 @@ $("sgo").onclick=()=>{const v=$("scode").value;$("scode").value="";onCode(v)};
 $("scode").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();const v=$("scode").value;$("scode").value="";onCode(v)}});
 const LOGO="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22320%22%20height%3D%2264%22%20viewBox%3D%220%200%20320%2064%22%3E%3Ctext%20x%3D%226%22%20y%3D%2249%22%20font-family%3D%22Verdana%2C%20Arial%2C%20sans-serif%22%20font-size%3D%2246%22%20font-weight%3D%22700%22%20fill%3D%22%23142b4a%22%3EPIONEER%201%3C%2Ftext%3E%3C%2Fsvg%3E";
 if($("lg"))$("lg").src=LOGO;
-$("gl").src="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22360%22%20height%3D%22130%22%20viewBox%3D%220%200%20360%20130%22%3E%0A%3Cpath%20d%3D%22M28%2086%20C43%2022%20157%202%20292%2018%20C327%2022%20345%2031%20354%2039%22%20fill%3D%22none%22%20stroke%3D%22%23142b4a%22%20stroke-width%3D%228%22%20stroke-linecap%3D%22round%22%2F%3E%0A%3Cpath%20d%3D%22M31%2098%20C78%2048%20193%2026%20327%2043%22%20fill%3D%22none%22%20stroke%3D%22%239aa9bb%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22%2F%3E%0A%3Ctext%20x%3D%22180%22%20y%3D%22112%22%20text-anchor%3D%22middle%22%20font-family%3D%22Verdana%2C%20Arial%2C%20sans-serif%22%20font-size%3D%2278%22%20font-weight%3D%22700%22%20font-style%3D%22italic%22%20letter-spacing%3D%22-5%22%20fill%3D%22%23142b4a%22%3EJNL%3C%2Ftext%3E%0A%3C%2Fsvg%3E";
+$("gl").src="jnl-crate-logo.svg?v=6";
 let role=null,migrated=false,lastDocs=null,fileView=null,liveBackup=null;
 const VK="rig-inv-viewcopy";
 function loadCopy(){try{const r=localStorage.getItem(VK);return r?JSON.parse(r):null}catch(e){return null}}
