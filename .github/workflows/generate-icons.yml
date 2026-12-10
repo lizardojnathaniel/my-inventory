@@ -1,0 +1,31 @@
+name: Generate JNL app icons
+on:
+  push:
+    branches: [main]
+    paths:
+      - "jnl-crate-logo.svg"
+      - "scripts/generate-icons.cjs"
+      - ".github/workflows/generate-icons.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install image renderer
+        run: npm install --no-save sharp@0.33.5
+      - name: Generate PNG icons
+        run: node scripts/generate-icons.cjs
+      - name: Commit generated icons
+        run: |
+          if git diff --quiet -- icon-192.png icon-512.png; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add icon-192.png icon-512.png
+          git commit -m "Generate JNL app icons"
+          git push
