@@ -494,10 +494,10 @@ document.addEventListener("click",e=>{
   else if(t.dataset.act==="plabels"){printLabels(shown)}
   else if(t.dataset.act==="plabel"){const i=find(sel);if(i)printLabels([i])}
   else if(t.dataset.act==="dtl"){dv=!dv;renderDet()}
-  else if(t.dataset.act==="sprint"){document.body.classList.add("plist");try{window.print()}catch(x){}setTimeout(()=>document.body.classList.remove("plist"),1500)}
+  else if(t.dataset.act==="sprint"){openMobilePrint("list","Pioneer 1 - Stock List")}
   else if(t.dataset.act==="scsv"){const c=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';const L=[["Tab","Section","Item","Brand","JDE Number","Part No","Location","Barcode","Stock","Unit","As of"].map(c).join(",")];shown.forEach(i=>L.push([CATS[i.cat],i.sub||"",i.name,i.brand||"",i.jde||"",i.pn||"",i.loc||"",i.bc||"",bal(i),i.unit,today()].map(c).join(",")));dl("stock-"+(cat===-1?"all":CATS[cat].replace(/[^A-Za-z0-9]+/g,"-"))+"-"+today()+".csv",L.join("\n"),"text/csv")}
   else if(t.dataset.act==="hclr"){hf="";ht="";renderDet()}
-  else if(t.dataset.act==="hprint"){try{window.print()}catch(x){}}
+  else if(t.dataset.act==="hprint"){openMobilePrint("det","Pioneer 1 - Item Stock History")}
   else if(t.dataset.act==="rm"){
     if(armed!=="item"){armed="item";return renderDet()}
     S.items=S.items.filter(x=>x.id!==sel);sel=null;armed=null;save();render()}
@@ -843,6 +843,22 @@ function pickHtml(){
  return `<details id="rd" class="noprint"${ropen?" open":""} style="margin-bottom:10px"><summary>Pick items${rsel.length?" ("+rsel.length+" selected)":""}</summary>${rsel.length?`<div class="row" style="margin-top:8px">${rsel.map(id=>{const x=find(id);return x?`<button data-unpick="${id}">${esc(x.name)} (${esc(CATS[x.cat])}) ✕</button>`:""}).join("")}</div><p class="mu">The report shows these picked items from all tabs. Change the tab or search below to find more items to tick.</p>`:""}<div class="row" style="margin-top:8px"><button id="rclr">Clear selection</button></div><div style="max-height:220px;overflow:auto">${L.length?L.map(i=>`<label style="padding:4px 0"><input type="checkbox" data-pick="${i.id}"${rsel.includes(i.id)?" checked":""}>${esc(i.name)} <span class="mu">${esc(CATS[i.cat])}${i.sub?" / "+esc(i.sub):""}</span></label>`).join(""):`<p class="mu">No items to pick.</p>`}</div></details>`}
 let rv=false,rf=today(),rt=today(),rk="ALL",rc="ALL",rq="",rs="ALL",rsel=[],ropen=false,hf="",ht="";
 function repRows(){const r=[];S.items.forEach(i=>{if(rsel.length?!rsel.includes(i.id):(rc!=="ALL"&&String(i.cat)!==rc)||(rs!=="ALL"&&SUBS[rc]&&(SUBS[rc].includes(i.sub)?i.sub:"NONE")!==rs)||(rsel.length&&!rsel.includes(i.id))||(terms(rq).length&&!terms(rq).some(w=>(i.name+" "+(i.pn||"")+" "+(i.loc||"")+" "+(i.bc||"")).toLowerCase().includes(w))))return;let run=0;[...i.tx].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0).forEach(t=>{run+=t.type==="IN"?t.q:-t.q;if(t.d>=rf&&t.d<=rt&&(rk==="ALL"||t.type===rk))r.push({c:CATS[i.cat]+(i.sub?" / "+i.sub:""),i:i.name,p:i.pn||"",l:i.loc||"",u:i.unit,b:run,...t})})});return r.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.c<b.c?-1:a.c>b.c?1:a.i<b.i?-1:a.i>b.i?1:0)}
+
+function openMobilePrint(targetId,title){
+  const source=$(targetId);
+  if(!source){stat("The report is not ready to print.");return}
+  const w=window.open("","_blank");
+  if(!w){stat("Your browser blocked the print window. Please open this inventory directly in Safari and try again.");return}
+  const styles=Array.from(document.querySelectorAll("style")).map(x=>x.textContent).join("\n");
+  const base=document.querySelector("base")?.href||location.href;
+  w.document.open();
+  w.document.write('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="'+esc(base)+'"><title>'+esc(title)+'</title><style>'+styles+'\n@page{size:A4 landscape;margin:12mm}html,body{background:#fff!important;color:#000!important;margin:0;padding:0}.print-content{width:100%;max-width:none;margin:0;padding:0}.print-content .row,.print-content .noprint{display:none!important}.print-content .scroll{overflow:visible!important;border:0!important}.print-content table{width:100%;border-collapse:collapse;table-layout:auto}.print-content th,.print-content td{font-size:10pt;padding:6px;border-bottom:1px solid #bbb;white-space:normal;overflow-wrap:anywhere}.print-content h2{font-size:18pt;margin:0 0 10px}.print-content .pronly{display:block!important}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body><main class="print-content">'+source.innerHTML+'</main></body></html>');
+  w.document.close();
+  let started=false;
+  const run=()=>{if(started)return;started=true;try{w.focus();w.print()}catch(e){try{w.alert("Printing is not available in this browser. Open this report in Safari to save it as PDF.")}catch(x){}}};
+  w.addEventListener("load",()=>setTimeout(run,350),{once:true});
+  setTimeout(run,1200);
+}
 function renderRep(){
   const r=repRows(),ni=r.filter(x=>x.type==="IN").length,no=r.length-ni;
   $("rep").innerHTML=`<img class="logo pronly" src="${LOGO}" alt="PIONEER 1">
@@ -865,7 +881,7 @@ function renderRep(){
   $("rclr").onclick=()=>{rsel=[];renderRep()};
   document.querySelectorAll("[data-unpick]").forEach(b=>b.onclick=()=>{rsel=rsel.filter(x=>x!==b.dataset.unpick);renderRep()});
   $("rq").oninput=e=>{rq=e.target.value;renderRep();const x=$("rq");x.focus();x.setSelectionRange(x.value.length,x.value.length)};
-  $("rprint").onclick=()=>{try{window.print()}catch(x){}};
+  $("rprint").onclick=()=>openMobilePrint("rep","Pioneer 1 - Transaction Report");
   $("rcsv").onclick=()=>{
     const c=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';
     const L=[["Date","Tab","Item","Part No","Location","Type","Qty","Name","Remarks","Remaining"].map(c).join(",")];
@@ -1312,7 +1328,7 @@ function renderFc(){
   $("fcw").onchange=e=>{fcWin=+e.target.value;renderFc()};
   $("fct").onchange=e=>{fcTab=e.target.value;renderFc()};
   $("fcn").onchange=e=>{fcWithin=e.target.value;renderFc()};
-  $("fcp").onclick=()=>{try{window.print()}catch(x){}};
+  $("fcp").onclick=()=>openMobilePrint("ft","Pioneer 1 - Stock Forecast");
   $("fcc").onclick=()=>{
     const c=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';
     const L=[["Status","Item","Part No","Location","Tab","In stock","Unit","Withdrawn in period","Avg withdrawn per month","Months left","Tentative depletion date","Last withdrawal"].map(c).join(",")];
