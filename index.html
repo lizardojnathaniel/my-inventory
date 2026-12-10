@@ -345,20 +345,20 @@ body.view #det .viewmeta{
 <meta name="theme-color" content="#0b7a3a">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="JNL Inventory">
+<meta name="apple-mobile-web-app-title" content="Pioneer 1 Inventory">
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 
 
 </head><body class="locked">
-<div id="gate"><div class="gbox"><img id="gl" class="logo" alt="JNL"><h2>Rig Site Inventory</h2>
+<div id="gate"><div class="gbox"><img id="gl" class="logo" alt="PIONEER 1"><h2>Rig Site Inventory</h2>
 <div id="g1"><button class="p" id="gm">Master account</button><button id="gv">View only</button></div>
 <div id="g2" hidden><label>Email <input id="gem" type="email" autocomplete="username"></label><label>Password <input id="gp" type="password" autocomplete="current-password"></label><p id="ge" class="out" role="alert"></p><button class="p" id="gok">Enter</button><button id="gb">Back</button></div>
 <div id="g3" hidden><label>Password <input id="gvp" type="password" autocomplete="off"></label><p id="gve" class="out" role="alert"></p><button class="p" id="gvok">Enter</button><button id="gvb">Back</button></div>
 </div></div>
 <header>
-<img id="lg" class="logo" alt="JNL">
+<img id="lg" class="logo" alt="PIONEER 1">
 <h1>Rig Site Inventory</h1>
 <span id="st" class="mu" role="status"></span>
 <input id="q" type="search" placeholder="Search items (separate with commas)" aria-label="Search items">
@@ -403,7 +403,7 @@ function render(){
 function renderList(){
   const items=S.items.filter(x=>(cat===-1||x.cat===cat)&&(!terms(q).length||terms(q).some(w=>(x.name+" "+(x.brand||"")+" "+(x.jde||"")+" "+(x.pn||"")+" "+(x.loc||"")+" "+(x.bc||"")).toLowerCase().includes(w)))&&(!SUBS[cat]||sub==="ALL"||(SUBS[cat].includes(x.sub)?x.sub:"NONE")===sub)&&(sub==="ALL"||sub==="NONE"||sub2==="ALL"||((SUB2S[cat]&&SUB2S[cat][sub]||[]).includes(x.sub2)?x.sub2:"NONE")===sub2)).sort(cmpItems)
   shown=items;
-  $("list").innerHTML=`<img class="logo pronly" src="${LOGO}" alt="JNL">
+  $("list").innerHTML=`<img class="logo pronly" src="${LOGO}" alt="PIONEER 1">
   <h2>${cat===-1?"All Items (A to Z)":esc(CATS[cat])}</h2>
   ${SUBS[cat]?subBar():""}
   <p class="pronly">Stock list as of ${today()}${SUBS[cat]&&sub!=="ALL"?", "+esc(sub==="NONE"?"Others":sub):""}</p>
@@ -416,7 +416,7 @@ function renderDet(){
   if(!i||(cat!==-1&&i.cat!==cat)){$("det").innerHTML=`<h2>Item history</h2><p class="mu">Click an item to see its stock in, stock out and who withdrew it.</p>`;return}
   let run=0;
   const rows=[...i.tx].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0).map(t=>{run+=t.type==="IN"?t.q:-t.q;return{...t,b:run}}).filter(t=>(!hf||t.d>=hf)&&(!ht||t.d<=ht)).reverse();
-  $("det").innerHTML=`<img class="logo pronly" src="${LOGO}" alt="JNL">
+  $("det").innerHTML=`<img class="logo pronly" src="${LOGO}" alt="PIONEER 1">
   <h2>${esc(i.name)}</h2>
   ${i.brand?`<p class="pronly viewmeta">Brand: ${esc(i.brand)}</p>`:""}${i.jde?`<p class="pronly viewmeta">JDE number: ${esc(i.jde)}</p>`:""}${i.pn?`<p class="pronly viewmeta">Part no. ${esc(i.pn)}</p>`:""}${i.loc?`<p class="pronly viewmeta">Location: ${esc(i.loc)}</p>`:""}<p class="noprint mo"><label>Brand <input id="ib" value="${esc(i.brand||"")}" placeholder="optional"></label> <label>JDE number <input id="ijde" value="${esc(i.jde||"")}" placeholder="optional"></label> <label>Part no. <input id="ip" value="${esc(i.pn||"")}" placeholder="optional"></label> <label>Location <input id="il" value="${esc(i.loc||"")}" placeholder="optional"></label> <label>Barcode <input id="ic" value="${esc(i.bc||"")}" placeholder="optional"></label><button data-act="scanitem">Scan</button></p>
   <p class="noprint mo"><label>Move to tab <select id="imcat">${CATS.map((c,k)=>isDel(k)?"":`<option value="${k}"${i.cat===k?" selected":""}>${esc(c)}</option>`).join("")}</select></label> <label>Section <select id="is"><option value="">Others</option>${(SUBS[i.cat]||[]).map(s=>`<option${i.sub===s?" selected":""}>${esc(s)}</option>`).join("")}</select></label> <label>Sub-tab <select id="is2"><option value="">Others</option>${(SUB2S[i.cat]&&SUB2S[i.cat][i.sub]||[]).map(s=>`<option${i.sub2===s?" selected":""}>${esc(s)}</option>`).join("")}</select></label></p><p class="pronly">${esc(CATS[i.cat]||"")}${i.sub?" / "+esc(i.sub):""}${i.sub2?" / "+esc(i.sub2):""}</p>
@@ -800,7 +800,7 @@ let rv=false,rf=today(),rt=today(),rk="ALL",rc="ALL",rq="",rs="ALL",rsel=[],rope
 function repRows(){const r=[];S.items.forEach(i=>{if(rsel.length?!rsel.includes(i.id):(rc!=="ALL"&&String(i.cat)!==rc)||(rs!=="ALL"&&SUBS[rc]&&(SUBS[rc].includes(i.sub)?i.sub:"NONE")!==rs)||(rsel.length&&!rsel.includes(i.id))||(terms(rq).length&&!terms(rq).some(w=>(i.name+" "+(i.pn||"")+" "+(i.loc||"")+" "+(i.bc||"")).toLowerCase().includes(w))))return;let run=0;[...i.tx].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0).forEach(t=>{run+=t.type==="IN"?t.q:-t.q;if(t.d>=rf&&t.d<=rt&&(rk==="ALL"||t.type===rk))r.push({c:CATS[i.cat]+(i.sub?" / "+i.sub:""),i:i.name,p:i.pn||"",l:i.loc||"",u:i.unit,b:run,...t})})});return r.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.c<b.c?-1:a.c>b.c?1:a.i<b.i?-1:a.i>b.i?1:0)}
 function renderRep(){
   const r=repRows(),ni=r.filter(x=>x.type==="IN").length,no=r.length-ni;
-  $("rep").innerHTML=`<img class="logo pronly" src="${LOGO}" alt="JNL">
+  $("rep").innerHTML=`<img class="logo pronly" src="${LOGO}" alt="PIONEER 1">
   <h2>Transactions by date</h2>
   <p class="pronly">From ${rf} to ${rt}${rk!=="ALL"?", "+(rk==="IN"?"stock in only":"stock out only"):""}${!rsel.length&&rc!=="ALL"?", tab: "+esc(CATS[+rc]):""}${!rsel.length&&rs!=="ALL"?", section: "+esc(rs==="NONE"?"Others":rs):""}${rsel.length?", items: "+rsel.map(id=>{const x=find(id);return x?esc(x.name):""}).join(", "):""}${!rsel.length&&rq?", item: "+esc(rq):""}</p>
   <div class="row"><label>From <input id="rf" type="date" value="${rf}"></label><label>To <input id="rt" type="date" value="${rt}"></label>
@@ -1250,7 +1250,7 @@ function renderFc(){
   const r=fcCalc(),f1=n=>String(Math.round(n*10)/10);
   const nm=i=>esc(i.name)+(i.pn?` <span class="mu">P/N ${esc(i.pn)}</span>`:"")+(i.loc?` <span class="mu">Loc: ${esc(i.loc)}</span>`:"");
   const tb=i=>esc(CATS[i.cat]||"")+(i.sub?" / "+esc(i.sub):"");
-  $("ft").innerHTML=`<img class="logo pronly" src="${LOGO}" alt="JNL">
+  $("ft").innerHTML=`<img class="logo pronly" src="${LOGO}" alt="PIONEER 1">
   <h2>Stock forecast</h2>
   <p class="pronly">As of ${today()}. Based on withdrawals in the last ${fcWin} months.</p>
   <div class="row noprint"><label>Based on the last <select id="fcw">${[3,6,12].map(n=>`<option value="${n}"${n===fcWin?" selected":""}>${n} months</option>`).join("")}</select></label>
@@ -1355,7 +1355,7 @@ $("scanb").onclick=()=>openScan("find");
 $("sclose").onclick=closeScan;
 $("sgo").onclick=()=>{const v=$("scode").value;$("scode").value="";onCode(v)};
 $("scode").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();const v=$("scode").value;$("scode").value="";onCode(v)}});
-const LOGO="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjcgNCAxNzUgNzkiPjxnIGZpbGw9IiMwYjdhM2EiPjxwb2x5Z29uIHBvaW50cz0iNDUuMCwxMC4wIDQ1LjAsMjYuMCA0NS4wLDQzLjAgNDQuOSw0NC43IDQ0LjcsNDYuMiA0NC40LDQ3LjYgNDQuMCw0OC44IDQzLjUsNTAuMCA0Mi45LDUxLjAgNDIuMiw1MS45IDQxLjUsNTIuNyA0MC42LDUzLjQgMzkuNyw1NC4wIDM4LjcsNTQuNiAzNy41LDU1LjEgMzYuMyw1NS41IDM1LjAsNTUuOCAzMy41LDU1LjkgMzIuMCw1Ni4wIDMxLjEsNTYuMCAzMC40LDU1LjggMjkuNyw1NS43IDI5LjEsNTUuNCAyOC42LDU1LjIgMjguMiw1NC44IDI3LjcsNTQuNCAyNy4zLDUzLjkgMjYuOSw1My4zIDI2LjUsNTIuNSAyNi4xLDUxLjUgMjUuNyw1MC4zIDI1LjQsNDkuMCAyNS4yLDQ3LjUgMjUuMCw0NS45IDI1LjAsNDMuOCAxMy4wLDQ0LjIgMTMuMSw0Ni41IDEzLjMsNDguOSAxMy42LDUxLjIgMTQuMSw1My40IDE0LjcsNTUuNSAxNS42LDU3LjUgMTYuNSw1OS40IDE3LjcsNjEuMSAxOS4wLDYyLjcgMjAuNiw2NC4xIDIyLjIsNjUuMyAyNC4wLDY2LjMgMjUuOSw2Ny4xIDI3LjksNjcuNiAyOS45LDY3LjkgMzIuMCw2OC4wIDM0LjUsNjcuOSAzNy4wLDY3LjYgMzkuNCw2Ny4xIDQxLjcsNjYuNCA0My45LDY1LjQgNDYuMCw2NC4zIDQ4LjAsNjIuOSA0OS44LDYxLjMgNTEuNCw1OS42IDUyLjksNTcuNiA1NC4xLDU1LjUgNTUuMiw1My4yIDU2LjAsNTAuOCA1Ni41LDQ4LjMgNTYuOSw0NS43IDU3LjAsNDMuMCA1Ny4wLDI2LjAgNTcuMCwxMC4wIi8+PHBvbHlnb24gcG9pbnRzPSI3Mi4wLDYyLjAgNzIuMCwxMC4wIDg1LjAsMTAuMCAxMDguMCw0NC4wIDEwOC4wLDEwLjAgMTIwLjAsMTAuMCAxMjAuMCw2Mi4wIDEwNy4wLDYyLjAgODQuMCwyOC4wIDg0LjAsNjIuMCIvPjxwb2x5Z29uIHBvaW50cz0iMTM2LjAsMTAuMCAxNDguMCwxMC4wIDE0OC4wLDUwLjAgMTc2LjAsNTAuMCAxNzYuMCw2Mi4wIDEzNi4wLDYyLjAiLz48L2c+PHJlY3QgeD0iMTMiIHk9IjcxIiB3aWR0aD0iMTYzIiBoZWlnaHQ9IjYiIGZpbGw9IiNmMmIwMWUiLz48L3N2Zz4=";
+const LOGO="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22320%22%20height%3D%2264%22%20viewBox%3D%220%200%20320%2064%22%3E%3Ctext%20x%3D%226%22%20y%3D%2249%22%20font-family%3D%22Verdana%2C%20Arial%2C%20sans-serif%22%20font-size%3D%2246%22%20font-weight%3D%22700%22%20fill%3D%22%23142b4a%22%3EPIONEER%201%3C%2Ftext%3E%3C%2Fsvg%3E";
 if($("lg"))$("lg").src=LOGO;
 $("gl").src=LOGO;
 let role=null,migrated=false,lastDocs=null,fileView=null,liveBackup=null;
