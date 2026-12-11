@@ -438,7 +438,7 @@ body.view #det .viewmeta{
   color:#fff;font-size:15px;font-style:italic;font-weight:650;
 }
 .gate-foot:before,.gate-foot:after{content:"";height:2px;flex:1;background:rgba(205,227,255,.8)}
-.gate-foot img{display:block;width:92px!important;height:34px!important;max-width:92px;object-fit:contain;object-position:center;filter:none;background:transparent;flex:0 0 auto}
+.gate-foot img{display:block;width:48px!important;height:48px!important;max-width:48px;object-fit:contain;object-position:center;filter:none;background:transparent;flex:0 0 auto}
 .gbox p[role="alert"]{margin:0;font-size:13px}
 @media(max-width:600px){
   #gate{gap:22px;padding:24px 13px}
@@ -464,7 +464,7 @@ body.view #det .viewmeta{
   .gbox{padding:17px 22px;gap:11px}
   .gbox input{min-height:46px}
   .gbox button{min-height:44px}
-  .gate-foot img{width:30px;height:30px;filter:none;background:transparent}
+  .gate-foot img{width:42px!important;height:42px!important;max-width:42px;filter:none;background:transparent}
 }
 </style><link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png?v=6">
@@ -501,7 +501,7 @@ body.view #det .viewmeta{
         <p id="gve" class="out" role="alert"></p>
         <button class="p" id="gvok">Login</button><button id="gvb">Back</button>
       </div>
-      <p class="gate-foot">Powered by <img id="gl" class="gate-logo" src="./jnl-login-logo.svg" alt="JNL logo" width="92" height="34"></p>
+      <p class="gate-foot">Powered by <img id="gl" class="gate-logo" src="./jnl-crate-logo.svg" alt="JNL logo" width="92" height="34"></p>
     </div>
   </div>
 </div>
@@ -1734,7 +1734,7 @@ async function reauth(){
   setInterval(()=>{reauth();if(role==="master"&&DB){if(pend())queueSync();pushCfg()}},30000);
 })();
 render();
-const APP_VERSION="2026.12.11.7";
+const APP_VERSION="2026.12.12.1";
 let updateDismissed=false,updateChecking=false;
 const GITHUB_RAW="https://raw.githubusercontent.com/lizardojnathaniel/my-inventory/main/";
 const LOCAL_HTML=location.protocol==="file:";
