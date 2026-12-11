@@ -1733,31 +1733,55 @@ async function reauth(){
   setInterval(()=>{reauth();if(role==="master"&&DB){if(pend())queueSync();pushCfg()}},30000);
 })();
 render();
-const APP_VERSION="2026.12.11.4";
+const APP_VERSION="2026.12.11.5";
 let updateDismissed=false,updateChecking=false;
+const GITHUB_RAW="https://raw.githubusercontent.com/lizardojnathaniel/my-inventory/main/";
+const LOCAL_HTML=location.protocol==="file:";
 async function checkAppUpdate(){
- if(updateChecking||!/^https?:/.test(location.protocol))return;
+ if(updateChecking||(!LOCAL_HTML&&!/^https?:/.test(location.protocol)))return;
  updateChecking=true;
  try{
-  const r=await fetch("version.json?check="+Date.now(),{cache:"no-store",headers:{"Cache-Control":"no-cache"}});
+  const versionUrl=(LOCAL_HTML?GITHUB_RAW:"")+"version.json?check="+Date.now();
+  const r=await fetch(versionUrl,{cache:"no-store"});
   if(!r.ok)throw new Error("Version check unavailable");
   const v=await r.json();
   if(v&&v.version&&String(v.version)!==APP_VERSION&&!updateDismissed){
    $("app-update").hidden=false;
-   $("app-update").querySelector("span").textContent="Version "+v.version+" is ready. Update the app to load the latest changes.";
+   $("app-update").querySelector("span").textContent=LOCAL_HTML
+    ?"Version "+v.version+" is ready. Download the latest HTML, then replace your old file."
+    :"Version "+v.version+" is ready. Update the app to load the latest changes.";
+   $("update-now").textContent=LOCAL_HTML?"Download update":"Update now";
   }
  }catch(e){}finally{updateChecking=false}
 }
 $("update-later").onclick=()=>{$("app-update").hidden=true;updateDismissed=true};
 $("update-now").onclick=async()=>{
- const b=$("update-now");b.disabled=true;b.textContent="Updating…";
+ const b=$("update-now");b.disabled=true;b.textContent=LOCAL_HTML?"Downloading…":"Updating…";
  try{
+  if(LOCAL_HTML){
+   const r=await fetch(GITHUB_RAW+"index.html?download="+Date.now(),{cache:"no-store"});
+   if(!r.ok)throw new Error("Could not download the latest HTML");
+   const blob=new Blob([await r.text()],{type:"text/html;charset=utf-8"});
+   const url=URL.createObjectURL(blob),a=document.createElement("a");
+   a.href=url;a.download="index.html";document.body.appendChild(a);a.click();a.remove();
+   setTimeout(()=>URL.revokeObjectURL(url),30000);
+   b.textContent="Downloaded";
+   $("app-update").querySelector("span").textContent="Latest HTML downloaded. Replace your old index.html with this file, then open it again.";
+   return;
+  }
   if("serviceWorker" in navigator){
    const reg=await navigator.serviceWorker.getRegistration();
    if(reg){await reg.update();if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});}
   }
   location.reload();
- }catch(e){location.reload()}
+ }catch(e){
+  $("app-update").querySelector("span").textContent=LOCAL_HTML
+   ?"Update download failed. Check your internet connection and try again."
+   :"Could not refresh automatically. Please reload the page.";
+  b.textContent=LOCAL_HTML?"Retry download":"Reload";
+  b.disabled=false;
+  if(!LOCAL_HTML)location.reload();
+ }
 };
 if("serviceWorker" in navigator&&!window.claude&&/^https?:/.test(location.protocol)){
  navigator.serviceWorker.register("sw.js").then(reg=>{reg.update().catch(()=>{});}).catch(()=>{});
