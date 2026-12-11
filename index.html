@@ -360,16 +360,13 @@ body.view #det .viewmeta{
     radial-gradient(ellipse at 12% 60%,rgba(91,153,228,.2),transparent 20%),
     linear-gradient(180deg,transparent 0 66%,rgba(2,10,24,.55) 82%,rgba(2,8,20,.82) 100%);
 }
+/* Subtle drilling-rig derrick outline watermark; keeps the original blue login atmosphere */
 #gate:after{
-  content:"";position:fixed;right:5%;bottom:8%;width:12%;height:69%;pointer-events:none;
-  opacity:.78;border:3px solid rgba(125,190,255,.55);
-  background:
-    repeating-linear-gradient(0deg,transparent 0 34px,rgba(157,205,255,.65) 35px 38px),
-    repeating-linear-gradient(90deg,transparent 0 28px,rgba(157,205,255,.65) 29px 32px),
-    repeating-linear-gradient(45deg,transparent 0 24px,rgba(157,205,255,.48) 25px 28px),
-    linear-gradient(90deg,rgba(8,30,60,.2),rgba(12,54,96,.45));
-  box-shadow:0 0 35px rgba(56,151,255,.35),inset 0 0 25px rgba(56,151,255,.2);
-  transform:perspective(500px) rotateY(-7deg);
+  content:"";position:fixed;z-index:0;right:3%;bottom:3%;width:min(37vw,560px);height:83%;
+  pointer-events:none;opacity:.34;
+  background-repeat:no-repeat;background-position:center bottom;background-size:contain;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 420 760' fill='none' stroke='%239acbff' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg opacity='.9'%3E%3Cpath d='M170 54h80l-12 54h-56zM180 108 90 610h240L240 108M170 54 90 610M250 54l80 556M180 108h60M163 205h94M145 305h130M127 405h166M108 505h204M90 610h240'/%3E%3Cpath d='m170 54 80 54m-80 0 80-54M163 205l94 100m-94-100 94 0m-94 100 94-100M145 305l130 100m-130-100 130 0m-130 100 130-100M127 405l166 100m-166-100h166m-166 100 166-100M108 505l222 105m-222-105h222m-222 105 222-105'/%3E%3Cpath d='M155 205h110v24H155zM135 305h150v24H135zM115 405h190v24H115zM95 505h230v24H95z' opacity='.7'/%3E%3Cpath d='M70 610h280l28 42H42zM42 652h336M110 652v28m200-28v28M95 680h230'/%3E%3Cpath d='M190 54V18h40v36m-20-36V2m-55 52h150M170 18h80'/%3E%3C/g%3E%3C/svg%3E");
+  filter:drop-shadow(0 0 16px rgba(85,166,255,.3));
 }
 .gate-shell{
   position:relative;z-index:1;width:min(790px,100%);max-height:none;overflow:visible;
