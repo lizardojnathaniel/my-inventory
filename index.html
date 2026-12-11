@@ -381,7 +381,7 @@ body.view #det .viewmeta{
   align-items:center;justify-content:center;text-align:center;color:#fff;background:transparent;
 }
 .gate-logo{display:block;width:42px;height:42px;object-fit:contain;border-radius:0;padding:0;
-  margin:0;box-shadow:none;background:transparent;filter:brightness(0) invert(1)}
+  margin:0;box-shadow:none;background:transparent;filter:none;}
 .gate-kicker{display:none}
 .gate-brand h1{
   margin:0;color:#fff;font-size:clamp(42px,8vw,82px);font-style:italic;
@@ -1560,7 +1560,7 @@ $("sgo").onclick=()=>{const v=$("scode").value;$("scode").value="";onCode(v)};
 $("scode").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();const v=$("scode").value;$("scode").value="";onCode(v)}});
 const LOGO="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22320%22%20height%3D%2264%22%20viewBox%3D%220%200%20320%2064%22%3E%3Ctext%20x%3D%226%22%20y%3D%2249%22%20font-family%3D%22Verdana%2C%20Arial%2C%20sans-serif%22%20font-size%3D%2246%22%20font-weight%3D%22700%22%20fill%3D%22%23142b4a%22%3EPIONEER%201%3C%2Ftext%3E%3C%2Fsvg%3E";
 if($("lg"))$("lg").src=LOGO;
-$("gl").src="jnl-crate-logo.svg?v=6";
+$("gl").src="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22512%22%20height%3D%22512%22%20viewBox%3D%220%200%20512%20512%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22silver%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23ffffff%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22.52%22%20stop-color%3D%22%23e8eef8%22%2F%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23c7d2e4%22%2F%3E%0A%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%3C%2Fdefs%3E%0A%20%20%3Cpath%20d%3D%22M256%2048%20445%20151v211L256%20464%2067%20362V151Z%22%20fill%3D%22none%22%20stroke%3D%22url(%23silver)%22%20stroke-width%3D%2214%22%20stroke-linejoin%3D%22round%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M67%20151%20256%2048l189%20103-189%20105Z%22%20fill%3D%22%230b2042%22%20stroke%3D%22url(%23silver)%22%20stroke-width%3D%2214%22%20stroke-linejoin%3D%22round%22%2F%3E%0A%20%20%3Cpath%20d%3D%22m123%20145%20119-65%2034%2019-119%2065Z%22%20fill%3D%22url(%23silver)%22%2F%3E%0A%20%20%3Cpath%20d%3D%22m204%20190%20119-65%2034%2019-119%2065Z%22%20fill%3D%22url(%23silver)%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M67%20151%20256%20256v208L67%20362Z%22%20fill%3D%22%230a1d3c%22%20opacity%3D%22.45%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M445%20151%20256%20256v208l189-102Z%22%20fill%3D%22%230d2549%22%20opacity%3D%22.42%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M105%20199%20163%20231v113q0%2013-14%206l-44-24v41l47%2025q53%2028%2053-15V252Z%22%20fill%3D%22url(%23silver)%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M207%20251v159l39%2022V318l63%2090%2035-20V244l-37%2021v62l-61-73Z%22%20fill%3D%22url(%23silver)%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M352%20249v155l57-30v-40l-20%2011V269Z%22%20fill%3D%22url(%23silver)%22%2F%3E%0A%20%20%3Cpath%20d%3D%22m67%20362%20189%20102%20189-102%22%20fill%3D%22none%22%20stroke%3D%22url(%23silver)%22%20stroke-width%3D%2214%22%20stroke-linejoin%3D%22round%22%2F%3E%0A%3C%2Fsvg%3E";
 let role=null,migrated=false,lastDocs=null,fileView=null,liveBackup=null;
 const VK="rig-inv-viewcopy";
 function loadCopy(){try{const r=localStorage.getItem(VK);return r?JSON.parse(r):null}catch(e){return null}}
