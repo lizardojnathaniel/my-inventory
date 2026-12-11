@@ -298,6 +298,15 @@ td.n,th.n{font-variant-numeric:tabular-nums}
   #det .history-scroll td.out{color:#b4232c!important;font-weight:750!important}
 }
 
+/* App update notice */
+#app-update[hidden]{display:none!important}
+#app-update{position:fixed;z-index:80;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:560px;margin:0 auto;padding:15px 16px;background:#fff;color:#142b47;border:1px solid #9bb9df;border-left:5px solid #1769d2;border-radius:13px;box-shadow:0 12px 36px rgba(0,0,0,.24);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#app-update strong{display:block;font-size:16px;color:#142b47}
+#app-update span{display:block;font-size:13px;color:#40536b}
+#app-update .update-copy{flex:1 1 190px}
+#app-update button{min-height:42px}
+#app-update #update-now{background:#1769d2;color:#fff;border-color:#1769d2}
+
 /* Pending request notification: high contrast and readable on iPhone */
 /* The hidden attribute must always win over mobile flex styling */
 #nt[hidden]{display:none!important}
@@ -511,6 +520,7 @@ body.view #det .viewmeta{
 <button id="imp">Restore</button><button id="xex">Export Excel</button><button id="ximp">Import Excel</button><input id="xfile" type="file" accept=".xlsx,.xls" hidden><button id="out">Log out</button><input id="file" type="file" accept=".json" hidden>
 </header>
 <nav id="tabs" role="tablist"></nav>
+<div id="app-update" hidden role="status" aria-live="polite"><div class="update-copy"><strong>Update available</strong><span>A newer version of the inventory is ready.</span></div><button id="update-later" type="button">Later</button><button id="update-now" class="p" type="button">Update now</button></div>
 <div id="nt" hidden role="status" style="padding:10px 16px;background:var(--ac2);display:flex;flex-wrap:wrap;gap:8px;align-items:center"><b id="ntt"></b><button id="ntv">View</button><button id="ntx">Dismiss</button></div>
 <div id="ib" hidden style="padding:10px 16px;background:var(--ac2)"><p id="ibt" style="margin:0 0 8px"></p><div class="row" style="margin:0"><button class="p" id="ibr">Replace all data</button><button id="iba">Add new items only</button><button id="ibc">Cancel</button></div></div>
 <div id="fb" hidden style="padding:8px 16px;background:var(--ac2);display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span id="fbt"></span><button id="fbx">Back to live data</button><button id="fbd">Delete saved copy</button></div>
@@ -1563,7 +1573,9 @@ $("sgo").onclick=()=>{const v=$("scode").value;$("scode").value="";onCode(v)};
 $("scode").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();const v=$("scode").value;$("scode").value="";onCode(v)}});
 const LOGO="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22320%22%20height%3D%2264%22%20viewBox%3D%220%200%20320%2064%22%3E%3Ctext%20x%3D%226%22%20y%3D%2249%22%20font-family%3D%22Verdana%2C%20Arial%2C%20sans-serif%22%20font-size%3D%2246%22%20font-weight%3D%22700%22%20fill%3D%22%23142b4a%22%3EPIONEER%201%3C%2Ftext%3E%3C%2Fsvg%3E";
 if($("lg"))$("lg").src=LOGO;
-$("gl").src="./jnl-login-logo.svg";
+const JNL_FALLBACK='data:image/svg+xml;charset=utf-8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 360 130%22%3E%3Cpath d=%22M28 86 C43 22 157 2 292 18 C327 22 345 31 354 39%22 fill=%22none%22 stroke=%22%239acbff%22 stroke-width=%228%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M31 98 C78 48 193 26 327 43%22 fill=%22none%22 stroke=%22%23d7e9ff%22 stroke-width=%225%22 stroke-linecap=%22round%22/%3E%3Ctext x=%22180%22 y=%22112%22 text-anchor=%22middle%22 font-family=%22Verdana,Arial,sans-serif%22 font-size=%2278%22 font-weight=%22700%22 font-style=%22italic%22 fill=%22%23ffffff%22%3EJNL%3C/text%3E%3C/svg%3E';
+const jnlImg=$("gl");if(jnlImg){jnlImg.onerror=()=>{jnlImg.onerror=null;jnlImg.src=JNL_FALLBACK};jnlImg.src=new URL("jnl-login-logo.svg",document.baseURI).href;}
+
 let role=null,migrated=false,lastDocs=null,fileView=null,liveBackup=null;
 const VK="rig-inv-viewcopy";
 function loadCopy(){try{const r=localStorage.getItem(VK);return r?JSON.parse(r):null}catch(e){return null}}
@@ -1707,5 +1719,36 @@ async function reauth(){
   setInterval(()=>{reauth();if(role==="master"&&DB){if(pend())queueSync();pushCfg()}},30000);
 })();
 render();
-if("serviceWorker" in navigator&&!window.claude&&/^https?:/.test(location.protocol)){navigator.serviceWorker.register("sw.js").catch(()=>{})}
+const APP_VERSION="2026.12.11.1";
+let updateDismissed=false,updateChecking=false;
+async function checkAppUpdate(){
+ if(updateChecking||!/^https?:/.test(location.protocol))return;
+ updateChecking=true;
+ try{
+  const r=await fetch("version.json?check="+Date.now(),{cache:"no-store",headers:{"Cache-Control":"no-cache"}});
+  if(!r.ok)throw new Error("Version check unavailable");
+  const v=await r.json();
+  if(v&&v.version&&String(v.version)!==APP_VERSION&&!updateDismissed){
+   $("app-update").hidden=false;
+   $("app-update").querySelector("span").textContent="Version "+v.version+" is ready. Update the app to load the latest changes.";
+  }
+ }catch(e){}finally{updateChecking=false}
+}
+$("update-later").onclick=()=>{$("app-update").hidden=true;updateDismissed=true};
+$("update-now").onclick=async()=>{
+ const b=$("update-now");b.disabled=true;b.textContent="Updating…";
+ try{
+  if("serviceWorker" in navigator){
+   const reg=await navigator.serviceWorker.getRegistration();
+   if(reg){await reg.update();if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});}
+  }
+  location.reload();
+ }catch(e){location.reload()}
+};
+if("serviceWorker" in navigator&&!window.claude&&/^https?:/.test(location.protocol)){
+ navigator.serviceWorker.register("sw.js").then(reg=>{reg.update().catch(()=>{});}).catch(()=>{});
+}
+checkAppUpdate();
+setInterval(checkAppUpdate,60000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkAppUpdate()});
 </script></body></html>
