@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.11.5",
+  "version": "2026.12.11.6",
   "updated_at": "2026-12-11",
-  "notes": "Local HTML copies can check GitHub for updates and download the latest index.html."
+  "notes": "Local HTML copies can check GitHub for updates and download the latest index.html and login background."
 }
