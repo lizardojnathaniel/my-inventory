@@ -618,7 +618,7 @@ function renderDet(){
   <p id="err" class="out noprint" role="alert"></p>
   <p class="pronly">Printed ${today()}${hf||ht?". Showing "+(hf||"start")+" to "+(ht||"latest"):""}</p>
   <div class="row noprint"><label>History from <input id="hf" type="date" value="${hf}"></label><label>to <input id="ht" type="date" value="${ht}"></label><button data-act="hclr">Show all dates</button><button data-act="hprint">Print history</button><button class="mo" data-act="plabel">Print label</button><button data-act="dtl">${dv?"Hide details":"View more details"}</button></div>
-  <p class="mu">${rows.length} entries shown: ${rows.filter(t=>t.type==="IN").reduce((a,t)=>a+t.q,0)} ${esc(i.unit)} in, ${rows.filter(t=>t.type==="OUT").reduce((a,t)=>a+t.q,0)} ${esc(i.unit)} out</p>
+  <p class="mu">${rows.length} entries shown: ${rows.filter(t=>t.type==="IN").reduce((a,t)=>a+t.q,0)} ${esc(unitFor(rows.filter(t=>t.type==="IN").reduce((a,t)=>a+t.q,0),i.unit))} in, ${rows.filter(t=>t.type==="OUT").reduce((a,t)=>a+t.q,0)} ${esc(unitFor(rows.filter(t=>t.type==="OUT").reduce((a,t)=>a+t.q,0),i.unit))} out</p>
   ${dv?detHtml(i,rows):""}
   ${rows.length?`<div class="scroll history-scroll"><table><thead><tr><th>Date</th><th>Type</th><th class="n">Qty</th><th>Name</th><th>Remarks</th><th class="n">Balance</th><th></th></tr></thead><tbody>${rows.map(t=>`<tr><td>${esc(t.d)}</td><td class="${t.type==="IN"?"in":"out"}">${t.type==="IN"?"Stock in":"Stock out"}</td><td class="n">${t.q}</td><td>${esc(t.w)}</td><td>${esc(t.n)}</td><td class="n">${t.b}</td><td><button class="x noprint mo" data-del="${t.id}" aria-label="Delete entry">${armed===t.id?"Sure?":"✕"}</button></td></tr>`).join("")}</tbody></table></div>`:`<p class="mu">No history yet. Record the first stock in above.</p>`}
   <p class="noprint mo"><button data-act="rm">${armed==="item"?"Sure? Delete item and history":"Delete item"}</button></p>`;
@@ -649,7 +649,7 @@ document.addEventListener("click",e=>{
     const i=find(sel),type=$("tt").value,qty=parseInt($("tq").value),w=$("tw").value.trim();
     if(!(qty>0))return err("Enter a quantity greater than 0.");
     
-    if(type==="OUT"&&qty>bal(i))return err("Only "+bal(i)+" "+i.unit+" in stock.");
+    if(type==="OUT"&&qty>bal(i))return err("Only "+bal(i)+" "+unitFor(bal(i),i.unit)+" in stock.");
     i.tx.push({id:uid(),type,q:qty,d:$("td").value||today(),w,n:$("tn").value.trim()});
     save();render()}
   else if(t.dataset.del){
@@ -991,7 +991,7 @@ function assignmentPicker(item,mode){
 
 function subBar(){const all=S.items.filter(x=>assignedToTab(x,cat));const sections=[...new Set([...(SUBS[cat]||[]),...all.flatMap(x=>itemAssignments(x).filter(a=>a.cat===cat&&a.sub).map(a=>a.sub))])];const o=[["ALL","All",all.length],...sections.map(section=>[section,section,all.filter(x=>assignedToSection(x,cat,section)).length])];const un=all.filter(x=>itemAssignments(x).some(a=>a.cat===cat&&!a.sub)).length;if(un)o.push(["NONE","Others",un]);const top=`<div class="row noprint">${o.map(([v,n,c])=>`<button class="${v===sub?"p":""}" data-sub="${esc(v)}">${esc(n)} ${c}</button>`).join("")}</div>`;if(sub==="ALL"||sub==="NONE")return top;const children=[...new Set([...(SUB2S[cat]&&SUB2S[cat][sub]||[]),...all.flatMap(x=>itemAssignments(x).filter(a=>a.cat===cat&&a.sub===sub&&a.sub2).map(a=>a.sub2))])];if(!children.length)return top;const nested=[["ALL","All sub-tabs",all.filter(x=>assignedToSection(x,cat,sub)).length],...children.map(child=>[child,child,all.filter(x=>assignedToSub2(x,cat,sub,child)).length])];const noChild=all.filter(x=>itemAssignments(x).some(a=>a.cat===cat&&a.sub===sub&&!a.sub2)).length;if(noChild)nested.push(["NONE","Others",noChild]);return top+`<div class="row noprint" style="margin:6px 0 10px 16px">${nested.map(([v,n,c])=>`<button class="${v===sub2?"p":""}" data-sub2="${esc(v)}">${esc(n)} ${c}</button>`).join("")}</div>`}
 function detHtml(i,rows){
- const u=esc(i.unit),sum=a=>a.reduce((x,t)=>x+t.q,0);
+ const sum=a=>a.reduce((x,t)=>x+t.q,0),u=n=>esc(unitFor(n,i.unit));
  if(!rows.length)return `<h3>Details</h3><p class="mu">No entries in this date range.</p>`;
  const outs=rows.filter(t=>t.type==="OUT"),ins=rows.filter(t=>t.type==="IN");
  const M={},D={},W={};
@@ -1004,9 +1004,9 @@ function detHtml(i,rows){
  const pm=ms.filter(m=>M[m].o>0).sort((x,y)=>M[y].o-M[x].o||(x<y?-1:1))[0];
  const wl=Object.entries(W).sort((x,y)=>y[1]-x[1]).slice(0,5);
  const card=(l,v,t)=>`<div class="card"><span class="mu">${l}</span><b>${v}</b><span class="mu">${t||""}</span></div>`;
- return `<h3>Details: ${esc(a)} to ${esc(z)}</h3><div class="cards">${card("Total withdrawn",sum(outs)+" "+u,outs.length+" withdrawals")}${card("Total received",sum(ins)+" "+u,ins.length+" entries")}${card("Average withdrawn per month",(sum(outs)/span).toFixed(1)+" "+u,span+" month"+(span>1?"s":""))}${card("Peak day",pd?pd[1]+" "+u:"None",pd?esc(pd[0]):"No withdrawals")}${card("Peak month",pm?M[pm].o+" "+u:"None",pm?lab(pm):"No withdrawals")}</div>
+ return `<h3>Details: ${esc(a)} to ${esc(z)}</h3><div class="cards">${card("Total withdrawn",sum(outs)+" "+u(sum(outs)),outs.length+" withdrawals")}${card("Total received",sum(ins)+" "+u(sum(ins)),ins.length+" entries")}${card("Average withdrawn per month",(sum(outs)/span).toFixed(1)+" "+u((sum(outs)/span).toFixed(1)),span+" month"+(span>1?"s":""))}${card("Peak day",pd?pd[1]+" "+u(pd[1]):"None",pd?esc(pd[0]):"No withdrawals")}${card("Peak month",pm?M[pm].o+" "+u(M[pm].o):"None",pm?lab(pm):"No withdrawals")}</div>
  <div class="scroll"><table><thead><tr><th>Month</th><th class="n">Stock in</th><th class="n">Stock out</th><th></th></tr></thead><tbody>${ms.map(m=>`<tr><td>${lab(m)}</td><td class="n">${M[m].i}</td><td class="n">${M[m].o}</td><td style="width:35%"><span style="display:block;border-top:8px solid var(--out);width:${Math.round(M[m].o/mx*100)}%"></span></td></tr>`).join("")}</tbody></table></div>
- ${wl.length?`<h3>Top withdrawers</h3><div class="scroll"><table><thead><tr><th>Name</th><th class="n">Withdrawn</th></tr></thead><tbody>${wl.map(([n,q])=>`<tr><td>${esc(n)}</td><td class="n">${q} ${u}</td></tr>`).join("")}</tbody></table></div>`:""}`}
+ ${wl.length?`<h3>Top withdrawers</h3><div class="scroll"><table><thead><tr><th>Name</th><th class="n">Withdrawn</th></tr></thead><tbody>${wl.map(([n,q])=>`<tr><td>${esc(n)}</td><td class="n">${q} ${u(q)}</td></tr>`).join("")}</tbody></table></div>`:""}`}
 const terms=s=>s.toLowerCase().split(",").map(x=>x.trim()).filter(Boolean);
 function pickHtml(){
  const L=S.items.filter(i=>(rc==="ALL"||String(i.cat)===rc)&&(rs==="ALL"||!SUBS[rc]||(SUBS[rc].includes(i.sub)?i.sub:"NONE")===rs)&&(!terms(rq).length||terms(rq).some(w=>(i.name+" "+(i.brand||"")+" "+(i.jde||"")+" "+(i.pn||"")+" "+(i.loc||"")+" "+(i.bc||"")).toLowerCase().includes(w)))).sort((a,b)=>a.cat-b.cat||a.name.localeCompare(b.name));
