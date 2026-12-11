@@ -1714,7 +1714,8 @@ async function reauth(){
   if(!window.firebase){stat("Saved on this device only. Online sync could not load. Open the app once with internet.");return}
   try{firebase.initializeApp(FBCFG);DB=firebase.firestore()}catch(e){stat("Could not start online sync.");return}
   try{AUTH=firebase.auth()}catch(e){AUTH=null}
-  window.addEventListener("online",()=>{stat("Connecting to shared data...");reauth().then(()=>{queueSync();pushCfg()})});\n  window.addEventListener("offline",()=>stat("Offline: device has no internet connection."));
+  window.addEventListener("online",()=>{stat("Connecting to shared data...");reauth().then(()=>{queueSync();pushCfg()})});
+  window.addEventListener("offline",()=>stat("Offline: device has no internet connection."));
   setInterval(()=>{reauth();if(role==="master"&&DB){if(pend())queueSync();pushCfg()}},30000);
 })();
 render();
