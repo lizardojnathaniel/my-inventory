@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.11.3",
+  "version": "2026.12.11.4",
   "updated_at": "2026-12-11",
-  "notes": "Use the Pioneer 1 rig photo on the blue login screen."
+  "notes": "Show available equivalent items only when in stock; allow zero-stock links and make equivalent links reciprocal."
 }
