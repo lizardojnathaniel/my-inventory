@@ -1,4 +1,4 @@
-const V="jnl-inv-v7";
+const V="jnl-inv-v8";
 const CORE=["./","index.html","manifest.webmanifest","jnl-crate-logo.svg","icon-192.png","icon-512.png"];
 const EXT=["https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js","https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js","https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js","https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE).then(()=>Promise.all(EXT.map(u=>c.add(new Request(u,{mode:"no-cors"})).catch(()=>{}))))).then(()=>self.skipWaiting()))});
