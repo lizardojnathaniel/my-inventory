@@ -37,6 +37,12 @@ body.locked header,body.locked #tabs,body.locked main{display:none!important}
 body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px 16px;background:var(--sf);border-bottom:1px solid var(--bd)}
 h1{font-size:20px;margin:0;flex:1 1 auto}
+#st.connection-status{display:inline-flex;align-items:center;gap:7px;flex:0 0 auto;margin:0 6px;color:#facc15;font-size:13px;font-weight:750;white-space:nowrap}
+#st .connection-dot{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:currentColor;box-shadow:0 0 9px currentColor}
+#st.connection-status.connected{color:#22c55e}
+#st.connection-status.connecting{color:#facc15}
+#st.connection-status.offline{color:#ef4444}
+@media(max-width:600px){#st.connection-status{font-size:12px;margin:0 2px;gap:6px}}
 input,select,button{font:inherit;color:var(--tx)}
 input,select{background:var(--bg);border:1px solid var(--bd);border-radius:6px;padding:8px 10px;min-width:0}
 button{background:var(--sf);border:1px solid var(--bd);border-radius:6px;padding:8px 12px;cursor:pointer}
@@ -1614,7 +1620,19 @@ const SK="rig-inv-fbsynced",VL="rig-inv-viewlive",MK=K+"-shared";
 let DB=null,AUTH=null,dv=false,shown=[],synced={},chain=Promise.resolve();
 try{synced=JSON.parse(localStorage.getItem(SK)||"{}")||{}}catch(e){synced={}}
 const persistSynced=()=>{try{localStorage.setItem(SK,JSON.stringify(synced))}catch(e){}};
-function stat(m){const e=$("st");if(e)e.textContent=m}
+function stat(m){
+  const e=$("st");if(!e)return;
+  const msg=String(m||"");
+  let state=e.dataset.state||"connecting";
+  if(/connecting/i.test(msg))state="connecting";
+  else if(/connected|all changes saved/i.test(msg))state="connected";
+  else if(/offline|no connection|can't reach|could not|error|locked|not allowed|waiting to sync|saved on this device only/i.test(msg))state="offline";
+  e.dataset.state=state;
+  e.className="connection-status "+state;
+  e.title=msg;
+  e.setAttribute("aria-label",state==="connected"?"Connected":state==="connecting"?"Connecting":"Offline");
+  e.innerHTML='<span class="connection-dot" aria-hidden="true"></span><span>'+ (state==="connected"?"Connected":state==="connecting"?"Connecting":"Offline") +'</span>';
+}
 function fbSignOut(){try{if(AUTH)AUTH.signOut()}catch(e){}}
 function tmo(p,ms){return Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej({code:"timeout"}),ms))])}
 function syncMsg(e){const c=e&&e.code||"";if(c==="permission-denied")return"Not allowed to save online. Log out and sign in again as master.";if(c==="timeout"||c==="unavailable"||c==="deadline-exceeded"||!navigator.onLine)return"Waiting to sync: no connection. Changes are saved on this device and will upload when you are online.";return"Could not save online ("+(c||"error")+"). Changes are kept on this device."}
@@ -1685,7 +1703,7 @@ async function reauth(){
   if(!window.firebase){stat("Saved on this device only. Online sync could not load. Open the app once with internet.");return}
   try{firebase.initializeApp(FBCFG);DB=firebase.firestore()}catch(e){stat("Could not start online sync.");return}
   try{AUTH=firebase.auth()}catch(e){AUTH=null}
-  window.addEventListener("online",()=>{reauth().then(()=>{queueSync();pushCfg()})});
+  window.addEventListener("online",()=>{stat("Connecting to shared data...");reauth().then(()=>{queueSync();pushCfg()})});\n  window.addEventListener("offline",()=>stat("Offline: device has no internet connection."));
   setInterval(()=>{reauth();if(role==="master"&&DB){if(pend())queueSync();pushCfg()}},30000);
 })();
 render();
