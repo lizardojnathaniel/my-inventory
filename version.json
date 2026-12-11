@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.11.7",
-  "updated_at": "2026-12-11",
-  "notes": "Fix section filtering so adding a section does not pull in unassigned items; show singular unit labels for quantities of zero or one."
+  "version": "2026.12.12.1",
+  "updated_at": "2026-12-12",
+  "notes": "Use the same JNL crate emblem logo on the desktop HTML login screen as the mobile app."
 }
