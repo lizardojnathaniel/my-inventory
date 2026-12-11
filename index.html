@@ -444,7 +444,7 @@ body.view #det .viewmeta{
   color:#fff;font-size:15px;font-style:italic;font-weight:650;
 }
 .gate-foot:before,.gate-foot:after{content:"";height:2px;flex:1;background:rgba(205,227,255,.8)}
-.gate-foot img{width:38px;height:38px;object-fit:contain;filter:none;background:transparent}
+.gate-foot img{display:block;width:92px!important;height:34px!important;max-width:92px;object-fit:contain;object-position:center;filter:none;background:transparent;flex:0 0 auto}
 .gbox p[role="alert"]{margin:0;font-size:13px}
 @media(max-width:600px){
   #gate{gap:22px;padding:24px 13px}
@@ -507,7 +507,7 @@ body.view #det .viewmeta{
         <p id="gve" class="out" role="alert"></p>
         <button class="p" id="gvok">Login</button><button id="gvb">Back</button>
       </div>
-      <p class="gate-foot">Powered by <img id="gl" class="gate-logo" alt="JNL"></p>
+      <p class="gate-foot">Powered by <img id="gl" class="gate-logo" src="./jnl-login-logo.svg" alt="JNL logo" width="92" height="34"></p>
     </div>
   </div>
 </div>
@@ -1573,8 +1573,7 @@ $("sgo").onclick=()=>{const v=$("scode").value;$("scode").value="";onCode(v)};
 $("scode").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();const v=$("scode").value;$("scode").value="";onCode(v)}});
 const LOGO="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22320%22%20height%3D%2264%22%20viewBox%3D%220%200%20320%2064%22%3E%3Ctext%20x%3D%226%22%20y%3D%2249%22%20font-family%3D%22Verdana%2C%20Arial%2C%20sans-serif%22%20font-size%3D%2246%22%20font-weight%3D%22700%22%20fill%3D%22%23142b4a%22%3EPIONEER%201%3C%2Ftext%3E%3C%2Fsvg%3E";
 if($("lg"))$("lg").src=LOGO;
-const JNL_FALLBACK='data:image/svg+xml;charset=utf-8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 360 130%22%3E%3Cpath d=%22M28 86 C43 22 157 2 292 18 C327 22 345 31 354 39%22 fill=%22none%22 stroke=%22%239acbff%22 stroke-width=%228%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M31 98 C78 48 193 26 327 43%22 fill=%22none%22 stroke=%22%23d7e9ff%22 stroke-width=%225%22 stroke-linecap=%22round%22/%3E%3Ctext x=%22180%22 y=%22112%22 text-anchor=%22middle%22 font-family=%22Verdana,Arial,sans-serif%22 font-size=%2278%22 font-weight=%22700%22 font-style=%22italic%22 fill=%22%23ffffff%22%3EJNL%3C/text%3E%3C/svg%3E';
-const jnlImg=$("gl");if(jnlImg){jnlImg.onerror=()=>{jnlImg.onerror=null;jnlImg.src=JNL_FALLBACK};jnlImg.src=new URL("jnl-login-logo.svg",document.baseURI).href;}
+const jnlImg=$("gl");if(jnlImg){jnlImg.onerror=()=>{jnlImg.onerror=null;jnlImg.src="data:image/svg+xml;charset=utf-8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 360 130%22%3E%3Ctext x=%22180%22 y=%2290%22 text-anchor=%22middle%22 font-family=%22Verdana,Arial,sans-serif%22 font-size=%2280%22 font-weight=%22700%22 fill=%22%23ffffff%22%3EJNL%3C/text%3E%3C/svg%3E"};}
 
 let role=null,migrated=false,lastDocs=null,fileView=null,liveBackup=null;
 const VK="rig-inv-viewcopy";
