@@ -1733,7 +1733,7 @@ async function reauth(){
   setInterval(()=>{reauth();if(role==="master"&&DB){if(pend())queueSync();pushCfg()}},30000);
 })();
 render();
-const APP_VERSION="2026.12.11.3";
+const APP_VERSION="2026.12.11.4";
 let updateDismissed=false,updateChecking=false;
 async function checkAppUpdate(){
  if(updateChecking||!/^https?:/.test(location.protocol))return;
