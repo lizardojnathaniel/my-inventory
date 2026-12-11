@@ -362,10 +362,10 @@ body.view #det .viewmeta{
   align-items:center;justify-content:center;gap:clamp(20px,3vh,34px);
   padding:clamp(20px,4vw,48px) 16px;
   background:
-    radial-gradient(ellipse at 76% 13%,rgba(70,153,255,.48),transparent 30%),
-    radial-gradient(ellipse at 22% 42%,rgba(20,105,203,.42),transparent 36%),
-    radial-gradient(ellipse at 55% 70%,rgba(0,116,255,.2),transparent 34%),
-    linear-gradient(165deg,#06152f 0%,#082d61 42%,#03152f 100%);
+    linear-gradient(180deg,rgba(5,25,58,.38),rgba(3,17,43,.72)),
+    linear-gradient(135deg,rgba(13,66,128,.52),rgba(2,25,60,.68)),
+    url("./pioneer1-rig-background.jpg") center / cover no-repeat;
+  background-color:#082d61;
 }
 #gate:before{
   content:"";position:fixed;inset:0;pointer-events:none;opacity:.8;
@@ -376,13 +376,7 @@ body.view #det .viewmeta{
     linear-gradient(180deg,transparent 0 66%,rgba(2,10,24,.55) 82%,rgba(2,8,20,.82) 100%);
 }
 /* Subtle drilling-rig derrick outline watermark; keeps the original blue login atmosphere */
-#gate:after{
-  content:"";position:fixed;z-index:0;right:3%;bottom:3%;width:min(37vw,560px);height:83%;
-  pointer-events:none;opacity:.34;
-  background-repeat:no-repeat;background-position:center bottom;background-size:contain;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 420 760' fill='none' stroke='%239acbff' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg opacity='.9'%3E%3Cpath d='M170 54h80l-12 54h-56zM180 108 90 610h240L240 108M170 54 90 610M250 54l80 556M180 108h60M163 205h94M145 305h130M127 405h166M108 505h204M90 610h240'/%3E%3Cpath d='m170 54 80 54m-80 0 80-54M163 205l94 100m-94-100 94 0m-94 100 94-100M145 305l130 100m-130-100 130 0m-130 100 130-100M127 405l166 100m-166-100h166m-166 100 166-100M108 505l222 105m-222-105h222m-222 105 222-105'/%3E%3Cpath d='M155 205h110v24H155zM135 305h150v24H135zM115 405h190v24H115zM95 505h230v24H95z' opacity='.7'/%3E%3Cpath d='M70 610h280l28 42H42zM42 652h336M110 652v28m200-28v28M95 680h230'/%3E%3Cpath d='M190 54V18h40v36m-20-36V2m-55 52h150M170 18h80'/%3E%3C/g%3E%3C/svg%3E");
-  filter:drop-shadow(0 0 16px rgba(85,166,255,.3));
-}
+#gate:after{content:none;}
 .gate-shell{
   position:relative;z-index:1;width:min(790px,100%);max-height:none;overflow:visible;
   display:flex;flex-direction:column;align-items:center;gap:clamp(22px,3vh,34px);
@@ -1719,7 +1713,7 @@ async function reauth(){
   setInterval(()=>{reauth();if(role==="master"&&DB){if(pend())queueSync();pushCfg()}},30000);
 })();
 render();
-const APP_VERSION="2026.12.11.2";
+const APP_VERSION="2026.12.11.3";
 let updateDismissed=false,updateChecking=false;
 async function checkAppUpdate(){
  if(updateChecking||!/^https?:/.test(location.protocol))return;

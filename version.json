@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.11.2",
+  "version": "2026.12.11.3",
   "updated_at": "2026-12-11",
-  "notes": "Fix login logo sizing and load it directly from HTML."
+  "notes": "Use the Pioneer 1 rig photo on the blue login screen."
 }
