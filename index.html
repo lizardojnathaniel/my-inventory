@@ -887,6 +887,14 @@ $("det").addEventListener("change", async e => {
     }
   }
 });
+/* Desktop only: dismiss item details when clicking anywhere outside the popup. */
+document.addEventListener("click",e=>{
+  if(!window.matchMedia("(min-width: 801px)").matches)return;
+  const panel=$("det");
+  if(!panel||!panel.classList.contains("item-detail-open"))return;
+  if(panel.contains(e.target)||e.target.closest("[data-item]"))return;
+  sel=null;renderList();renderDet();
+});
 async function saveAs(data,def,key,mime,ext){
   let nm=def;try{nm=localStorage.getItem("rig-name-"+key)||def}catch(e){}
   if(window.showSaveFilePicker){
@@ -1719,7 +1727,12 @@ $("sgo").onclick=()=>{const v=$("scode").value;$("scode").value="";onCode(v)};
 $("scode").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();const v=$("scode").value;$("scode").value="";onCode(v)}});
 const LOGO="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22320%22%20height%3D%2264%22%20viewBox%3D%220%200%20320%2064%22%3E%3Ctext%20x%3D%226%22%20y%3D%2249%22%20font-family%3D%22Verdana%2C%20Arial%2C%20sans-serif%22%20font-size%3D%2246%22%20font-weight%3D%22700%22%20fill%3D%22%23142b4a%22%3EPIONEER%201%3C%2Ftext%3E%3C%2Fsvg%3E";
 if($("lg"))$("lg").src=LOGO;
-const jnlImg=$("gl");if(jnlImg){jnlImg.onerror=()=>{jnlImg.onerror=null;jnlImg.src="data:image/svg+xml;charset=utf-8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 360 130%22%3E%3Ctext x=%22180%22 y=%2290%22 text-anchor=%22middle%22 font-family=%22Verdana,Arial,sans-serif%22 font-size=%2280%22 font-weight=%22700%22 fill=%22%23ffffff%22%3EJNL%3C/text%3E%3C/svg%3E"};}
+const jnlImg=$("gl");
+if(jnlImg){
+  const jnlSvg='<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><defs><linearGradient id="silver" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".52" stop-color="#e8eef8"/><stop offset="1" stop-color="#c7d2e4"/></linearGradient></defs><path d="M256 48 445 151v211L256 464 67 362V151Z" fill="none" stroke="url(#silver)" stroke-width="14" stroke-linejoin="round"/><path d="M67 151 256 48l189 103-189 105Z" fill="#0b2042" stroke="url(#silver)" stroke-width="14" stroke-linejoin="round"/><path d="m123 145 119-65 34 19-119 65Z" fill="url(#silver)"/><path d="m204 190 119-65 34 19-119 65Z" fill="url(#silver)"/><path d="M67 151 256 256v208L67 362Z" fill="#0a1d3c" opacity=".45"/><path d="M445 151 256 256v208l189-102Z" fill="#0d2549" opacity=".42"/><path d="M105 199 163 231v113q0 13-14 6l-44-24v41l47 25q53 28 53-15V252Z" fill="url(#silver)"/><path d="M207 251v159l39 22V318l63 90 35-20V244l-37 21v62l-61-73Z" fill="url(#silver)"/><path d="M352 249v155l57-30v-40l-20 11V269Z" fill="url(#silver)"/><path d="m67 362 189 102 189-102" fill="none" stroke="url(#silver)" stroke-width="14" stroke-linejoin="round"/></svg>';
+  jnlImg.onerror=null;
+  jnlImg.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(jnlSvg);
+}
 
 let role=null,migrated=false,lastDocs=null,fileView=null,liveBackup=null;
 const VK="rig-inv-viewcopy";
@@ -1865,7 +1878,7 @@ async function reauth(){
   setInterval(()=>{reauth();if(role==="master"&&DB){if(pend())queueSync();pushCfg()}},30000);
 })();
 render();
-const APP_VERSION="2026.12.12.6";
+const APP_VERSION="2026.12.12.7";
 let updateDismissed=false,updateChecking=false;
 const GITHUB_RAW="https://raw.githubusercontent.com/lizardojnathaniel/my-inventory/main/";
 const LOCAL_HTML=location.protocol==="file:";
