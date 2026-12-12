@@ -1934,7 +1934,7 @@ async function reauth(){
   setInterval(()=>{reauth();if(role==="master"&&DB){if(pend())queueSync();pushCfg()}},30000);
 })();
 render();
-const APP_VERSION="2026.12.12.8";
+const APP_VERSION="2026.12.12.9";
 let updateDismissed=false,updateChecking=false;
 const GITHUB_RAW="https://raw.githubusercontent.com/lizardojnathaniel/my-inventory/main/";
 const LOCAL_HTML=location.protocol==="file:";
@@ -1946,12 +1946,18 @@ async function checkAppUpdate(){
   const r=await fetch(versionUrl,{cache:"no-store"});
   if(!r.ok)throw new Error("Version check unavailable");
   const v=await r.json();
-  if(v&&v.version&&String(v.version)!==APP_VERSION&&!updateDismissed){
-   $("app-update").hidden=false;
-   $("app-update").querySelector("span").textContent=LOCAL_HTML
-    ?"Version "+v.version+" is ready. Download the latest HTML, then replace your old file."
-    :"Version "+v.version+" is ready. Update the app to load the latest changes.";
-   $("update-now").textContent=LOCAL_HTML?"Download update":"Update now";
+  if(v&&v.version){
+   const latest=String(v.version);
+   if(latest===APP_VERSION){
+    $("app-update").hidden=true;
+    updateDismissed=true;
+   }else if(!updateDismissed){
+    $("app-update").hidden=false;
+    $("app-update").querySelector("span").textContent=LOCAL_HTML
+     ?"Version "+latest+" is ready. Download the latest HTML, then replace your old file."
+     :"Version "+latest+" is ready. Update the app to load the latest changes.";
+    $("update-now").textContent=LOCAL_HTML?"Download update":"Update now";
+   }
   }
  }catch(e){}finally{updateChecking=false}
 }
