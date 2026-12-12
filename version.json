@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.12.4",
+  "version": "2026.12.12.5",
   "updated_at": "2026-12-12",
-  "notes": "Open item details in a popup and swipe through multiple item photos."
+  "notes": "Add full-screen swipeable item photo viewer with photo counter and pinch zoom."
 }
