@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.12.3",
+  "version": "2026.12.12.4",
   "updated_at": "2026-12-12",
-  "notes": "Add Preparing status to item requests and notify requestors when preparation starts."
+  "notes": "Open item details in a popup and swipe through multiple item photos."
 }
