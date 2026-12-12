@@ -562,7 +562,7 @@ const unlinkEquivalent=(a,b)=>{
 
 function tabBar(){
   let rq="";
-  if(role==="master"&&REQ.length){const n=REQ.filter(r=>r.status==="pending"||r.status==="ready").length;rq=`<button class="tab" role="tab" data-reqtab="1">Requests${n?`<span>${n}</span>`:""}</button>`}
+  if(role==="master"&&REQ.length){const n=REQ.filter(r=>r.status==="pending"||r.status==="preparing"||r.status==="ready").length;rq=`<button class="tab" role="tab" data-reqtab="1">Requests${n?`<span>${n}</span>`:""}</button>`}
   else if(role==="view"&&myIds.length){const n=Object.values(MYREQ).filter(r=>r.status!=="served"&&r.status!=="cancelled"&&r.items.some(x=>x.ready)).length;rq=`<button class="tab" role="tab" data-reqtab="1">My requests${n?`<span>${n} ready</span>`:""}</button>`}
   return `<button class="tab${cat===-1?" on":""}" role="tab" data-tab="-1">All Items<span>${S.items.length}</span></button>`+CATS.map((c,i)=>isDel(i)?"":`<button class="tab${i===cat?" on":""}" role="tab" data-tab="${i}">${esc(c)}<span>${S.items.filter(x=>assignedToTab(x,i)).length}</span></button>`).join("")+rq;
 }
@@ -1264,6 +1264,7 @@ $("ntx").onclick=()=>{$("nt").hidden=true};
 $("ntv").onclick=()=>{$("nt").hidden=true;showView("req")};
 function stText(r){
   if(r.status==="served")return"Picked up (served)";
+  if(r.status==="preparing")return"Preparing";
   if(r.status==="cancelled")return"Cancelled";
   const n=r.items.filter(x=>x.ready).length;
   return n===r.items.length?"Ready for pick up":n>0?"Partly ready ("+n+" of "+r.items.length+")":"Waiting";
@@ -1284,6 +1285,7 @@ function watchMine(id){
       const r0=old.items.filter(x=>x.ready).length;
       if(nw.status==="served"&&old.status!=="served")notify("Your request has been served. Thank you.");
       else if(nw.status==="cancelled"&&old.status!=="cancelled")notify("Your request was cancelled.");
+      else if(nw.status==="preparing"&&old.status!=="preparing")notify("Your request is now being prepared.");
       else if(nw.status!=="served"&&nw.status!=="cancelled"&&r1>r0)notify(r1===nw.items.length?"All items in your request are ready for pick up.":r1+" of "+nw.items.length+" items in your request are ready for pick up.");
     }else if(nw.status!=="served"&&nw.status!=="cancelled"&&r1>0)notify(r1===nw.items.length?"All items in your request are ready for pick up.":r1+" of "+nw.items.length+" items in your request are ready for pick up.");
     reqBadge();if(qv)renderReq();
@@ -1297,7 +1299,7 @@ function reqStart(){
       reqErr="";
       const seen=reqKnown,first=seen===null;
       REQ=snap.docs.map(d=>Object.assign({},d.data(),{id:d.id}));
-      const pend=REQ.filter(r=>r.status==="pending"||r.status==="ready").length;
+      const pend=REQ.filter(r=>r.status==="pending"||r.status==="preparing"||r.status==="ready").length;
       if(first){if(pend)notify(pend+" request"+(pend>1?"s are":" is")+" waiting.")}
       else REQ.forEach(r=>{if(!seen.has(r.id)&&r.status==="pending")notify("New request from "+(r.name||"a viewer")+": "+r.items.length+" item"+(r.items.length>1?"s":""))});
       reqKnown=new Set(REQ.map(r=>r.id));
@@ -1357,16 +1359,16 @@ function reqViewerHtml(){
 }
 function reqMasterHtml(){
   if(reqErr)return `<h2>Requests</h2><p class="out">Could not load requests (${esc(reqErr)}). ${reqErr==="permission-denied"?"Check that the Firestore rules include the requests section.":"Check your internet connection."}</p>`;
-  const act=REQ.filter(r=>r.status==="pending"||r.status==="ready").sort((a,b)=>String(a.created).localeCompare(String(b.created)));
+  const act=REQ.filter(r=>r.status==="pending"||r.status==="preparing"||r.status==="ready").sort((a,b)=>String(a.created).localeCompare(String(b.created)));
   const done=REQ.filter(r=>r.status==="served"||r.status==="cancelled").sort((a,b)=>String(b.created).localeCompare(String(a.created))).slice(0,30);
   const card=r=>{
     const all=r.items.every(x=>x.ready);
     return `<div class="card" style="margin-bottom:10px"><div><b>${esc(r.name||"No name")}</b> <span class="mu">${esc(r.purpose||"")}</span></div><div class="mu">${esc(fmtDT(r.created))} | device ${esc(String(r.device||"").slice(-4))} | ${esc(stText(r))}</div>
     <div class="scroll"><table><thead><tr><th>Item</th><th class="n">In stock</th><th class="n">Qty</th><th>Ready</th><th></th></tr></thead><tbody>${r.items.map((x,k)=>{const it=find(x.id),st=it?bal(it):0;return `<tr><td>${esc(x.name)}<br><span class="mu">${esc(x.tab||"")}${x.pn?" | P/N "+esc(x.pn):""}${x.loc?" | Loc "+esc(x.loc):""}</span></td><td class="n${x.q>st?" out":""}">${st} ${esc(unitFor(st,x.unit||""))}</td><td class="n"><input type="number" min="1" value="${x.q}" data-mq="${r.id}|${k}" style="width:72px" aria-label="Quantity"></td><td><label><input type="checkbox" data-mrdy="${r.id}|${k}"${x.ready?" checked":""}> ${x.ready?"Ready":"Not ready"}</label></td><td><button class="x" data-mrm="${r.id}|${k}" aria-label="Remove">\u2715</button></td></tr>`}).join("")}</tbody></table></div>
-    <div class="row" style="margin-top:8px"><button data-mall="${r.id}">Mark all ready</button><button class="p" data-mserve="${r.id}">${reqArm==="s"+r.id?"Click again to serve anyway":"Served (deduct from inventory)"}</button><button data-mcancel="${r.id}">${reqArm==="c"+r.id?"Click again to cancel":"Cancel request"}</button></div></div>`;
+    <div class="row" style="margin-top:8px"><button data-mprep="${r.id}"${r.status==="preparing"?" disabled":""}>${r.status==="preparing"?"Preparing":"Start preparing"}</button><button data-mall="${r.id}">Mark all ready</button><button class="p" data-mserve="${r.id}">${reqArm==="s"+r.id?"Click again to serve anyway":"Served (deduct from inventory)"}</button><button data-mcancel="${r.id}">${reqArm==="c"+r.id?"Click again to cancel":"Cancel request"}</button></div></div>`;
   };
   return `<h2>Requests</h2>
-  <p class="mu">Tick each item when it is ready so the requestor is notified. After they pick the items up, click Served and the quantities are deducted from the inventory.</p>
+  <p class="mu">Set a request to Preparing when the warehouse starts working on it. Tick each item when it is ready so the requestor is notified. After pickup, click Served and quantities are deducted from inventory.</p>
   <p class="out" role="alert">${esc(rmMsg)}</p>
   <h3>Waiting and ready (${act.length})</h3>
   ${act.length?act.map(card).join(""):`<p class="mu">No open requests.</p>`}
@@ -1394,7 +1396,7 @@ async function updReq(id,mut){
   const r=REQ.find(x=>x.id===id);if(!r||!DB||role!=="master")return false;
   const n=JSON.parse(JSON.stringify(r));delete n.id;mut(n);
   if(n.status!=="served"&&n.status!=="cancelled"){
-    n.status=!n.items.length?"cancelled":n.items.every(x=>x.ready)?"ready":"pending";
+    n.status=!n.items.length?"cancelled":n.items.every(x=>x.ready)?"ready":n.status==="preparing"?"preparing":"pending";
     if(n.status==="ready"&&!n.readyAt)n.readyAt=new Date().toISOString();
   }
   try{await rqTmo(DB.collection("requests").doc(id).set(n),10000);return true}
@@ -1418,7 +1420,7 @@ async function serveReq(id){
   renderReq();
 }
 document.addEventListener("click",e=>{
-  const t=e.target.closest("[data-rqadd],[data-rqrm],[data-rqsend],[data-rqclr],[data-rqforget],[data-rqtab],[data-rqsub],[data-rqmore],[data-mall],[data-mserve],[data-mcancel],[data-mrm],[data-mdel]");
+  const t=e.target.closest("[data-rqadd],[data-rqrm],[data-rqsend],[data-rqclr],[data-rqforget],[data-rqtab],[data-rqsub],[data-rqmore],[data-mprep],[data-mall],[data-mserve],[data-mcancel],[data-mrm],[data-mdel]");
   if(!t)return;const d=t.dataset;
   if(role==="view"){
     if(d.rqtab!==undefined){rqTab=d.rqtab;rqSub="ALL";rqMore=1;renderReq()}
@@ -1431,8 +1433,9 @@ document.addEventListener("click",e=>{
     else if(d.rqforget){myIds=myIds.filter(id=>{const r=MYREQ[id];if(r&&(r.status==="served"||r.status==="cancelled")){stopMine(id);delete MYREQ[id];return false}return true});saveMy();reqBadge();renderReq()}
   }else if(role==="master"){
     rmMsg="";
-    const id=(d.mall||d.mserve||d.mcancel||d.mdel||d.mrm||"").split("|")[0];
-    if(d.mall){reqArm="";updReq(id,n=>n.items.forEach(x=>{x.ready=true}))}
+    const id=(d.mprep||d.mall||d.mserve||d.mcancel||d.mdel||d.mrm||"").split("|")[0];
+    if(d.mprep){updReq(id,n=>{if(n.status!=="served"&&n.status!=="cancelled")n.status="preparing"})}
+    else if(d.mall){reqArm="";updReq(id,n=>n.items.forEach(x=>{x.ready=true}))}
     else if(d.mserve){
       const r=REQ.find(x=>x.id===id);if(!r)return;
       if(!r.items.every(x=>x.ready)&&reqArm!=="s"+id){reqArm="s"+id;renderReq();return}
@@ -1734,7 +1737,7 @@ async function reauth(){
   setInterval(()=>{reauth();if(role==="master"&&DB){if(pend())queueSync();pushCfg()}},30000);
 })();
 render();
-const APP_VERSION="2026.12.12.2";
+const APP_VERSION="2026.12.12.3";
 let updateDismissed=false,updateChecking=false;
 const GITHUB_RAW="https://raw.githubusercontent.com/lizardojnathaniel/my-inventory/main/";
 const LOCAL_HTML=location.protocol==="file:";
