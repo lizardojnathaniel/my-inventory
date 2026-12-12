@@ -72,7 +72,7 @@ tr.it:hover,tr.sel{background:var(--ac2)}
 
 .photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin:12px 0}
 .photo-grid img{width:100%;height:110px;object-fit:cover;border-radius:8px;border:1px solid var(--bd);cursor:pointer}
-.photo-grid a{display:block}
+.photo-grid a{display:block}.photo-card{min-width:0}.photo-delete-btn{width:100%;margin-top:5px;min-height:36px;color:#b4232c;border-color:#e4b5b8;background:#fff7f7;font-size:13px;padding:6px 8px}
 .photo-upload{padding:12px;margin:12px 0;border:1px dashed var(--bd);border-radius:8px}
 .photo-upload input{width:100%;margin-top:8px}
 
@@ -646,10 +646,13 @@ function renderDet(){
   ${Array.isArray(i.images) && i.images.length ? `
     <h3>Item Photos (${i.images.length})</h3>
     <div class="photo-grid">
-      ${i.images.filter(p=>p&&typeof p.url==="string"&&/^https:\/\/res\.cloudinary\.com\/dg0tuchb\//.test(p.url)).map((p,n)=>`
-        <a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">
-          <img src="${esc(p.url)}" alt="${esc(i.name)} photo ${n+1}" loading="lazy">
-        </a>
+      ${i.images.map((p,n)=>({p,n})).filter(x=>x.p&&typeof x.p.url==="string"&&/^https:\/\/res\.cloudinary\.com\/dg0tuchb\//.test(x.p.url)).map(({p,n})=>`
+        <div class="photo-card">
+          <a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">
+            <img src="${esc(p.url)}" alt="${esc(i.name)} photo ${n+1}" loading="lazy">
+          </a>
+          <button type="button" class="photo-delete-btn mo" data-photo-delete="${n}">Delete photo</button>
+        </div>
       `).join("")}
     </div>
   ` : '<p class="mu">No photos uploaded yet.</p>'}
@@ -742,10 +745,18 @@ $("photo-viewer").addEventListener("touchend",e=>{
 function err(m){const e=$("err");if(e)e.textContent=m}
 
 document.addEventListener("click",e=>{
-  const t=e.target.closest("[data-tab],[data-item],[data-act],[data-del],[data-sub],[data-sub2],[data-equip],[data-eqremove],[data-addsection],[data-removesection]");
+  const t=e.target.closest("[data-tab],[data-item],[data-act],[data-del],[data-sub],[data-sub2],[data-equip],[data-eqremove],[data-addsection],[data-removesection],[data-photo-delete]");
   if(!t)return;
   if(t.dataset.act==="closedetail"){sel=null;renderList();renderDet();return}
-  if(role!=="master"&&(t.dataset.act==="add"||t.dataset.act==="tx"||t.dataset.del||t.dataset.act==="rm"||["scanadd","scanitem","mkbc","plabels","plabel"].includes(t.dataset.act)))return;
+  if(t.dataset.photoDelete!==undefined){
+    if(role!=="master"||fileView){stat("Only the master account can delete photos.");return}
+    const item=find(sel),index=Number(t.dataset.photoDelete);
+    if(!item||!Array.isArray(item.images)||!Number.isInteger(index)||index<0||index>=item.images.length)return;
+    if(!confirm("Delete this photo from "+item.name+"? This cannot be undone."))return;
+    item.images.splice(index,1);save();renderDet();stat("Photo removed from this item.");
+    return;
+  }
+  if(role!=="master"&&(t.dataset.act==="add"||t.dataset.act==="tx"||t.dataset.del||t.dataset.photoDelete!==undefined||t.dataset.act==="rm"||["scanadd","scanitem","mkbc","plabels","plabel"].includes(t.dataset.act)))return;
   armed=t.dataset.del||t.dataset.act==="rm"?armed:null;
   if(t.dataset.addsection!==undefined){const i=find(sel);if(i){i.assignments=Array.isArray(i.assignments)?i.assignments:[];i.assignments.push({cat:i.cat,sub:"",sub2:"",_extra:true});save();renderDet()}}else if(t.dataset.removesection!==undefined){const i=find(sel);if(i){const n=+t.dataset.removesection;if(Array.isArray(i.assignments)&&i.assignments[n]){i.assignments.splice(n,1);save();renderDet()}}}else if(t.dataset.eqremove){const i=find(sel),x=find(t.dataset.eqremove);if(i&&x){unlinkEquivalent(i,x);save();renderDet()}}
   else if(t.dataset.equip){if(role!=="master")return;const i=find(sel);if(i){i.compatibleEquipment=Array.isArray(i.compatibleEquipment)?i.compatibleEquipment:[];i.compatibleEquipment=i.compatibleEquipment.includes(t.dataset.equip)?i.compatibleEquipment.filter(x=>x!==t.dataset.equip):[...i.compatibleEquipment,t.dataset.equip];save();renderDet()}}
@@ -1854,7 +1865,7 @@ async function reauth(){
   setInterval(()=>{reauth();if(role==="master"&&DB){if(pend())queueSync();pushCfg()}},30000);
 })();
 render();
-const APP_VERSION="2026.12.12.5";
+const APP_VERSION="2026.12.12.6";
 let updateDismissed=false,updateChecking=false;
 const GITHUB_RAW="https://raw.githubusercontent.com/lizardojnathaniel/my-inventory/main/";
 const LOCAL_HTML=location.protocol==="file:";
