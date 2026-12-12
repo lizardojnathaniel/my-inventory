@@ -1478,7 +1478,7 @@ function fcCalc(){
   return{zero,fc:lim?fc.filter(x=>x.months<=lim):fc,none,sd};
 }
 function renderFc(){
-  const r=fcCalc(),f1=n=>String(Math.round(n*10)/10);
+  const r=fcCalc(),f1=n=>String(Math.round(n*10)/10),mdLeft=left=>{const months=Math.floor(left/30.4375),days=Math.round((left-months*30.4375)*10)/10;return months?months+" month"+(months===1?"":"s")+", "+f1(days)+" days":f1(left)+" days"};
   const nm=i=>esc(i.name)+(i.pn?` <span class="mu">P/N ${esc(i.pn)}</span>`:"")+(i.loc?` <span class="mu">Loc: ${esc(i.loc)}</span>`:"");
   const tb=i=>esc(CATS[i.cat]||"")+(i.sub?" / "+esc(i.sub):"");
   $("ft").innerHTML=`<img class="logo pronly" src="${LOGO}" alt="PIONEER 1">
@@ -1491,20 +1491,20 @@ function renderFc(){
   <h3>Out of stock (${r.zero.length})</h3>
   ${r.zero.length?`<div class="scroll"><table><thead><tr><th>Item</th><th>Tab</th><th>Last withdrawal</th></tr></thead><tbody>${r.zero.map(z=>`<tr><td>${nm(z.i)}</td><td>${tb(z.i)}</td><td>${esc(z.last||"None")}</td></tr>`).join("")}</tbody></table></div>`:`<p class="mu">No items are out of stock.</p>`}
   <h3>Forecast for items in stock (${r.fc.length})</h3>
-  ${r.fc.length?`<div class="scroll"><table><thead><tr><th>Item</th><th>Tab</th><th class="n">In stock</th><th class="n">Withdrawn in last ${fcWin} months</th><th class="n">Avg withdrawn per month</th><th class="n">Months left</th><th>Tentative depletion date</th></tr></thead><tbody>${r.fc.map(x=>`<tr><td>${nm(x.i)}</td><td>${tb(x.i)}</td><td class="n">${x.stock} ${esc(unitFor(x.stock,x.i.unit))}</td><td class="n">${x.total} ${esc(unitFor(x.total,x.i.unit))}</td><td class="n">${f1(x.perMonth)}${x.short?"*":""}</td><td class="n">${f1(x.months)}</td><td>${esc(x.dep)}</td></tr>`).join("")}</tbody></table></div>`:`<p class="mu">No items to forecast for these filters.</p>`}
+  ${r.fc.length?`<div class="scroll"><table><thead><tr><th>Item</th><th>Tab</th><th class="n">In stock</th><th class="n">Withdrawn in last ${fcWin} months</th><th class="n">Avg withdrawn per month</th><th class="n">Months / Days left</th><th>Tentative depletion date</th></tr></thead><tbody>${r.fc.map(x=>`<tr><td>${nm(x.i)}</td><td>${tb(x.i)}</td><td class="n">${x.stock} ${esc(unitFor(x.stock,x.i.unit))}</td><td class="n">${x.total} ${esc(unitFor(x.total,x.i.unit))}</td><td class="n">${f1(x.perMonth)}${x.short?"*":""}</td><td class="n">${mdLeft(x.left)}</td><td>${esc(x.dep)}</td></tr>`).join("")}</tbody></table></div>`:`<p class="mu">No items to forecast for these filters.</p>`}
   ${r.none.length?`<h3>No withdrawals in this period (${r.none.length})</h3><p class="mu">These items have stock but no withdrawals in the last ${fcWin} months, so no date can be estimated.</p><div class="scroll"><table><tbody>${r.none.map(i=>`<tr><td>${nm(i)}</td><td>${tb(i)}</td><td class="n">${bal(i)} ${esc(unitFor(bal(i),i.unit))}</td></tr>`).join("")}</tbody></table></div>`:""}
   ${r.fc.some(x=>x.short)?`<p class="mu">* This item has less than ${fcWin} months of history, so its average is spread over the full ${fcWin} months and may be lower than its real rate.</p>`:""}
-  <p class="mu">How it works: average per month = total withdrawn in the last ${fcWin} months (from ${esc(r.sd)} to today) divided by ${fcWin}. Months left = stock divided by that average. The depletion date is today plus those months. It does not know about future orders or changes in workload.</p>`;
+  <p class="mu">How it works: average per month = total withdrawn in the last ${fcWin} months (from ${esc(r.sd)} to today) divided by ${fcWin}. Remaining time is shown as whole months plus remaining days (using 30.4375 days per month). The depletion date is today plus the estimated remaining days. It does not know about future orders or changes in workload.</p>`;
   $("fcw").onchange=e=>{fcWin=+e.target.value;renderFc()};
   $("fct").onchange=e=>{fcTab=e.target.value;renderFc()};
   $("fcn").onchange=e=>{fcWithin=e.target.value;renderFc()};
   $("fcp").onclick=()=>openMobilePrint("ft","Pioneer 1 - Stock Forecast");
   $("fcc").onclick=()=>{
     const c=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';
-    const L=[["Status","Item","Part No","Location","Tab","In stock","Unit","Withdrawn in period","Avg withdrawn per month","Months left","Tentative depletion date","Last withdrawal"].map(c).join(",")];
+    const L=[["Status","Item","Part No","Location","Tab","In stock","Unit","Withdrawn in period","Avg withdrawn per month","Months / Days left","Tentative depletion date","Last withdrawal"].map(c).join(",")];
     const base=(i)=>[i.name,i.brand||"",i.jde||"",i.pn||"",i.loc||"",(CATS[i.cat]||"")+(i.sub?" / "+i.sub:"")];
     r.zero.forEach(z=>L.push(["Out of stock",...base(z.i),0,z.i.unit,"","","","",z.last].map(c).join(",")));
-    r.fc.forEach(x=>L.push(["Forecast",...base(x.i),x.stock,x.i.unit,x.total,f1(x.perMonth),f1(x.months),x.dep,""].map(c).join(",")));
+    r.fc.forEach(x=>L.push(["Forecast",...base(x.i),x.stock,x.i.unit,x.total,f1(x.perMonth),mdLeft(x.left),x.dep,""].map(c).join(",")));
     r.none.forEach(i=>L.push(["No withdrawals",...base(i),bal(i),i.unit,"","","","",""].map(c).join(",")));
     dl("stock-forecast-"+today()+".csv",L.join("\n"),"text/csv");
   };
@@ -1734,7 +1734,7 @@ async function reauth(){
   setInterval(()=>{reauth();if(role==="master"&&DB){if(pend())queueSync();pushCfg()}},30000);
 })();
 render();
-const APP_VERSION="2026.12.12.1";
+const APP_VERSION="2026.12.12.2";
 let updateDismissed=false,updateChecking=false;
 const GITHUB_RAW="https://raw.githubusercontent.com/lizardojnathaniel/my-inventory/main/";
 const LOCAL_HTML=location.protocol==="file:";
