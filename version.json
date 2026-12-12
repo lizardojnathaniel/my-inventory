@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.12.2",
+  "version": "2026.12.12.3",
   "updated_at": "2026-12-12",
-  "notes": "Show stock forecast remaining time as whole months plus remaining days, with decimals only in days."
+  "notes": "Add Preparing status to item requests and notify requestors when preparation starts."
 }
