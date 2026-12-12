@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.12.9",
+  "version": "2026.12.12.10",
   "updated_at": "2026-12-12",
-  "notes": "Add master-only item renaming on PC and iPhone while preserving existing stock records and item links."
+  "notes": "Fix app version mismatch and automatically clear the update notice when versions match."
 }
