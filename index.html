@@ -20,7 +20,8 @@ label{display:flex;align-items:center;gap:6px;color:var(--mu)}
 .sbox{background:var(--sf);border-radius:10px;padding:14px;max-width:420px;width:100%;max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:8px}
 .sbox h2{margin:0}
 #scanbox{width:100%;min-height:120px;background:#000;border-radius:6px}
-@media(min-width:801px){body.scanning #det{display:none!important}}
+/* Hide the selected-item popup on every device while the scanner is active. */
+body.scanning #det{display:none!important}
 h3{font-size:15px;margin:14px 0 6px}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:8px 0 12px}
 .card{border:1px solid var(--bd);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column}
@@ -745,6 +746,15 @@ $("photo-viewer").addEventListener("touchend",e=>{
 
 function err(m){const e=$("err");if(e)e.textContent=m}
 
+/* Desktop only: dismiss item details when clicking outside the popup.
+   Capture phase lets a clicked inventory row open its own details normally. */
+document.addEventListener("click",e=>{
+  if(window.matchMedia("(min-width: 801px)").matches &&
+     $("det").classList.contains("item-detail-open") &&
+     !$("det").contains(e.target)){
+    sel=null;renderList();renderDet();
+  }
+},true);
 document.addEventListener("click",e=>{
   const t=e.target.closest("[data-tab],[data-item],[data-act],[data-del],[data-sub],[data-sub2],[data-equip],[data-eqremove],[data-addsection],[data-removesection],[data-photo-delete]");
   if(!t)return;
@@ -1674,24 +1684,35 @@ function printLabels(arr){
   document.body.classList.add("plabels");try{window.print()}catch(e){}
   setTimeout(()=>document.body.classList.remove("plabels"),1500);
 }
-let scanH=null,scanMode="",scanCb=null,scanTarget=null,scanSkip="",scanSkipAt=0,scanBusy=false;
+let scanH=null,scanMode="",scanCb=null,scanTarget=null,scanSkip="",scanSkipAt=0,scanBusy=false,scanSession=0;
 function sMsg(m,c){const e=$("smsg");e.textContent=m;e.className=c||"mu"}
+function stopScanTracks(){
+  const box=$("scanbox");
+  if(!box)return;
+  box.querySelectorAll("video").forEach(v=>{
+    try{if(v.srcObject)v.srcObject.getTracks().forEach(t=>t.stop())}catch(e){}
+    try{v.pause()}catch(e){}
+    v.srcObject=null;
+  });
+  box.querySelectorAll("canvas").forEach(c=>c.remove());
+}
 function loadScan(){
   if(window.Html5Qrcode)return Promise.resolve(true);
   return new Promise(res=>{const el=document.createElement("script");el.src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js";el.onload=()=>res(!!window.Html5Qrcode);el.onerror=()=>res(false);document.head.appendChild(el)});
 }
 async function closeScan(){
   scanHandled=true;
+  ++scanSession; // invalidate any camera start that is still in progress
   const h=scanH;scanH=null;
-  if(h){try{await h.stop()}catch(e){}try{h.clear()}catch(e){}}
-  const box=$("scanbox");
-  if(box){box.querySelectorAll("video").forEach(v=>{try{if(v.srcObject)v.srcObject.getTracks().forEach(t=>t.stop())}catch(e){}});box.innerHTML="";}
+  if(h){try{if(h.isScanning)await h.stop()}catch(e){}try{h.clear()}catch(e){}}
+  stopScanTracks();
   $("scan").hidden=true;
   document.body.classList.remove("scanning");
 }
 let scanHandled=false;
 async function openScan(mode,cb,target){
   if(scanBusy)return;scanBusy=true;
+  const session=++scanSession;
   scanMode=mode;scanCb=cb||null;scanTarget=target||null;scanSkip="";scanHandled=false;
   document.body.classList.add("scanning");
   $("scan").hidden=false;$("scode").value="";
@@ -1699,11 +1720,26 @@ async function openScan(mode,cb,target){
   sMsg("Starting camera...");
   try{
     if(!await loadScan()){sMsg("Could not load the scanner tool. Connect to the internet once, or type the code below.","out");return}
+    if(session!==scanSession||scanHandled)return;
     const F=Html5QrcodeSupportedFormats;
-    scanH=new Html5Qrcode("scanbox",{formatsToSupport:[F.QR_CODE,F.CODE_128,F.CODE_39,F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E,F.ITF,F.CODABAR],experimentalFeatures:{useBarCodeDetectorIfSupported:true},verbose:false});
-    await scanH.start({facingMode:"environment"},{fps:10,qrbox:(w,h)=>({width:Math.floor(w*0.85),height:Math.floor(Math.min(h,w)*0.45)})},t=>onCode(t),()=>{});
+    const h=new Html5Qrcode("scanbox",{formatsToSupport:[F.QR_CODE,F.CODE_128,F.CODE_39,F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E,F.ITF,F.CODABAR],experimentalFeatures:{useBarCodeDetectorIfSupported:true},verbose:false});
+    scanH=h;
+    await h.start({facingMode:"environment"},{fps:10,qrbox:(w,h)=>({width:Math.floor(w*0.85),height:Math.floor(Math.min(h,w)*0.45)})},t=>onCode(t),()=>{});
+    // A scan or close action may happen while start() is awaiting camera permission.
+    if(session!==scanSession||scanHandled||$("scan").hidden){
+      try{if(h.isScanning)await h.stop()}catch(e){}
+      try{h.clear()}catch(e){}
+      stopScanTracks();
+      if(scanH===h)scanH=null;
+      return;
+    }
     sMsg("Point the camera at a barcode.");
-  }catch(e){scanH=null;sMsg("Camera not available. Allow camera access, or type the code below.","out")}
+  }catch(e){
+    const h=scanH;scanH=null;
+    if(h){try{if(h.isScanning)await h.stop()}catch(x){}try{h.clear()}catch(x){}}
+    stopScanTracks();
+    if(session===scanSession&&!scanHandled)sMsg("Camera not available. Allow camera access, or type the code below.","out");
+  }
   finally{scanBusy=false}
 }
 async function onCode(raw){
@@ -1887,7 +1923,7 @@ async function reauth(){
   setInterval(()=>{reauth();if(role==="master"&&DB){if(pend())queueSync();pushCfg()}},30000);
 })();
 render();
-const APP_VERSION="2026.12.12.7";
+const APP_VERSION="2026.12.12.8";
 let updateDismissed=false,updateChecking=false;
 const GITHUB_RAW="https://raw.githubusercontent.com/lizardojnathaniel/my-inventory/main/";
 const LOCAL_HTML=location.protocol==="file:";
