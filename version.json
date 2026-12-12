@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.12.1",
+  "version": "2026.12.12.2",
   "updated_at": "2026-12-12",
-  "notes": "Use the same JNL crate emblem logo on the desktop HTML login screen as the mobile app."
+  "notes": "Show stock forecast remaining time as whole months plus remaining days, with decimals only in days."
 }
