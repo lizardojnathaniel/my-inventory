@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.12.7",
+  "version": "2026.12.12.8",
   "updated_at": "2026-12-12",
-  "notes": "Fix scanner camera shutdown after successful scans and hide item details while scanning on desktop."
+  "notes": "Fix scanner shutdown during and after scans; hide item details while scanning on PC and iPhone; add PC-only click-outside dismissal for item details."
 }
