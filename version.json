@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.12.8",
+  "version": "2026.12.12.9",
   "updated_at": "2026-12-12",
-  "notes": "Fix scanner shutdown during and after scans; hide item details while scanning on PC and iPhone; add PC-only click-outside dismissal for item details."
+  "notes": "Add master-only item renaming on PC and iPhone while preserving existing stock records and item links."
 }
