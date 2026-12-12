@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.12.6",
+  "version": "2026.12.12.7",
   "updated_at": "2026-12-12",
-  "notes": "Add master-only delete controls for item photos."
+  "notes": "Add desktop outside-click dismissal and match the JNL crate logo across phone and PC."
 }
