@@ -801,7 +801,7 @@ document.addEventListener("click",e=>{
     
     if(type==="OUT"&&qty>bal(i))return err("Only "+bal(i)+" "+unitFor(bal(i),i.unit)+" in stock.");
     i.tx.push({id:uid(),type,q:qty,d:$("td").value||today(),w,n:$("tn").value.trim()});
-    save();render()}
+    save();renderList();renderDet()}
   else if(t.dataset.del){
     if(armed!==t.dataset.del){armed=t.dataset.del;return renderDet()}
     const i=find(sel);i.tx=i.tx.filter(x=>x.id!==armed);armed=null;
