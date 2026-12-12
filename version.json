@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.12.10",
-  "updated_at": "2026-12-12",
-  "notes": "Fix app version mismatch and automatically clear the update notice when versions match."
+  "version": "2026.12.13.1",
+  "updated_at": "2026-12-13",
+  "notes": "Add optional item remarks to inventory item details; saved remarks sync across devices."
 }
