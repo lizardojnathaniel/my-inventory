@@ -20,6 +20,7 @@ label{display:flex;align-items:center;gap:6px;color:var(--mu)}
 .sbox{background:var(--sf);border-radius:10px;padding:14px;max-width:420px;width:100%;max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:8px}
 .sbox h2{margin:0}
 #scanbox{width:100%;min-height:120px;background:#000;border-radius:6px}
+@media(min-width:801px){body.scanning #det{display:none!important}}
 h3{font-size:15px;margin:14px 0 6px}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:8px 0 12px}
 .card{border:1px solid var(--bd);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column}
@@ -1680,12 +1681,18 @@ function loadScan(){
   return new Promise(res=>{const el=document.createElement("script");el.src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js";el.onload=()=>res(!!window.Html5Qrcode);el.onerror=()=>res(false);document.head.appendChild(el)});
 }
 async function closeScan(){
+  const h=scanH;scanH=null;
+  if(h){try{await h.stop()}catch(e){}try{h.clear()}catch(e){}}
+  const box=$("scanbox");
+  if(box){box.querySelectorAll("video").forEach(v=>{try{if(v.srcObject)v.srcObject.getTracks().forEach(t=>t.stop())}catch(e){}});box.innerHTML="";}
   $("scan").hidden=true;
-  if(scanH){const h=scanH;scanH=null;try{await h.stop()}catch(e){}try{h.clear()}catch(e){}}
+  document.body.classList.remove("scanning");
 }
+let scanHandled=false;
 async function openScan(mode,cb,target){
   if(scanBusy)return;scanBusy=true;
-  scanMode=mode;scanCb=cb||null;scanTarget=target||null;scanSkip="";
+  scanMode=mode;scanCb=cb||null;scanTarget=target||null;scanSkip="";scanHandled=false;
+  document.body.classList.add("scanning");
   $("scan").hidden=false;$("scode").value="";
   $("stitle").textContent=mode==="batch"?"Scan items to withdraw":mode==="assign"?"Scan a barcode to assign":"Scan an item";
   sMsg("Starting camera...");
@@ -1698,7 +1705,8 @@ async function openScan(mode,cb,target){
   }catch(e){scanH=null;sMsg("Camera not available. Allow camera access, or type the code below.","out")}
   finally{scanBusy=false}
 }
-function onCode(raw){
+async function onCode(raw){
+  if(scanHandled)return;
   const code=String(raw).trim();if(!code)return;
   const now=Date.now();
   if(code===scanSkip&&now-scanSkipAt<1800)return;
@@ -1708,7 +1716,7 @@ function onCode(raw){
   if(scanMode==="assign"){
     const dup=S.items.find(i=>(i.bc||"").toLowerCase()===low&&i.id!==scanTarget);
     if(dup){sMsg("Code "+code+" is already used by "+dup.name+".","out");return}
-    closeScan();if(scanCb)scanCb(code);return;
+    scanHandled=true;await closeScan();if(scanCb)scanCb(code);return;
   }
   const it=S.items.find(i=>(i.bc||"").toLowerCase()===low)||S.items.find(i=>(i.pn||"").toLowerCase()===low);
   if(!it){sMsg("No item found for code "+code+".","out");return}
@@ -1718,7 +1726,7 @@ function onCode(raw){
     if(l){if(l.q<bal(it))l.q++}else{l={id:it.id,q:1};bl.push(l)}
     bmsg="";renderBatch();sMsg("Added: "+it.name+" (qty "+l.q+")","in");return;
   }
-  closeScan();showView("inv");cat=-1;sub="ALL";q="";$("q").value="";sel=it.id;render();
+  scanHandled=true;await closeScan();showView("inv");cat=-1;sub="ALL";q="";$("q").value="";sel=it.id;render();
   try{const r=document.querySelector('[data-item="'+it.id+'"]');if(r&&r.scrollIntoView)r.scrollIntoView({block:"center"})}catch(e){}
 }
 $("scanb").onclick=()=>openScan("find");
