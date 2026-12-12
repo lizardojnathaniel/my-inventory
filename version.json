@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.12.5",
+  "version": "2026.12.12.6",
   "updated_at": "2026-12-12",
-  "notes": "Add full-screen swipeable item photo viewer with photo counter and pinch zoom."
+  "notes": "Add master-only delete controls for item photos."
 }
