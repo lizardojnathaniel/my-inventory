@@ -466,6 +466,33 @@ body.view #det .viewmeta{
   .gbox button{min-height:44px}
   .gate-foot img{width:42px!important;height:42px!important;max-width:42px;filter:none;background:transparent}
 }
+
+/* Item details open as a compact popup; photos swipe horizontally on touch screens */
+#det.item-detail-open{
+  position:fixed!important;z-index:100;left:50%!important;top:50%!important;
+  transform:translate(-50%,-50%);width:min(920px,calc(100vw - 24px))!important;
+  max-height:calc(100dvh - 28px);overflow-y:auto;overscroll-behavior:contain;
+  display:block!important;background:#fff!important;color:#17263b!important;
+  border:1px solid #b9cbe0!important;border-radius:16px!important;
+  padding:20px!important;box-shadow:0 0 0 100vmax rgba(8,20,36,.62),0 18px 60px rgba(0,0,0,.3)!important;
+}
+#det.item-detail-open h2{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-right:2px}
+#det .detail-close{flex:0 0 auto;min-width:42px;min-height:42px;border-radius:50%;font-size:22px;line-height:1;padding:6px}
+#det.item-detail-open .photo-grid{
+  display:flex!important;flex-wrap:nowrap!important;gap:12px!important;
+  overflow-x:auto!important;overflow-y:hidden!important;scroll-snap-type:x mandatory;
+  -webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;
+  padding:3px 2px 12px;margin:12px 0;scrollbar-width:thin;
+}
+#det.item-detail-open .photo-grid a{flex:0 0 min(76%,300px);scroll-snap-align:center}
+#det.item-detail-open .photo-grid img{display:block;width:100%;height:220px;object-fit:contain;background:#f1f5fa}
+@media(max-width:600px){
+  #det.item-detail-open{width:calc(100vw - 16px)!important;max-height:calc(100dvh - 16px);padding:16px 13px!important;border-radius:14px!important}
+  #det.item-detail-open .photo-grid a{flex-basis:82%}
+  #det.item-detail-open .photo-grid img{height:210px}
+}
+@media(min-width:801px){#det.item-detail-open{width:min(980px,calc(100vw - 48px))!important}}
+
 </style><link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png?v=6">
 <meta name="theme-color" content="#081b38">
@@ -583,11 +610,12 @@ function renderList(){
 }
 function renderDet(){
   const i=find(sel);
+  $("det").classList.toggle("item-detail-open",!!i&&(cat===-1||assignedToTab(i,cat)));
   if(!i||(cat!==-1&&!assignedToTab(i,cat))){$("det").innerHTML=`<h2>Item history</h2><p class="mu">Click an item to see its stock in, stock out and who withdrew it.</p>`;return}
   let run=0;
   const rows=[...i.tx].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0).map(t=>{run+=t.type==="IN"?t.q:-t.q;return{...t,b:run}}).filter(t=>(!hf||t.d>=hf)&&(!ht||t.d<=ht)).reverse();
   $("det").innerHTML=`<img class="logo pronly" src="${LOGO}" alt="PIONEER 1">
-  <h2>${esc(i.name)}</h2>
+  <h2><span>${esc(i.name)}</span><button type="button" class="detail-close" data-act="closedetail" aria-label="Close item details" title="Close">×</button></h2>
   ${i.brand?`<p class="pronly viewmeta">Brand: ${esc(i.brand)}</p>`:""}${i.jde?`<p class="pronly viewmeta">JDE number: ${esc(i.jde)}</p>`:""}${i.pn?`<p class="pronly viewmeta">Part no. ${esc(i.pn)}</p>`:""}${i.loc?`<p class="pronly viewmeta">Location: ${esc(i.loc)}</p>`:""}<p class="noprint mo"><label>Brand <input id="ib" value="${esc(i.brand||"")}" placeholder="optional"></label> <label>JDE number <input id="ijde" value="${esc(i.jde||"")}" placeholder="optional"></label> <label>Part no. <input id="ip" value="${esc(i.pn||"")}" placeholder="optional"></label> <label>Location <input id="il" value="${esc(i.loc||"")}" placeholder="optional"></label> <label>Barcode <input id="ic" value="${esc(i.bc||"")}" placeholder="optional"></label><button data-act="scanitem">Scan</button></p>
   <p class="noprint mo"><label>Move to tab <select id="imcat">${CATS.map((c,k)=>isDel(k)?"":`<option value="${k}"${i.cat===k?" selected":""}>${esc(c)}</option>`).join("")}</select></label> <label>Section <span style="display:inline-flex;align-items:center;gap:6px"><select id="is"><option value="">Others</option>${[...new Set([...(SUBS[i.cat]||[]),...S.items.filter(x=>x.cat===i.cat&&x.sub).map(x=>x.sub)])].map(s=>`<option${i.sub===s?" selected":""}>${esc(s)}</option>`).join("")}</select><button type="button" data-addsection="1" aria-label="Add another section" title="Add another section" style="min-width:38px;padding:6px 10px;font-size:20px;line-height:1">+</button></span></label> <label>Sub-tab <select id="is2"><option value="">Others</option>${(SUB2S[i.cat]&&SUB2S[i.cat][i.sub]||[]).map(s=>`<option${i.sub2===s?" selected":""}>${esc(s)}</option>`).join("")}</select></label></p>${additionalSectionRows(i)}<p class="pronly">${esc(CATS[i.cat]||"")}${i.sub?" / "+esc(i.sub):""}${i.sub2?" / "+esc(i.sub2):""}</p>
   <div class="noprint mo" style="margin:12px 0"><h3>Equivalent items</h3><div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0">${equivalentItems(i).map(x=>`<span class="chip">${esc(x.name)}${x.pn?" — "+esc(x.pn):""} · ${bal(x)} ${esc(unitFor(bal(x),x.unit))}${bal(x)>0?" in stock":" · hidden until stock is available"} <button type="button" data-eqremove="${esc(x.id)}" aria-label="Remove equivalent">×</button></span>`).join("")}</div><input id="ieqtext" list="ieqoptions" style="width:100%" placeholder="Type item name or part number to add an equivalent"><datalist id="ieqoptions">${S.items.filter(x=>x.id!==i.id&&!equivalentItems(i).some(y=>y.id===x.id)).sort((a,b)=>a.name.localeCompare(b.name)).map(x=>`<option value="${esc(x.name+(x.pn?" — "+x.pn:""))}"></option><option value="${esc(x.pn||"")}"></option>`).join("")}</datalist><p class="mu">Items with zero stock can still be linked. They will appear as available equivalents when their stock becomes greater than zero.</p></div>
@@ -628,6 +656,7 @@ function err(m){const e=$("err");if(e)e.textContent=m}
 document.addEventListener("click",e=>{
   const t=e.target.closest("[data-tab],[data-item],[data-act],[data-del],[data-sub],[data-sub2],[data-equip],[data-eqremove],[data-addsection],[data-removesection]");
   if(!t)return;
+  if(t.dataset.act==="closedetail"){sel=null;renderList();renderDet();return}
   if(role!=="master"&&(t.dataset.act==="add"||t.dataset.act==="tx"||t.dataset.del||t.dataset.act==="rm"||["scanadd","scanitem","mkbc","plabels","plabel"].includes(t.dataset.act)))return;
   armed=t.dataset.del||t.dataset.act==="rm"?armed:null;
   if(t.dataset.addsection!==undefined){const i=find(sel);if(i){i.assignments=Array.isArray(i.assignments)?i.assignments:[];i.assignments.push({cat:i.cat,sub:"",sub2:"",_extra:true});save();renderDet()}}else if(t.dataset.removesection!==undefined){const i=find(sel);if(i){const n=+t.dataset.removesection;if(Array.isArray(i.assignments)&&i.assignments[n]){i.assignments.splice(n,1);save();renderDet()}}}else if(t.dataset.eqremove){const i=find(sel),x=find(t.dataset.eqremove);if(i&&x){unlinkEquivalent(i,x);save();renderDet()}}
@@ -1737,7 +1766,7 @@ async function reauth(){
   setInterval(()=>{reauth();if(role==="master"&&DB){if(pend())queueSync();pushCfg()}},30000);
 })();
 render();
-const APP_VERSION="2026.12.12.3";
+const APP_VERSION="2026.12.12.4";
 let updateDismissed=false,updateChecking=false;
 const GITHUB_RAW="https://raw.githubusercontent.com/lizardojnathaniel/my-inventory/main/";
 const LOCAL_HTML=location.protocol==="file:";
