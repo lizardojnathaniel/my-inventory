@@ -498,7 +498,7 @@ body.view #det .viewmeta{
 #photo-viewer{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.96);display:none;align-items:center;justify-content:center;padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom);touch-action:none}
 #photo-viewer.open{display:flex}
 #photo-viewer .pv-image-wrap{width:100%;height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none}
-#photo-viewer img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;user-select:none;-webkit-user-drag:none;transform:scale(1);transform-origin:center;pointer-events:none}
+#photo-viewer img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;user-select:none;-webkit-user-drag:none;transform:scale(1);transform-origin:center;pointer-events:auto}
 #photo-viewer .pv-close,#photo-viewer .pv-arrow{position:absolute;border:1px solid rgba(255,255,255,.35);background:rgba(35,35,35,.72);color:white;border-radius:50%;width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:26px;z-index:2}
 #photo-viewer .pv-close{top:calc(env(safe-area-inset-top) + 12px);right:14px}
 #photo-viewer .pv-arrow{top:50%;transform:translateY(-50%);font-size:32px}
@@ -709,7 +709,7 @@ document.addEventListener("click",e=>{
  if(e.target.closest(".pv-close")){closePhotoViewer();return}
  if(e.target.closest(".pv-prev")){stepPhoto(-1);return}
  if(e.target.closest(".pv-next")){stepPhoto(1);return}
- if(e.target===viewer)closePhotoViewer();
+ if(e.target===viewer||e.target.classList.contains("pv-image-wrap"))closePhotoViewer();
 });
 document.addEventListener("keydown",e=>{
  if(!$("photo-viewer").classList.contains("open"))return;
