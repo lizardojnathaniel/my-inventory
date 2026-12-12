@@ -1681,6 +1681,7 @@ function loadScan(){
   return new Promise(res=>{const el=document.createElement("script");el.src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js";el.onload=()=>res(!!window.Html5Qrcode);el.onerror=()=>res(false);document.head.appendChild(el)});
 }
 async function closeScan(){
+  scanHandled=true;
   const h=scanH;scanH=null;
   if(h){try{await h.stop()}catch(e){}try{h.clear()}catch(e){}}
   const box=$("scanbox");
