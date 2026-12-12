@@ -1,5 +1,5 @@
 {
   "version": "2026.12.12.7",
   "updated_at": "2026-12-12",
-  "notes": "Add desktop outside-click dismissal and match the JNL crate logo across phone and PC."
+  "notes": "Fix scanner camera shutdown after successful scans and hide item details while scanning on desktop."
 }
