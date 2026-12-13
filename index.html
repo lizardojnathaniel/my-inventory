@@ -623,6 +623,19 @@ function render(){
   renderList();renderDet();
 }
 
+/* Capture item-row clicks before any other page handler can cancel bubbling.
+   Electron and browser builds use the same hosted page, so this is the single
+   selection path for both. */
+document.addEventListener("click",e=>{
+  const row=e.target instanceof Element?e.target.closest("#list tr[data-item]"):null;
+  if(!row)return;
+  e.preventDefault();
+  e.stopPropagation();
+  sel=row.getAttribute("data-item");
+  armed=null;
+  render();
+},true);
+
 /* Core inventory interactions: shared by the browser and Electron desktop app. */
 document.addEventListener("click",e=>{
   const row=e.target.closest("#list [data-item]");
