@@ -1,4 +1,4 @@
-name: Build Pioneer 1 Warehouse for Windows
+name: Build and publish Pioneer 1 Warehouse for Windows
 
 on:
   workflow_dispatch:
@@ -10,7 +10,7 @@ on:
       - ".github/workflows/build-desktop.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-windows:
@@ -24,9 +24,11 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
-      - name: Build Windows installer
-        run: npm run dist:win
-      - name: Upload installer
+      - name: Build and publish Windows installer
+        run: npx electron-builder --win nsis --x64 --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Upload installer as workflow artifact
         uses: actions/upload-artifact@v4
         with:
           name: Pioneer-1-Warehouse-Windows-Installer
