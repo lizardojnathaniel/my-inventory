@@ -10,8 +10,7 @@
   },
   "devDependencies": {
     "electron": "^34.3.0",
-    "electron-builder": "^26.0.12",
-    "electron-updater": "^6.6.2"
+    "electron-builder": "^26.0.12"
   },
   "build": {
     "appId": "com.pioneer1.warehouse",
@@ -59,6 +58,7 @@
     ]
   },
   "dependencies": {
-    "firebase": "10.14.1"
+    "firebase": "10.14.1",
+    "electron-updater": "^6.6.2"
   }
 }
