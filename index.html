@@ -698,6 +698,29 @@ document.addEventListener("click",e=>{
   }catch(err){console.error("Stock entry save failed",err);const box=$("err");if(box)box.textContent="Could not save this entry. Please try again.";stat("Could not save the stock entry.");}
 },true);
 
+/* Reliable item-remarks controls: open, save, cancel and delete. */
+document.addEventListener("click",e=>{
+  const btn=e.target instanceof Element ? e.target.closest('#det [data-act="openitemremarks"], #det [data-act="saveitemremarks"], #det [data-act="cancelitemremarks"], #det [data-act="deleteitemremarks"]') : null;
+  if(!btn)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  if(role!=="master"||fileView){stat("Editing item remarks is available only in the Master Account.");return}
+  const item=find(sel);if(!item)return;
+  const act=btn.dataset.act;
+  if(act==="openitemremarks"){
+    const editor=$("itemRemarksEditor");if(editor)editor.hidden=false;
+    $("itemRemarksText")?.focus();return;
+  }
+  if(act==="cancelitemremarks"){renderDet();stat("Remarks editing cancelled.");return}
+  if(act==="saveitemremarks"){
+    const value=($("itemRemarksText")?.value||"").trim();
+    item.remark=value;save();renderDet();stat(value?"Item remarks saved.":"Item remarks cleared.");return;
+  }
+  if(act==="deleteitemremarks"){
+    if(armed!=="delete-item-remarks"){armed="delete-item-remarks";renderDet();stat("Click Delete remarks again to confirm.");return}
+    item.remark="";armed=null;save();renderDet();stat("Item remarks deleted.");return;
+  }
+},true);
+
 /* Delete an individual stock-in or stock-out history entry with confirmation. */
 document.addEventListener("click",e=>{
   const btn=e.target instanceof Element ? e.target.closest('#det [data-del]') : null;
@@ -1987,7 +2010,7 @@ async function reauth(){
   setInterval(()=>{reauth();if(role==="master"&&DB){if(pend())queueSync();pushCfg()}},30000);
 })();
 render();
-const APP_VERSION="2026.12.13.13";
+const APP_VERSION="2026.12.13.14";
 let updateDismissed=false,updateChecking=false;
 const GITHUB_RAW="https://raw.githubusercontent.com/lizardojnathaniel/my-inventory/main/";
 const LOCAL_HTML=location.protocol==="file:";
