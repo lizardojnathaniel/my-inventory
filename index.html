@@ -636,6 +636,10 @@ window.selectInventoryItem=function(id){
 document.addEventListener("click",e=>{
   const tab=e.target.closest("#tabs [data-tab]");
   if(tab){cat=Number(tab.dataset.tab);sub="ALL";sub2="ALL";armed=null;render();return}
+  const sectionTab=e.target.closest("#list [data-sub]");
+  if(sectionTab){sub=sectionTab.dataset.sub;sub2="ALL";sel=null;armed=null;render();return}
+  const nestedTab=e.target.closest("#list [data-sub2]");
+  if(nestedTab){sub2=nestedTab.dataset.sub2;sel=null;armed=null;render();return}
   const action=e.target.closest("#list [data-act], #det [data-act]");
   if(!action)return;
   const act=action.dataset.act;
