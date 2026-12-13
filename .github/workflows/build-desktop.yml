@@ -7,6 +7,10 @@ on:
     paths:
       - "electron/**"
       - "package.json"
+      - "index.html"
+      - "manifest.webmanifest"
+      - "*.svg"
+      - "icon-*.png"
       - ".github/workflows/build-desktop.yml"
 
 permissions:
