@@ -515,9 +515,12 @@ body.view #det .viewmeta{
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pioneer 1 Warehouse">
 <script src="./offline-store.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+(function(){
+ const base=location.protocol==="pioneer:"?"./node_modules/firebase/":"https://www.gstatic.com/firebasejs/10.14.1/";
+ ["firebase-app-compat.js","firebase-auth-compat.js","firebase-firestore-compat.js"].forEach(file=>document.write("<script src=\""+base+file+"\"><\\/script>"));
+})();
+</script>
 
 
 </head><body class="locked">
