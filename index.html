@@ -1566,6 +1566,31 @@ function printLabels(arr){
   document.body.classList.add("plabels");try{window.print()}catch(e){}
   setTimeout(()=>document.body.classList.remove("plabels"),1500);
 }
+
+// Desktop and browser print actions. Keep the stock list mode active until the native
+// print dialog closes so the correct content is sent to the printer.
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-act]");
+  if(!b)return;
+  const action=b.dataset.act;
+  if(action==="sprint"){
+    e.preventDefault();
+    const cleanup=()=>document.body.classList.remove("plist");
+    document.body.classList.add("plist");
+    window.addEventListener("afterprint",cleanup,{once:true});
+    try{window.focus();window.print()}catch(err){cleanup();stat("Unable to open the print dialog: "+(err.message||err))}
+    setTimeout(cleanup,60000);
+  }else if(action==="hprint"){
+    e.preventDefault();
+    try{window.focus();window.print()}catch(err){stat("Unable to open the print dialog: "+(err.message||err))}
+  }else if(action==="plabel"){
+    e.preventDefault();const item=find(sel);if(item)printLabels([item]);
+  }else if(action==="plabels"){
+    e.preventDefault();printLabels(shown);
+  }else if(action==="mkbc"){
+    e.preventDefault();mkBarcodes();
+  }
+});
 let scanH=null,scanMode="",scanCb=null,scanTarget=null,scanSkip="",scanSkipAt=0,scanBusy=false,scanSession=0;
 function sMsg(m,c){const e=$("smsg");e.textContent=m;e.className=c||"mu"}
 function stopScanTracks(){
