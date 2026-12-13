@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.13.10",
+  "version": "2026.12.13.11",
   "updated_at": "2026-12-13",
-  "notes": "Fix adding new items in the HTML inventory."
+  "notes": "Fix stock in/out entry saving and close item details when clicking outside."
 }
