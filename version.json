@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.13.7",
+  "version": "2026.12.13.8",
   "updated_at": "2026-12-13",
-  "notes": "Replace the JNL crate logo with the new N logo across web and mobile versions."
+  "notes": "Fix item photo uploads to Cloudinary and save photo links with inventory items."
 }
