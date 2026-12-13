@@ -1,6 +1,6 @@
 {
   "name": "pioneer-1-warehouse",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Pioneer 1 Warehouse inventory desktop application",
   "main": "electron/main.cjs",
   "private": true,
@@ -10,7 +10,8 @@
   },
   "devDependencies": {
     "electron": "^34.3.0",
-    "electron-builder": "^26.0.12"
+    "electron-builder": "^26.0.12",
+    "electron-updater": "^6.6.2"
   },
   "build": {
     "appId": "com.pioneer1.warehouse",
@@ -38,6 +39,14 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "Pioneer 1 Warehouse"
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "lizardojnathaniel",
+        "repo": "my-inventory",
+        "releaseType": "release"
+      }
+    ]
   }
 }
