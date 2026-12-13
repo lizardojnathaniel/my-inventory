@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.13.6",
+  "version": "2026.12.13.7",
   "updated_at": "2026-12-13",
-  "notes": "Fix desktop item row activation and keep update notifications visible until the user chooses to refresh."
+  "notes": "Replace the JNL crate logo with the new N logo across web and mobile versions."
 }
