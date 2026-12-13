@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Rig Site Inventory</title>
+<title>Pioneer 1 Warehouse</title>
 <style>
 :root{--bg:#eceff1;--sf:#fff;--tx:#14202a;--mu:#62707b;--bd:#cfd6db;--ac:#0b5cab;--ac2:#e3eefa;--in:#14783f;--out:#b3261e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#12181d;--sf:#1b242b;--tx:#e8edf0;--mu:#93a1ab;--bd:#33414b;--ac:#5aa7f0;--ac2:#1f3345;--in:#4cc38a;--out:#ff8a80}}
@@ -513,7 +513,7 @@ body.view #det .viewmeta{
 <meta name="theme-color" content="#081b38">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="JNL Inventory">
+<meta name="apple-mobile-web-app-title" content="Pioneer 1 Warehouse">
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -524,7 +524,7 @@ body.view #det .viewmeta{
   <div class="gate-shell">
     <div class="gate-brand">
       <h1>PIONEER 1</h1>
-      <p class="gate-tagline">RIG SITE WAREHOUSE INVENTORY</p>
+      <p class="gate-tagline">WAREHOUSE INVENTORY MANAGEMENT</p>
     </div>
     <div class="gbox">
       <div class="gate-heading">
@@ -543,13 +543,13 @@ body.view #det .viewmeta{
         <p id="gve" class="out" role="alert"></p>
         <button class="p" id="gvok">Login</button><button id="gvb">Back</button>
       </div>
-      <p class="gate-foot">Powered by <img id="gl" class="gate-logo" src="./jnl-crate-logo.svg" alt="JNL logo" width="92" height="34"></p>
+      <p class="gate-foot">Powered by <img id="gl" class="gate-logo" src="./pioneer1-mark.svg" alt="Pioneer 1 Warehouse logo" width="92" height="34"></p>
     </div>
   </div>
 </div>
 <header>
 <img id="lg" class="logo" alt="PIONEER 1">
-<h1>Rig Site Inventory</h1>
+<h1>Pioneer 1 Warehouse</h1>
 <span id="st" class="mu" role="status"></span>
 <input id="q" type="search" placeholder="Search by item name, part number, JDE number, or brand" aria-label="Search items">
 <button id="reqb" class="vo">Item request</button><button id="reqm" class="mo">Requests</button><button id="scanb">Scan</button><button id="fcb">Forecast</button><button id="tmb" class="mo">Manage tabs</button><button id="bwb" class="mo">Batch withdraw</button><button id="rpt">Date report</button><button id="csv">Export CSV</button><button id="exp" class="mo">Backup</button>
@@ -1963,7 +1963,7 @@ async function reauth(){
   setInterval(()=>{reauth();if(role==="master"&&DB){if(pend())queueSync();pushCfg()}},30000);
 })();
 render();
-const APP_VERSION="2026.12.13.1";
+const APP_VERSION="2026.12.13.2";
 let updateDismissed=false,updateChecking=false;
 const GITHUB_RAW="https://raw.githubusercontent.com/lizardojnathaniel/my-inventory/main/";
 const LOCAL_HTML=location.protocol==="file:";
