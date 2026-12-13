@@ -617,10 +617,54 @@ function tabBar(){
   else if(role==="view"&&myIds.length){const n=Object.values(MYREQ).filter(r=>r.status!=="served"&&r.status!=="cancelled"&&r.items.some(x=>x.ready)).length;rq=`<button class="tab" role="tab" data-reqtab="1">My requests${n?`<span>${n} ready</span>`:""}</button>`}
   return `<button class="tab${cat===-1?" on":""}" role="tab" data-tab="-1">All Items<span>${S.items.length}</span></button>`+CATS.map((c,i)=>isDel(i)?"":`<button class="tab${i===cat?" on":""}" role="tab" data-tab="${i}">${esc(c)}<span>${S.items.filter(x=>assignedToTab(x,i)).length}</span></button>`).join("")+rq;
 }
+
 function render(){
   $("tabs").innerHTML=tabBar();
   renderList();renderDet();
 }
+
+/* Core inventory interactions: shared by the browser and Electron desktop app. */
+document.addEventListener("click",e=>{
+  const row=e.target.closest("#list [data-item]");
+  if(row){sel=row.dataset.item;armed=null;render();return}
+  const tab=e.target.closest("#tabs [data-tab]");
+  if(tab){cat=Number(tab.dataset.tab);sub="ALL";sub2="ALL";armed=null;render();return}
+  const action=e.target.closest("#list [data-act], #det [data-act]");
+  if(!action)return;
+  const act=action.dataset.act;
+  if(act==="add"){
+    if(role!=="master"||fileView){stat("Adding items is available only in the Master Account.");return}
+    const name=$("nn").value.trim();
+    const newCat=cat===-1?Number($("nc")&&$("nc").value):cat;
+    if(!name){stat("Enter an item name first.");$("nn").focus();return}
+    if(!Number.isInteger(newCat)||newCat<0||newCat>=CATS.length||isDel(newCat)){stat("Choose a valid inventory tab.");return}
+    if(S.items.some(i=>i.cat===newCat&&String(i.name||"").trim().toLowerCase()===name.toLowerCase())){stat("An item with that name already exists in this tab.");$("nn").focus();return}
+    const barcode=$("nb").value.trim();
+    if(barcode&&S.items.some(i=>String(i.bc||"").trim().toLowerCase()===barcode.toLowerCase())){stat("That barcode is already assigned to another item.");$("nb").focus();return}
+    const opening=Math.max(0,Math.floor(Number($("no").value)||0));
+    const date=$("nd").value||today();
+    const item={id:uid(),cat:newCat,name,brand:$("nbrand").value.trim(),jde:$("njde").value.trim(),unit:$("nu").value.trim()||"pcs",pn:$("np").value.trim(),loc:$("nl").value.trim(),bc:barcode,sub:"",sub2:"",tx:[]};
+    if(opening>0)item.tx.push({id:uid(),type:"IN",q:opening,d:date,w:"",n:"Opening stock"});
+    S.items.push(item);sel=item.id;cat=newCat;sub="ALL";sub2="ALL";armed=null;
+    save();render();stat("Item added: "+name);return;
+  }
+  if(act==="rm"){
+    if(role!=="master"||fileView){stat("Deleting items is available only in the Master Account.");return}
+    const item=find(sel);if(!item)return;
+    if(armed!=="item"){armed="item";renderDet();stat("Click Delete item again to permanently delete "+item.name+".");return}
+    const id=item.id,name=item.name;
+    S.items=S.items.filter(x=>x.id!==id);
+    S.items.forEach(x=>{if(Array.isArray(x.equivalents))x.equivalents=x.equivalents.filter(y=>y!==id)});
+    sel=null;armed=null;save();render();stat("Deleted item: "+name);return;
+  }
+  if(act==="closedetail"){sel=null;armed=null;render();return}
+});
+document.addEventListener("keydown",e=>{
+  if((e.key==="Enter"||e.key===" ")&&e.target.matches("#list [data-item]")){
+    e.preventDefault();sel=e.target.dataset.item;armed=null;render();
+  }
+});
+
 function renderList(){
   const items=S.items.filter(x=>{const belongs=cat===-1||assignedToTab(x,cat);if(!belongs)return false;if(cat!==-1){if(sub==="NONE"){if(!itemAssignments(x).some(a=>a.cat===cat&&!a.sub))return false;}else if(sub!=="ALL"){if(!assignedToSection(x,cat,sub))return false;if(sub2!=="ALL"&&!assignedToSub2(x,cat,sub,sub2==="NONE"?"":sub2))return false;}}if(terms(q).length&&!terms(q).some(w=>(x.name+" "+(x.brand||"")+" "+(x.jde||"")+" "+(x.pn||"")+" "+(x.loc||"")+" "+(x.bc||"")+" "+itemAssignments(x).map(a=>CATS[a.cat]+(a.sub?" / "+a.sub:"")+(a.sub2?" / "+a.sub2:"")).join(" ")+" "+(Array.isArray(x.equivalents)?x.equivalents.map(id=>find(id)).filter(Boolean).map(z=>z.name+" "+(z.pn||"")).join(" "):"")).toLowerCase().includes(w)))return false;return true;}).sort(cmpItems)
   shown=items;
@@ -629,7 +673,7 @@ function renderList(){
   ${SUBS[cat]?subBar():""}
   <p class="pronly">Stock list as of ${today()}${SUBS[cat]&&sub!=="ALL"?", "+esc(sub==="NONE"?"Others":sub):""}</p>
   <div class="row noprint"><button data-act="sprint">Print stock list</button><button data-act="scsv">Export stock CSV</button><button class="mo" data-act="mkbc">Make barcodes</button><button class="mo" data-act="plabels">Print labels</button><label>Sort <select id="srt"><option value="def"${sortBy==="def"?" selected":""}>Default</option><option value="name"${sortBy==="name"?" selected":""}>Name (A-Z)</option><option value="loc"${sortBy==="loc"?" selected":""}>Location</option><option value="stock"${sortBy==="stock"?" selected":""}>Stock (low to high)</option></select></label></div>
-  ${cat===-1?`<p class="mu">This list shows every item from all tabs. Add new items inside their own tab.</p>`:`<div class="row noprint mo"><input id="nn" placeholder="New item name" aria-label="Item name"><input id="nbrand" placeholder="Brand (optional)" aria-label="Brand"><input id="njde" placeholder="JDE number (optional)" aria-label="JDE number"><input id="nu" placeholder="Unit (pcs, set…)" aria-label="Unit"><input id="np" placeholder="Part no. (optional)" aria-label="Part number"><input id="nl" placeholder="Location (optional)" aria-label="Location"><input id="nb" placeholder="Barcode (optional)" aria-label="Barcode"><button data-act="scanadd">Scan</button><input id="no" type="number" min="0" placeholder="Opening stock" aria-label="Opening stock"><input id="nd" type="date" value="${today()}" aria-label="Date added" title="Date added"><button class="p" data-act="add">Add item</button></div>`}
+  <div class="row noprint mo" style="align-items:center"><strong style="flex:1 1 100%">Add a new item</strong>${cat===-1?`<select id="nc" aria-label="Inventory tab">${CATS.map((c,k)=>isDel(k)?"":`<option value="${k}">${esc(c)}</option>`).join("")}</select>`:""}<input id="nn" placeholder="New item name" aria-label="Item name"><input id="nbrand" placeholder="Brand (optional)" aria-label="Brand"><input id="njde" placeholder="JDE number (optional)" aria-label="JDE number"><input id="nu" placeholder="Unit (pcs, set…)" aria-label="Unit"><input id="np" placeholder="Part no. (optional)" aria-label="Part number"><input id="nl" placeholder="Location (optional)" aria-label="Location"><input id="nb" placeholder="Barcode (optional)" aria-label="Barcode"><button data-act="scanadd">Scan</button><input id="no" type="number" min="0" placeholder="Opening stock" aria-label="Opening stock"><input id="nd" type="date" value="${today()}" aria-label="Date added" title="Date added"><button class="p" data-act="add">Add item</button></div>
   ${items.length?`<div class="scroll"><table><thead><tr><th>Item</th><th class="n">In stock</th></tr></thead><tbody>${items.map((i,ix)=>grpHdr(items,ix)+`<tr class="it${i.id===sel?" sel":""}" tabindex="0" data-item="${i.id}"><td>${esc(i.name)}${i.brand?` <span class="mu">Brand: ${esc(i.brand)}</span>`:""}${i.jde?` <span class="mu">JDE: ${esc(i.jde)}</span>`:""}${i.pn?` <span class="mu">P/N ${esc(i.pn)}</span>`:""}${i.loc?` <span class="mu">Loc: ${esc(i.loc)}</span>`:""}${cat===-1?` <span class="mu">${esc(CATS[i.cat])}${i.sub?" / "+esc(i.sub):""}</span>`:""}</td><td class="n">${bal(i)} <span class="mu">${esc(unitFor(bal(i),i.unit))}</span></td></tr>`).join("")}</tbody></table></div>`:`<p class="mu">${q?"No items match your search.":"No items in this tab yet. Add the first item above."}</p>`}`;
 }
 function renderDet(){
