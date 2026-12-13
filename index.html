@@ -640,6 +640,31 @@ document.addEventListener("click",e=>{
   window.selectInventoryItem(row.dataset.item);
 },true);
 
+/* Reliable HTML add-item handler: capture the button before other delegated handlers. */
+document.addEventListener("click",e=>{
+  const btn=e.target instanceof Element ? e.target.closest('#list [data-act="add"]') : null;
+  if(!btn)return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  try{
+    if(role!=="master"||fileView){stat("Adding items is available only in the Master Account.");return}
+    const get=id=>$(id);
+    const name=(get("nn")?.value||"").trim();
+    const newCat=cat===-1?Number(get("nc")?.value):cat;
+    if(!name){stat("Enter an item name first.");get("nn")?.focus();return}
+    if(!Number.isInteger(newCat)||newCat<0||newCat>=CATS.length||isDel(newCat)){stat("Choose a valid inventory tab.");get("nc")?.focus();return}
+    if(S.items.some(i=>i.cat===newCat&&String(i.name||"").trim().toLowerCase()===name.toLowerCase())){stat("An item with that name already exists in this tab.");get("nn")?.focus();return}
+    const barcode=(get("nb")?.value||"").trim();
+    if(barcode&&S.items.some(i=>String(i.bc||"").trim().toLowerCase()===barcode.toLowerCase())){stat("That barcode is already assigned to another item.");get("nb")?.focus();return}
+    const opening=Math.max(0,Math.floor(Number(get("no")?.value)||0));
+    const date=get("nd")?.value||today();
+    const item={id:uid(),cat:newCat,name,brand:(get("nbrand")?.value||"").trim(),jde:(get("njde")?.value||"").trim(),unit:(get("nu")?.value||"").trim()||"pcs",pn:(get("np")?.value||"").trim(),loc:(get("nl")?.value||"").trim(),bc:barcode,sub:"",sub2:"",tx:[]};
+    if(opening>0)item.tx.push({id:uid(),type:"IN",q:opening,d:date,w:"",n:"Opening stock"});
+    S.items.push(item);sel=item.id;cat=newCat;sub="ALL";sub2="ALL";armed=null;
+    save();render();stat("Item added: "+name);
+  }catch(err){console.error("Add item failed",err);stat("Could not add item. Please check the item details and try again.");}
+},true);
+
 /* Core inventory interactions: shared by the browser and Electron desktop app. */
 document.addEventListener("click",e=>{
   const tab=e.target.closest("#tabs [data-tab]");
@@ -1899,7 +1924,7 @@ async function reauth(){
   setInterval(()=>{reauth();if(role==="master"&&DB){if(pend())queueSync();pushCfg()}},30000);
 })();
 render();
-const APP_VERSION="2026.12.13.9";
+const APP_VERSION="2026.12.13.10";
 let updateDismissed=false,updateChecking=false;
 const GITHUB_RAW="https://raw.githubusercontent.com/lizardojnathaniel/my-inventory/main/";
 const LOCAL_HTML=location.protocol==="file:";
