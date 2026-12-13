@@ -1,9 +1,9 @@
-name: Generate JNL app icons
+name: Generate Pioneer N app icons
 on:
   push:
     branches: [main]
     paths:
-      - "jnl-crate-logo.svg"
+      - "pioneer1-mark.svg"
       - "scripts/generate-icons.cjs"
       - ".github/workflows/generate-icons.yml"
   workflow_dispatch:
@@ -27,6 +27,6 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add icon-192.png icon-512.png
-          git commit -m "Generate N logo app icons"
+          git commit -m "Generate Pioneer N app icons"
           git pull --rebase origin main
           git push
