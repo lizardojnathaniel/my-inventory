@@ -626,6 +626,29 @@ function render(){
   $("tabs").innerHTML=tabBar();
   renderList();renderDet();
 }
+
+// Keep inventory tab navigation delegated because the tab buttons are rebuilt by render().
+document.addEventListener("click",e=>{
+  const tab=e.target.closest("#tabs [data-tab]");
+  if(tab){
+    const next=Number(tab.dataset.tab);
+    if(!Number.isInteger(next)||next < -1 || next >= CATS.length)return;
+    cat=next;sub="ALL";sub2="ALL";sel=null;
+    render();
+    return;
+  }
+  const section=e.target.closest("#list [data-sub]");
+  if(section){
+    sub=section.dataset.sub;sub2="ALL";sel=null;
+    render();
+    return;
+  }
+  const child=e.target.closest("#list [data-sub2]");
+  if(child){
+    sub2=child.dataset.sub2;sel=null;
+    render();
+  }
+});
 function renderList(){
   const items=S.items.filter(x=>{const belongs=cat===-1||assignedToTab(x,cat);if(!belongs)return false;if(cat!==-1){if(sub==="NONE"){if(!itemAssignments(x).some(a=>a.cat===cat&&!a.sub))return false;}else if(sub!=="ALL"){if(!assignedToSection(x,cat,sub))return false;if(sub2!=="ALL"&&!assignedToSub2(x,cat,sub,sub2==="NONE"?"":sub2))return false;}}if(terms(q).length&&!terms(q).some(w=>(x.name+" "+(x.brand||"")+" "+(x.jde||"")+" "+(x.pn||"")+" "+(x.loc||"")+" "+(x.bc||"")+" "+itemAssignments(x).map(a=>CATS[a.cat]+(a.sub?" / "+a.sub:"")+(a.sub2?" / "+a.sub2:"")).join(" ")+" "+(Array.isArray(x.equivalents)?x.equivalents.map(id=>find(id)).filter(Boolean).map(z=>z.name+" "+(z.pn||"")).join(" "):"")).toLowerCase().includes(w)))return false;return true;}).sort(cmpItems)
   shown=items;
