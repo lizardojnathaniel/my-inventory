@@ -1834,7 +1834,7 @@ async function reauth(){
   setInterval(()=>{reauth();if(role==="master"&&DB){if(pend())queueSync();pushCfg()}},30000);
 })();
 render();
-const APP_VERSION="2026.12.13.4";
+const APP_VERSION="2026.12.13.5";
 let updateDismissed=false,updateChecking=false;
 const GITHUB_RAW="https://raw.githubusercontent.com/lizardojnathaniel/my-inventory/main/";
 const LOCAL_HTML=location.protocol==="file:";
@@ -1890,6 +1890,7 @@ $("update-now").onclick=async()=>{
   if(!LOCAL_HTML)location.reload();
  }
 };
+if("serviceWorker" in navigator){let reloadingForWorker=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloadingForWorker)return;reloadingForWorker=true;location.reload();});}
 if("serviceWorker" in navigator&&!window.claude&&/^https?:/.test(location.protocol)){
  navigator.serviceWorker.register("sw.js").then(reg=>{reg.update().catch(()=>{});}).catch(()=>{});
 }
