@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.13.2",
+  "version": "2026.12.13.3",
   "updated_at": "2026-12-13",
-  "notes": "Rebrand as Pioneer 1 Warehouse; add Windows desktop installer packaging and Pioneer 1 login mark."
+  "notes": "Fix desktop item selection, add-item and delete-item actions."
 }
