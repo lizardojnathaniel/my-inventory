@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.13.9",
+  "version": "2026.12.13.10",
   "updated_at": "2026-12-13",
-  "notes": "Fix section and nested sub-tab switching."
+  "notes": "Fix item-row clicks and item details in desktop app."
 }
