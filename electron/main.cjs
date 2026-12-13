@@ -66,6 +66,21 @@ function createWindow() {
   });
 
   win.once("ready-to-show", () => win.show());
+  // Reliable hard refresh for the hosted inventory inside Electron.
+  // Ctrl+Shift+R clears Chromium's HTTP, service-worker and Cache Storage data,
+  // then reloads the hosted application from GitHub Pages.
+  win.webContents.on("before-input-event", async (event, input) => {
+    if (input.type !== "keyDown" || !input.control || !input.shift || input.key.toLowerCase() !== "r") return;
+    event.preventDefault();
+    try {
+      await session.defaultSession.clearCache();
+      await session.defaultSession.clearStorageData({ storages: ["serviceworkers", "cachestorage"] });
+    } catch (error) {
+      console.error("Pioneer 1 Warehouse hard refresh failed:", error);
+    }
+    win.webContents.reloadIgnoringCache();
+  });
+
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith("https://") && !url.startsWith(APP_ORIGIN)) {
       shell.openExternal(url);
