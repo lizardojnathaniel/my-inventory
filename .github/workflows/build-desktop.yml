@@ -3,9 +3,12 @@ name: Build and publish Pioneer 1 Warehouse for Windows
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, pioneer-offline-development]
     paths:
       - "electron/**"
+      - "index.html"
+      - "offline-store.js"
+      - "sw.js"
       - "package.json"
       - ".github/workflows/build-desktop.yml"
 
@@ -23,7 +26,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
       - name: Install dependencies
         run: npm install
@@ -38,12 +40,19 @@ jobs:
       - name: Build Windows installer
         run: npx electron-builder --win nsis --x64 --publish never
 
-      - name: Create or update GitHub release
+      - name: Verify installer output
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "dist/latest.yml")) { throw "electron-updater metadata was not generated" }
+          if (-not (Get-ChildItem "dist" -Filter "*.exe")) { throw "Windows installer was not generated" }
+
+      - name: Create or update GitHub release (production branch only)
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.version.outputs.version }}
           name: Pioneer 1 Warehouse v${{ steps.version.outputs.version }}
-          target_commitish: main
+          target_commitish: ${{ github.sha }}
           draft: false
           prerelease: false
           fail_on_unmatched_files: true

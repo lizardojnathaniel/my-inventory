@@ -514,9 +514,13 @@ body.view #det .viewmeta{
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pioneer 1 Warehouse">
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="./offline-store.js"></script>
+<script>
+(function(){
+ const base=location.protocol==="pioneer:"?"./node_modules/firebase/":"https://www.gstatic.com/firebasejs/10.14.1/";
+ ["firebase-app-compat.js","firebase-auth-compat.js","firebase-firestore-compat.js"].forEach(file=>document.write("<script src=\""+base+file+"\"><\/script>"));
+})();
+</script>
 
 
 </head><body class="locked">
@@ -580,9 +584,10 @@ body.view #det .viewmeta{
 <script>
 const CATS=["Accumulator","Drawworks","Mud Pump","Mud System","BOP","SCR","Top Drive & ST80","Lift","Handling Tools & Rotating","Generator","Electrical","Consumables"];
 const K="rig-inv-v1";
-let S={items:[]},cat=-1,sel=null,q="",armed=null;
-try{const r=localStorage.getItem(K);if(r)S=JSON.parse(r)}catch(e){}
-const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}queueSync()};
+let S={items:[]},cat=-1,sel=null,q="",armed=null,localInventoryLoaded=false;
+try{const r=localStorage.getItem(K);if(r){S=JSON.parse(r);localInventoryLoaded=!!(S&&Array.isArray(S.items))}}catch(e){}
+function persistOffline(queue){try{if(window.PioneerOfflineStore)window.PioneerOfflineStore.save(JSON.parse(JSON.stringify(S)),!!queue).catch(e=>console.warn("Offline mirror:",e))}catch(e){}}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}persistOffline(true);queueSync()};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const bal=i=>i.tx.reduce((a,t)=>a+(t.type==="IN"?t.q:-t.q),0);
@@ -1709,6 +1714,9 @@ function pend(){const ids=new Set(S.items.map(i=>i.id));return S.items.some(i=>s
 function queueSync(){chain=chain.then(runSync).catch(()=>{})}
 async function runSync(){
   if(!DB||role!=="master")return;
+  // Only acknowledge the exact offline revision included in this sync pass.
+  // A newer edit made during an upload must remain queued for the next pass.
+  const offlineRevision=window.PioneerOfflineStore?await window.PioneerOfflineStore.pendingRevision().catch(()=>null):null;
   const cur={};S.items.forEach(i=>cur[i.id]=i);
   const ups=Object.keys(cur).filter(id=>synced[id]!==ck(cur[id]));
   const dels=Object.keys(synced).filter(id=>!(id in cur));
@@ -1720,6 +1728,7 @@ async function runSync(){
     try{await tmo(b.commit(),20000);part.forEach(([t,id])=>{if(t==="d")delete synced[id]});persistSynced();stat("Shared: all changes saved")}
     catch(e){part.forEach(([t,id])=>{if(t==="s"){if(prev[id]===undefined)delete synced[id];else synced[id]=prev[id]}});persistSynced();stat(syncMsg(e));return}
   }
+  if(window.PioneerOfflineStore)window.PioneerOfflineStore.acknowledge(offlineRevision).catch(()=>{});
 }
 function applyRemote(docs){
   const remote={},local={},next=[];
@@ -1728,7 +1737,7 @@ function applyRemote(docs){
   if(role!=="master"){
     if(fileView)return;
     const n=Object.values(remote);
-    if(sig(n)!==sig(S.items)){S.items=n;try{localStorage.setItem(VL,JSON.stringify(n))}catch(e){}render()}
+    if(sig(n)!==sig(S.items)){S.items=n;try{localStorage.setItem(VL,JSON.stringify(n))}catch(e){}persistOffline(false);render()}
     return}
   for(const id in remote){
     const l=local[id];
@@ -1743,7 +1752,7 @@ function applyRemote(docs){
     else delete synced[id];
   }
   persistSynced();
-  if(sig(next)!==sig(S.items)){S.items=next;try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}render()}
+  if(sig(next)!==sig(S.items)){S.items=next;try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}persistOffline(false);render()}
 }
 const VIEWER_EMAIL="viewer@jnl-rig-site.com";
 let unsub=null,pwMem=null;
@@ -1776,8 +1785,16 @@ async function reauth(){
   window.addEventListener("offline",()=>stat("Offline: device has no internet connection."));
   setInterval(()=>{reauth();if(role==="master"&&DB){if(pend())queueSync();pushCfg()}},30000);
 })();
+if(window.PioneerOfflineStore){
+ window.PioneerOfflineStore.restore().then(snapshot=>{
+  if(!localInventoryLoaded&&snapshot&&Array.isArray(snapshot.items)){
+   S=snapshot;try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}
+   localInventoryLoaded=true;render();
+  }else if(localInventoryLoaded)persistOffline(false);
+ }).catch(e=>console.warn("Offline restore:",e));
+}
 render();
-const APP_VERSION="2026.12.13.2";
+const APP_VERSION="2026.12.13.3";
 let updateDismissed=false,updateChecking=false;
 const GITHUB_RAW="https://raw.githubusercontent.com/lizardojnathaniel/my-inventory/main/";
 const LOCAL_HTML=location.protocol==="file:";

@@ -1,6 +1,6 @@
 {
   "name": "pioneer-1-warehouse",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Pioneer 1 Warehouse inventory desktop application",
   "main": "electron/main.cjs",
   "private": true,
@@ -10,8 +10,7 @@
   },
   "devDependencies": {
     "electron": "^34.3.0",
-    "electron-builder": "^26.0.12",
-    "electron-updater": "^6.6.2"
+    "electron-builder": "^26.0.12"
   },
   "build": {
     "appId": "com.pioneer1.warehouse",
@@ -21,6 +20,15 @@
     },
     "files": [
       "electron/**/*",
+      "index.html",
+      "offline-store.js",
+      "sw.js",
+      "manifest.webmanifest",
+      "version.json",
+      "*.svg",
+      "*.png",
+      "*.jpg",
+      "*.jpeg",
       "package.json"
     ],
     "win": {
@@ -48,5 +56,9 @@
         "releaseType": "release"
       }
     ]
+  },
+  "dependencies": {
+    "firebase": "10.14.1",
+    "electron-updater": "^6.6.2"
   }
 }
