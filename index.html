@@ -1905,9 +1905,10 @@ async function runSync(){
   for(let i=0;i<ops.length;i+=400){
     const part=ops.slice(i,i+400),prev={},b=DB.batch();
     part.forEach(([t,id])=>{prev[id]=synced[id];const r=DB.collection("items").doc(id);if(t==="s"){b.set(r,JSON.parse(canon(cur[id])));synced[id]=ck(cur[id])}else b.delete(r)});
-    try{await tmo(b.commit(),20000);part.forEach(([t,id])=>{if(t==="d")delete synced[id]});persistSynced();if(window.PioneerOfflineStore)window.PioneerOfflineStore.acknowledge().catch(()=>{});stat("Shared: all changes saved")}
+    try{await tmo(b.commit(),20000);part.forEach(([t,id])=>{if(t==="d")delete synced[id]});persistSynced();stat("Shared: all changes saved")}
     catch(e){part.forEach(([t,id])=>{if(t==="s"){if(prev[id]===undefined)delete synced[id];else synced[id]=prev[id]}});persistSynced();stat(syncMsg(e));return}
   }
+  if(window.PioneerOfflineStore)window.PioneerOfflineStore.acknowledge().catch(()=>{});
 }
 function applyRemote(docs){
   const remote={},local={},next=[];
