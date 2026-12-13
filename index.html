@@ -698,6 +698,26 @@ document.addEventListener("click",e=>{
   }catch(err){console.error("Stock entry save failed",err);const box=$("err");if(box)box.textContent="Could not save this entry. Please try again.";stat("Could not save the stock entry.");}
 },true);
 
+/* Delete an individual stock-in or stock-out history entry with confirmation. */
+document.addEventListener("click",e=>{
+  const btn=e.target instanceof Element ? e.target.closest('#det [data-del]') : null;
+  if(!btn)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  try{
+    if(role!=="master"||fileView){stat("Deleting stock entries is available only in the Master Account.");return}
+    const item=find(sel);if(!item)return;
+    const txId=btn.dataset.del;
+    const tx=(Array.isArray(item.tx)?item.tx:[]).find(t=>String(t.id)===String(txId));
+    if(!tx)return;
+    if(armed!==txId){armed=txId;renderDet();stat("Click the delete button again to confirm removing this stock "+(tx.type==="IN"?"in":"out")+" entry.");return}
+    const remaining=item.tx.filter(t=>String(t.id)!==String(txId));
+    const nextBalance=remaining.reduce((n,t)=>n+(t.type==="IN"?Number(t.q)||0:-(Number(t.q)||0)),0);
+    if(nextBalance<0){armed=null;renderDet();stat("Cannot delete this stock-in entry because later stock-outs would make the item balance negative. Correct the related stock-out entries first.");return}
+    item.tx=remaining;armed=null;save();renderDet();
+    stat("Stock "+(tx.type==="IN"?"in":"out")+" entry deleted for "+item.name+".");
+  }catch(err){console.error("Delete stock entry failed",err);stat("Could not delete the stock entry. Please try again.");}
+},true);
+
 /* Close the item-details overlay when the user clicks outside it. */
 document.addEventListener("click",e=>{
   if(!sel||!$("det")?.classList.contains("item-detail-open"))return;
@@ -1967,7 +1987,7 @@ async function reauth(){
   setInterval(()=>{reauth();if(role==="master"&&DB){if(pend())queueSync();pushCfg()}},30000);
 })();
 render();
-const APP_VERSION="2026.12.13.12";
+const APP_VERSION="2026.12.13.13";
 let updateDismissed=false,updateChecking=false;
 const GITHUB_RAW="https://raw.githubusercontent.com/lizardojnathaniel/my-inventory/main/";
 const LOCAL_HTML=location.protocol==="file:";
