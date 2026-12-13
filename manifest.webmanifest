@@ -1,6 +1,6 @@
 {
-  "name": "JNL Rig Site Inventory",
-  "short_name": "JNL Inventory",
+  "name": "Pioneer 1 Warehouse",
+  "short_name": "Pioneer 1",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -18,6 +18,12 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
+    },
+    {
+      "src": "pioneer1-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
     }
   ]
 }
