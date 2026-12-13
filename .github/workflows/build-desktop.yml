@@ -46,7 +46,8 @@ jobs:
           if (-not (Test-Path "dist/latest.yml")) { throw "electron-updater metadata was not generated" }
           if (-not (Get-ChildItem "dist" -Filter "*.exe")) { throw "Windows installer was not generated" }
 
-      - name: Create or update GitHub release
+      - name: Create or update GitHub release (production branch only)
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.version.outputs.version }}
