@@ -632,10 +632,11 @@ window.selectInventoryItem=function(id){
   render();
 };
 
-/* Capture item-row clicks before other handlers; works with dynamically rendered rows in Electron. */
+/* Capture item-row clicks before other handlers; mark the event because render() replaces the clicked row. */
 document.addEventListener("click",e=>{
   const row=e.target instanceof Element ? e.target.closest("#list tr[data-item]") : null;
   if(!row)return;
+  e.__inventoryRowClick=true;
   e.preventDefault();
   window.selectInventoryItem(row.dataset.item);
 },true);
@@ -700,10 +701,11 @@ document.addEventListener("click",e=>{
 /* Close the item-details overlay when the user clicks outside it. */
 document.addEventListener("click",e=>{
   if(!sel||!$("det")?.classList.contains("item-detail-open"))return;
+  if(e.__inventoryRowClick)return;
   const target=e.target;
   if(!(target instanceof Element))return;
-  if(target.closest("#det")||target.closest("#list tr[data-item]"))return;
-  sel=null;armed=null;render();
+  if(target.closest("#det"))return;
+  sel=null;armed=null;renderDet();
 },false);
 
 /* Core inventory interactions: shared by the browser and Electron desktop app. */
@@ -1965,7 +1967,7 @@ async function reauth(){
   setInterval(()=>{reauth();if(role==="master"&&DB){if(pend())queueSync();pushCfg()}},30000);
 })();
 render();
-const APP_VERSION="2026.12.13.11";
+const APP_VERSION="2026.12.13.12";
 let updateDismissed=false,updateChecking=false;
 const GITHUB_RAW="https://raw.githubusercontent.com/lizardojnathaniel/my-inventory/main/";
 const LOCAL_HTML=location.protocol==="file:";
