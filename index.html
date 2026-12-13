@@ -665,6 +665,47 @@ document.addEventListener("click",e=>{
   }catch(err){console.error("Add item failed",err);stat("Could not add item. Please check the item details and try again.");}
 },true);
 
+/* Reliable stock-entry save handler for the HTML item-details panel. */
+document.addEventListener("click",e=>{
+  const btn=e.target instanceof Element ? e.target.closest('#det [data-act="tx"]') : null;
+  if(!btn)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  try{
+    if(role!=="master"||fileView){stat("Stock entries can only be saved in the Master Account.");return}
+    const item=find(sel);if(!item){stat("Select an item first.");return}
+    const type=$("tt")?.value==="OUT"?"OUT":"IN";
+    const raw=$("tq")?.value;
+    const qty=Number(raw);
+    const date=$("td")?.value||today();
+    const who=($("tw")?.value||"").trim();
+    const note=($("tn")?.value||"").trim();
+    const err=$("err");
+    if(!raw||!Number.isFinite(qty)||!Number.isInteger(qty)||qty<1){
+      if(err)err.textContent="Enter a whole-number quantity greater than zero.";
+      stat("Enter a valid quantity.");$("tq")?.focus();return;
+    }
+    if(type==="OUT"&&qty>bal(item)){
+      if(err)err.textContent="Not enough stock. Current balance: "+bal(item)+".";
+      stat("Stock out quantity exceeds the available balance.");$("tq")?.focus();return;
+    }
+    if(!date){if(err)err.textContent="Choose a transaction date.";stat("Choose a date.");return}
+    item.tx=Array.isArray(item.tx)?item.tx:[];
+    item.tx.push({id:uid(),type,q:qty,d:date,w:who,n:note});
+    armed=null;
+    save();render();
+    stat((type==="IN"?"Stock in":"Stock out")+" saved for "+item.name+".");
+  }catch(err){console.error("Stock entry save failed",err);const box=$("err");if(box)box.textContent="Could not save this entry. Please try again.";stat("Could not save the stock entry.");}
+},true);
+
+/* Close the item-details overlay when the user clicks outside it. */
+document.addEventListener("click",e=>{
+  if(!sel||!$("det")?.classList.contains("item-detail-open"))return;
+  const target=e.target;
+  if(!(target instanceof Element))return;
+  if(target.closest("#det")||target.closest("#list tr[data-item]"))return;
+  sel=null;armed=null;render();
+},false);
+
 /* Core inventory interactions: shared by the browser and Electron desktop app. */
 document.addEventListener("click",e=>{
   const tab=e.target.closest("#tabs [data-tab]");
@@ -1924,7 +1965,7 @@ async function reauth(){
   setInterval(()=>{reauth();if(role==="master"&&DB){if(pend())queueSync();pushCfg()}},30000);
 })();
 render();
-const APP_VERSION="2026.12.13.10";
+const APP_VERSION="2026.12.13.11";
 let updateDismissed=false,updateChecking=false;
 const GITHUB_RAW="https://raw.githubusercontent.com/lizardojnathaniel/my-inventory/main/";
 const LOCAL_HTML=location.protocol==="file:";
