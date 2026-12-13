@@ -1,5 +1,5 @@
 {
   "version": "2026.12.13.10",
   "updated_at": "2026-12-13",
-  "notes": "Fix item-row clicks and item details in desktop app."
+  "notes": "Fix adding new items in the HTML inventory."
 }
