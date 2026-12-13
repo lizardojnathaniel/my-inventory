@@ -1,10 +1,51 @@
-const { app, BrowserWindow, session, shell } = require("electron");
+const { app, BrowserWindow, session, shell, dialog, Notification } = require("electron");
+const { autoUpdater } = require("electron-updater");
 
 const APP_URL = "https://lizardojnathaniel.github.io/my-inventory/";
 const APP_ORIGIN = new URL(APP_URL).origin;
 
 app.setName("Pioneer 1 Warehouse");
 app.setAppUserModelId("com.pioneer1.warehouse");
+
+autoUpdater.autoDownload = true;
+autoUpdater.autoInstallOnAppQuit = true;
+autoUpdater.allowPrerelease = false;
+
+let updateCheckTimer;
+
+function notifyUpdateAvailable(version) {
+  if (Notification.isSupported()) {
+    const notification = new Notification({
+      title: "Pioneer 1 Warehouse update available",
+      body: `Version ${version} is available. It will download automatically.`
+    });
+    notification.show();
+  }
+}
+
+autoUpdater.on("update-available", (info) => notifyUpdateAvailable(info.version));
+autoUpdater.on("update-downloaded", async (info) => {
+  const result = await dialog.showMessageBox({
+    type: "info",
+    title: "Pioneer 1 Warehouse updated",
+    message: `Version ${info.version} has been downloaded.`,
+    detail: "Restart Pioneer 1 Warehouse now to install the update?",
+    buttons: ["Restart now", "Later"],
+    defaultId: 0,
+    cancelId: 1
+  });
+  if (result.response === 0) autoUpdater.quitAndInstall();
+});
+autoUpdater.on("error", (error) => {
+  console.error("Pioneer 1 Warehouse update check failed:", error);
+});
+
+function checkForUpdates() {
+  if (!app.isPackaged) return;
+  autoUpdater.checkForUpdates().catch((error) => {
+    console.error("Pioneer 1 Warehouse update check failed:", error);
+  });
+}
 
 function createWindow() {
   const win = new BrowserWindow({
@@ -54,11 +95,16 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
-  session.defaultSession.setCacheEnabled(true);
   createWindow();
+  checkForUpdates();
+  updateCheckTimer = setInterval(checkForUpdates, 6 * 60 * 60 * 1000);
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
+});
+
+app.on("before-quit", () => {
+  if (updateCheckTimer) clearInterval(updateCheckTimer);
 });
 
 app.on("window-all-closed", () => {
