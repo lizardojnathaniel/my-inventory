@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.13.1",
+  "version": "2026.12.13.2",
   "updated_at": "2026-12-13",
-  "notes": "Add optional item remarks to inventory item details; saved remarks sync across devices."
+  "notes": "Rebrand as Pioneer 1 Warehouse; add Windows desktop installer packaging and Pioneer 1 login mark."
 }
