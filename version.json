@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.13.3",
+  "version": "2026.12.13.4",
   "updated_at": "2026-12-13",
   "notes": "Fix desktop item selection, add-item and delete-item actions."
 }
