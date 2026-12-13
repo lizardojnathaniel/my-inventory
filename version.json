@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.13.8",
+  "version": "2026.12.13.9",
   "updated_at": "2026-12-13",
-  "notes": "Fix item photo uploads to Cloudinary and save photo links with inventory items."
+  "notes": "Fix section and nested sub-tab switching."
 }
