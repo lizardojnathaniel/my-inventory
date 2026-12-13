@@ -639,6 +639,10 @@ document.addEventListener("click",e=>{
   const action=e.target.closest("#list [data-act], #det [data-act]");
   if(!action)return;
   const act=action.dataset.act;
+  if(act==="addphoto"){
+    if(role!=="master"||fileView){stat("Adding photos is available only in the Master Account.");return}
+    const picker=$("photoFiles");if(picker)picker.click();return;
+  }
   if(act==="add"){
     if(role!=="master"||fileView){stat("Adding items is available only in the Master Account.");return}
     const name=$("nn").value.trim();
@@ -768,6 +772,14 @@ function stepPhoto(delta){
  photoIndex=(photoIndex+delta+photoGallery.length)%photoGallery.length;photoViewerShow();
 }
 document.addEventListener("click",e=>{
+ const removePhoto=e.target.closest("#det [data-photo-delete]");
+ if(removePhoto){
+  if(role!=="master"||fileView){stat("Removing photos is available only in the Master Account.");return}
+  const item=find(sel),index=Number(removePhoto.dataset.photoDelete);
+  if(!item||!Array.isArray(item.images)||!Number.isInteger(index)||index<0||index>=item.images.length)return;
+  if(!confirm("Remove this photo from "+item.name+"?"))return;
+  item.images.splice(index,1);save();renderDet();stat("Photo removed from item.");return;
+ }
  const viewer=$("photo-viewer");
  if(e.target.closest("#det .photo-grid a")){
   const a=e.target.closest("#det .photo-grid a");
@@ -1753,6 +1765,53 @@ function stat(m){
   e.setAttribute("aria-label",state==="connected"?"Connected":state==="connecting"?"Connecting":"Offline");
   e.innerHTML='<span class="connection-dot" aria-hidden="true"></span><span>'+ (state==="connected"?"Connected":state==="connecting"?"Connecting":"Offline") +'</span>';
 }
+const CLOUDINARY_CLOUD="dg0tuchb";
+const CLOUDINARY_PRESET="jnl_inventory_unsigned";
+async function uploadSelectedItemPhotos(input){
+ const itemId=sel,files=Array.from(input.files||[]);
+ input.value="";
+ if(!files.length)return;
+ if(role!=="master"||fileView){err("Only the Master Account can add photos.");return}
+ const item=find(itemId);if(!item){err("Open an item before adding photos.");return}
+ item.images=Array.isArray(item.images)?item.images:[];
+ const remaining=12-item.images.length;
+ if(remaining<=0){err("This item already has the maximum of 12 photos.");return}
+ const selected=files.slice(0,remaining),rejected=[];
+ if(files.length>remaining)rejected.push("Only "+remaining+" more photo(s) can be added to this item.");
+ const button=$("det").querySelector(".photo-add-btn");
+ if(button){button.disabled=true;button.textContent="Uploading…"}
+ let uploaded=0;
+ try{
+  for(let n=0;n<selected.length;n++){
+   const file=selected[n];
+   if(!/^image\\/(jpeg|png|webp)$/i.test(file.type)){rejected.push(file.name+": use JPG, PNG, or WEBP.");continue}
+   if(file.size>10*1024*1024){rejected.push(file.name+": maximum file size is 10 MB.");continue}
+   try{
+    err("Uploading "+(n+1)+" of "+selected.length+": "+file.name);
+    const body=new FormData();
+    body.append("file",file);body.append("upload_preset",CLOUDINARY_PRESET);body.append("folder","inventory");
+    const response=await fetch("https://api.cloudinary.com/v1_1/"+CLOUDINARY_CLOUD+"/image/upload",{method:"POST",body});
+    let result={};try{result=await response.json()}catch(e){}
+    if(!response.ok||!result.secure_url)throw new Error(result.error&&result.error.message||"Cloudinary upload failed ("+response.status+").");
+    const live=find(itemId);if(!live)throw new Error("The item is no longer open.");
+    live.images=Array.isArray(live.images)?live.images:[];
+    if(live.images.length>=12)throw new Error("This item reached the 12-photo limit.");
+    live.images.push({url:result.secure_url,public_id:result.public_id||""});
+    uploaded++;save();
+   }catch(e){rejected.push(file.name+": "+(e&&e.message||"Upload failed."))}
+  }
+ }finally{
+  renderDet();
+  if(button)button.disabled=false;
+ }
+ if(uploaded&&rejected.length)err(uploaded+" photo(s) uploaded. "+rejected.join(" "));
+ else if(uploaded)err(uploaded+" photo(s) uploaded and saved to the item.");
+ else err(rejected.join(" ")||"No photos were uploaded.");
+ if(uploaded)stat("Photos saved. Syncing item details to Firestore.");
+}
+document.addEventListener("change",e=>{
+ if(e.target&&e.target.id==="photoFiles")uploadSelectedItemPhotos(e.target);
+});
 function fbSignOut(){try{if(AUTH)AUTH.signOut()}catch(e){}}
 function tmo(p,ms){return Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej({code:"timeout"}),ms))])}
 function syncMsg(e){const c=e&&e.code||"";if(c==="permission-denied")return"Not allowed to save online. Log out and sign in again as master.";if(c==="timeout"||c==="unavailable"||c==="deadline-exceeded"||!navigator.onLine)return"Waiting to sync: no connection. Changes are saved on this device and will upload when you are online.";return"Could not save online ("+(c||"error")+"). Changes are kept on this device."}
@@ -1828,7 +1887,7 @@ async function reauth(){
   setInterval(()=>{reauth();if(role==="master"&&DB){if(pend())queueSync();pushCfg()}},30000);
 })();
 render();
-const APP_VERSION="2026.12.13.6";
+const APP_VERSION="2026.12.13.8";
 let updateDismissed=false,updateChecking=false;
 const GITHUB_RAW="https://raw.githubusercontent.com/lizardojnathaniel/my-inventory/main/";
 const LOCAL_HTML=location.protocol==="file:";
