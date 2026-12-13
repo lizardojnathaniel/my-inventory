@@ -632,6 +632,14 @@ window.selectInventoryItem=function(id){
   render();
 };
 
+/* Capture item-row clicks before other handlers; works with dynamically rendered rows in Electron. */
+document.addEventListener("click",e=>{
+  const row=e.target instanceof Element ? e.target.closest("#list tr[data-item]") : null;
+  if(!row)return;
+  e.preventDefault();
+  window.selectInventoryItem(row.dataset.item);
+},true);
+
 /* Core inventory interactions: shared by the browser and Electron desktop app. */
 document.addEventListener("click",e=>{
   const tab=e.target.closest("#tabs [data-tab]");
@@ -689,7 +697,7 @@ function renderList(){
   <p class="pronly">Stock list as of ${today()}${SUBS[cat]&&sub!=="ALL"?", "+esc(sub==="NONE"?"Others":sub):""}</p>
   <div class="row noprint"><button data-act="sprint">Print stock list</button><button data-act="scsv">Export stock CSV</button><button class="mo" data-act="mkbc">Make barcodes</button><button class="mo" data-act="plabels">Print labels</button><label>Sort <select id="srt"><option value="def"${sortBy==="def"?" selected":""}>Default</option><option value="name"${sortBy==="name"?" selected":""}>Name (A-Z)</option><option value="loc"${sortBy==="loc"?" selected":""}>Location</option><option value="stock"${sortBy==="stock"?" selected":""}>Stock (low to high)</option></select></label></div>
   <div class="row noprint mo" style="align-items:center"><strong style="flex:1 1 100%">Add a new item</strong>${cat===-1?`<select id="nc" aria-label="Inventory tab">${CATS.map((c,k)=>isDel(k)?"":`<option value="${k}">${esc(c)}</option>`).join("")}</select>`:""}<input id="nn" placeholder="New item name" aria-label="Item name"><input id="nbrand" placeholder="Brand (optional)" aria-label="Brand"><input id="njde" placeholder="JDE number (optional)" aria-label="JDE number"><input id="nu" placeholder="Unit (pcs, set…)" aria-label="Unit"><input id="np" placeholder="Part no. (optional)" aria-label="Part number"><input id="nl" placeholder="Location (optional)" aria-label="Location"><input id="nb" placeholder="Barcode (optional)" aria-label="Barcode"><button data-act="scanadd">Scan</button><input id="no" type="number" min="0" placeholder="Opening stock" aria-label="Opening stock"><input id="nd" type="date" value="${today()}" aria-label="Date added" title="Date added"><button class="p" data-act="add">Add item</button></div>
-  ${items.length?`<div class="scroll"><table><thead><tr><th>Item</th><th class="n">In stock</th></tr></thead><tbody>${items.map((i,ix)=>grpHdr(items,ix)+`<tr class="it${i.id===sel?" sel":""}" tabindex="0" role="button" aria-label="View details for ${esc(i.name)}" data-item="${i.id}" onclick="window.selectInventoryItem(this.dataset.item)"><td>${esc(i.name)}${i.brand?` <span class="mu">Brand: ${esc(i.brand)}</span>`:""}${i.jde?` <span class="mu">JDE: ${esc(i.jde)}</span>`:""}${i.pn?` <span class="mu">P/N ${esc(i.pn)}</span>`:""}${i.loc?` <span class="mu">Loc: ${esc(i.loc)}</span>`:""}${cat===-1?` <span class="mu">${esc(CATS[i.cat])}${i.sub?" / "+esc(i.sub):""}</span>`:""}</td><td class="n">${bal(i)} <span class="mu">${esc(unitFor(bal(i),i.unit))}</span></td></tr>`).join("")}</tbody></table></div>`:`<p class="mu">${q?"No items match your search.":"No items in this tab yet. Add the first item above."}</p>`}`;
+  ${items.length?`<div class="scroll"><table><thead><tr><th>Item</th><th class="n">In stock</th></tr></thead><tbody>${items.map((i,ix)=>grpHdr(items,ix)+`<tr class="it${i.id===sel?" sel":""}" tabindex="0" role="button" aria-label="View details for ${esc(i.name)}" data-item="${i.id}"><td>${esc(i.name)}${i.brand?` <span class="mu">Brand: ${esc(i.brand)}</span>`:""}${i.jde?` <span class="mu">JDE: ${esc(i.jde)}</span>`:""}${i.pn?` <span class="mu">P/N ${esc(i.pn)}</span>`:""}${i.loc?` <span class="mu">Loc: ${esc(i.loc)}</span>`:""}${cat===-1?` <span class="mu">${esc(CATS[i.cat])}${i.sub?" / "+esc(i.sub):""}</span>`:""}</td><td class="n">${bal(i)} <span class="mu">${esc(unitFor(bal(i),i.unit))}</span></td></tr>`).join("")}</tbody></table></div>`:`<p class="mu">${q?"No items match your search.":"No items in this tab yet. Add the first item above."}</p>`}`;
 }
 function renderDet(){
   const i=find(sel);
