@@ -1897,6 +1897,9 @@ function pend(){const ids=new Set(S.items.map(i=>i.id));return S.items.some(i=>s
 function queueSync(){chain=chain.then(runSync).catch(()=>{})}
 async function runSync(){
   if(!DB||role!=="master")return;
+  // Only acknowledge the exact offline revision included in this sync pass.
+  // A newer edit made during an upload must remain queued for the next pass.
+  const offlineRevision=window.PioneerOfflineStore?await window.PioneerOfflineStore.pendingRevision().catch(()=>null):null;
   const cur={};S.items.forEach(i=>cur[i.id]=i);
   const ups=Object.keys(cur).filter(id=>synced[id]!==ck(cur[id]));
   const dels=Object.keys(synced).filter(id=>!(id in cur));
@@ -1908,7 +1911,7 @@ async function runSync(){
     try{await tmo(b.commit(),20000);part.forEach(([t,id])=>{if(t==="d")delete synced[id]});persistSynced();stat("Shared: all changes saved")}
     catch(e){part.forEach(([t,id])=>{if(t==="s"){if(prev[id]===undefined)delete synced[id];else synced[id]=prev[id]}});persistSynced();stat(syncMsg(e));return}
   }
-  if(window.PioneerOfflineStore)window.PioneerOfflineStore.acknowledge().catch(()=>{});
+  if(window.PioneerOfflineStore)window.PioneerOfflineStore.acknowledge(offlineRevision).catch(()=>{});
 }
 function applyRemote(docs){
   const remote={},local={},next=[];
