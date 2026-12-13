@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.13.13",
+  "version": "2026.12.13.14",
   "updated_at": "2026-12-13",
-  "notes": "Allow master users to delete incorrect stock-in and stock-out history entries with confirmation."
+  "notes": "Fix adding, editing and deleting item remarks."
 }
