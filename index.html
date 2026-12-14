@@ -1219,13 +1219,13 @@ function openMobilePrint(targetId,title){
   setTimeout(run,1200);
 }
 function renderRep(){
-  const r=repRows(),ni=r.filter(x=>x.type==="IN").length,no=r.length-ni;
+  const r=repRows(),ni=r.filter(x=>x.type==="IN").length,no=r.length-ni,reportSections=rc==="ALL"?[]:[...new Set([...(SUBS[+rc]||[]),...S.items.flatMap(i=>itemAssignments(i).filter(a=>a.cat===+rc&&a.sub).map(a=>a.sub))])];
   $("rep").innerHTML=`<img class="logo pronly" src="${LOGO}" alt="PIONEER 1">
   <h2>Transactions by date</h2>
   <p class="pronly">From ${rf} to ${rt}${rk!=="ALL"?", "+(rk==="IN"?"stock in only":"stock out only"):""}${!rsel.length&&rc!=="ALL"?", tab: "+esc(CATS[+rc]):""}${!rsel.length&&rs!=="ALL"?", section: "+esc(rs==="NONE"?"Others":rs):""}${rsel.length?", items: "+rsel.map(id=>{const x=find(id);return x?esc(x.name):""}).join(", "):""}${!rsel.length&&rq?", item: "+esc(rq):""}</p>
   <div class="row"><label>From <input id="rf" type="date" value="${rf}"></label><label>To <input id="rt" type="date" value="${rt}"></label>
   <select id="rk" aria-label="Type"><option value="ALL">All transactions</option><option value="IN">Stock in only</option><option value="OUT">Stock out only</option></select>
-  <select id="rc" aria-label="Tab"><option value="ALL">All tabs</option>${CATS.map((c,i)=>isDel(i)?"":`<option value="${i}">${esc(c)}</option>`).join("")}</select>${SUBS[rc]?`<select id="rs" aria-label="Section"><option value="ALL">All sections</option>${SUBS[rc].map(s=>`<option>${esc(s)}</option>`).join("")}<option value="NONE">Others</option></select>`:""}<input id="rq" type="search" placeholder="Item names, separated by commas" value="${esc(rq)}" aria-label="Filter by item name">
+  <select id="rc" aria-label="Tab"><option value="ALL">All tabs</option>${CATS.map((c,i)=>isDel(i)?"":`<option value="${i}">${esc(c)}</option>`).join("")}</select>${reportSections.length?`<select id="rs" aria-label="Section"><option value="ALL">All sections</option>${reportSections.map(s=>`<option>${esc(s)}</option>`).join("")}<option value="NONE">Others</option></select>`:""}<input id="rq" type="search" placeholder="Item names, separated by commas" value="${esc(rq)}" aria-label="Filter by item name">
   <button id="rcsv">Export CSV</button><button id="rprint">Print</button></div>
   ${pickHtml()}<p class="mu">${r.length} transactions: ${ni} stock in, ${no} stock out. Set both dates the same for a single day.</p>
   ${r.length?`<div class="scroll"><table><thead><tr><th>Date</th><th>Tab</th><th>Item</th><th>Type</th><th class="n">Qty</th><th>Name</th><th>Remarks</th><th class="n">Remaining</th></tr></thead><tbody>${r.map(t=>`<tr><td>${esc(t.d)}</td><td>${esc(t.c)}</td><td>${esc(t.i)}${t.p?` <span class="mu">P/N ${esc(t.p)}</span>`:""}${t.l?` <span class="mu">Loc: ${esc(t.l)}</span>`:""}</td><td class="${t.type==="IN"?"in":"out"}">${t.type==="IN"?"Stock in":"Stock out"}</td><td class="n">${t.q}</td><td>${esc(t.w)}</td><td>${esc(t.n)}</td><td class="n">${t.b} <span class="mu">${esc(t.u)}</span></td></tr>`).join("")}</tbody></table></div>`:`<p class="mu">No transactions on these dates. Try a different date or range.</p>`}`;
@@ -1509,7 +1509,7 @@ function reqStop(){
 $("reqb").onclick=()=>showView(qv?"inv":"req");
 $("reqm").onclick=()=>{if(role==="master")showView(qv?"inv":"req")};
 document.addEventListener("click",e=>{const t=e.target.closest("[data-reqtab]");if(t&&role)showView("req")});
-function reqMeta(i){return esc(CATS[i.cat]||"")+(i.sub?" / "+esc(i.sub):"")+(i.pn?" | P/N "+esc(i.pn):"")+(i.loc?" | Loc "+esc(i.loc):"")}
+function reqMeta(i){return itemAssignments(i).map(a=>esc(CATS[a.cat]||"")+(a.sub?" / "+esc(a.sub):"")+(a.sub2?" / "+esc(a.sub2):"")).join("; ")+(i.pn?" | P/N "+esc(i.pn):"")+(i.loc?" | Loc "+esc(i.loc):"")}
 function rqScope(){
   const w=terms(rqSearch);
   if(!w.length&&rqTab==="")return null;
@@ -1677,7 +1677,7 @@ function fcCalc(){
 function renderFc(){
   const r=fcCalc(),f1=n=>String(Math.round(n*10)/10),mdLeft=left=>{const months=Math.floor(left/30.4375),days=Math.round((left-months*30.4375)*10)/10;return months?months+" month"+(months===1?"":"s")+", "+f1(days)+" days":f1(left)+" days"};
   const nm=i=>esc(i.name)+(i.pn?` <span class="mu">P/N ${esc(i.pn)}</span>`:"")+(i.loc?` <span class="mu">Loc: ${esc(i.loc)}</span>`:"");
-  const tb=i=>esc(CATS[i.cat]||"")+(i.sub?" / "+esc(i.sub):"");
+  const tb=i=>itemAssignments(i).map(a=>esc(CATS[a.cat]||"")+(a.sub?" / "+esc(a.sub):"")+(a.sub2?" / "+esc(a.sub2):"")).join("; ")||esc(CATS[i.cat]||"");
   $("ft").innerHTML=`<img class="logo pronly" src="${LOGO}" alt="PIONEER 1">
   <h2>Stock forecast</h2>
   <p class="pronly">As of ${today()}. Based on withdrawals in the last ${fcWin} months.</p>
@@ -2017,7 +2017,7 @@ async function reauth(){
   setInterval(()=>{reauth();if(role==="master"&&DB){if(pend())queueSync();pushCfg()}},30000);
 })();
 render();
-const APP_VERSION="2026.12.14.5";
+const APP_VERSION="2026.12.14.6";
 let updateDismissed=false,updateChecking=false;
 const GITHUB_RAW="https://raw.githubusercontent.com/lizardojnathaniel/my-inventory/main/";
 const LOCAL_HTML=location.protocol==="file:";
