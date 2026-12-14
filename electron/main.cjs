@@ -1,4 +1,4 @@
-const { app, BrowserWindow, session, shell, dialog, ipcMain } = require("electron");
+const { app, BrowserWindow, session, shell, dialog, ipcMain, Menu } = require("electron");
 const { autoUpdater } = require("electron-updater");
 
 const APP_URL = "https://lizardojnathaniel.github.io/my-inventory/";
@@ -114,14 +114,77 @@ function createWindow() {
     win.webContents.reloadIgnoringCache();
   });
 
-  // Report popups begin as about:blank. Do not print on the first did-finish-load:
-  // the page writes the report into that window only after window.open() returns.
-  // Wait until the actual report DOM exists, then invoke Electron's native print API.
+  // Report popups begin as about:blank. Add an explicit Print command and
+  // Ctrl+P shortcut, then open the native Windows print dialog once report HTML is ready.
   win.webContents.on("did-create-window", (child) => {
-    let printStarted = false;
+    let autoPrintStarted = false;
     let attempts = 0;
+    let printing = false;
+
+    const childIsAlive = () =>
+      !child.isDestroyed() && child.webContents && !child.webContents.isDestroyed();
+
+    const printReport = () => {
+      if (!childIsAlive() || printing) return;
+      printing = true;
+      try {
+        child.show();
+        child.focus();
+        child.webContents.focus();
+        child.webContents.print({ silent: false, printBackground: true }, (success, failureReason) => {
+          printing = false;
+          if (!childIsAlive()) return;
+          if (!success) {
+            console.warn("Report print was not completed:", failureReason || "Print dialog closed or printer unavailable");
+            if (win && !win.isDestroyed()) {
+              dialog.showMessageBox(win, {
+                type: "warning",
+                title: "Printing not completed",
+                message: "Windows did not complete printing this report.",
+                detail: failureReason || "The print dialog may have been cancelled. You can try again using File > Print or Ctrl+P.",
+                buttons: ["OK"]
+              }).catch(() => {});
+            }
+          } else {
+            try { child.close(); } catch (error) {
+              console.warn("Could not close printed report:", error);
+            }
+          }
+        });
+      } catch (error) {
+        printing = false;
+        console.error("Unable to open the Windows print dialog:", error);
+        if (win && !win.isDestroyed()) {
+          dialog.showMessageBox(win, {
+            type: "warning",
+            title: "Unable to open print dialog",
+            message: "Windows could not open the print dialog for this report.",
+            detail: error.message || String(error),
+            buttons: ["OK"]
+          }).catch(() => {});
+        }
+      }
+    };
+
+    const reportMenu = Menu.buildFromTemplate([
+      { label: "File", submenu: [
+        { label: "Print", accelerator: "CmdOrCtrl+P", click: printReport },
+        { type: "separator" },
+        { label: "Close", accelerator: "Esc", click: () => { if (childIsAlive()) child.close(); } }
+      ]},
+      { label: "Edit", submenu: [{ role: "copy" }, { role: "selectAll" }] },
+      { label: "View", submenu: [{ role: "reload" }, { role: "toggleDevTools" }] }
+    ]);
+    if (typeof child.setMenu === "function") child.setMenu(reportMenu);
+    child.webContents.on("before-input-event", (event, input) => {
+      if (input.type === "keyDown" && input.control && !input.shift && input.key.toLowerCase() === "p") {
+        event.preventDefault();
+        printReport();
+      }
+    });
+
     const poll = setInterval(async () => {
-      if (printStarted || child.isDestroyed() || child.webContents.isDestroyed()) {
+      if (autoPrintStarted || !childIsAlive()) {
         clearInterval(poll);
         return;
       }
@@ -131,67 +194,14 @@ function createWindow() {
           "document.readyState === 'complete' && !!document.querySelector('main.print-content') && document.querySelector('main.print-content').innerText.trim().length > 0"
         );
         if (ready) {
-          printStarted = true;
+          autoPrintStarted = true;
           clearInterval(poll);
-          // First try the standard dialog with background graphics. Some Windows
-          // printer drivers reject Chromium's background-print setting, so retry
-          // once with Electron's minimal/default printer settings.
-          const childIsAlive = () =>
-            !child.isDestroyed() && child.webContents && !child.webContents.isDestroyed();
-          const closePrintWindow = () => {
-            if (childIsAlive()) {
-              try { child.close(); } catch (error) {
-                console.warn("Could not close print window:", error);
-              }
-            }
-          };
-          const finishPrint = (success, failureReason) => {
-            // The user may close the report window while the native print dialog is open.
-            // Never call print() or touch webContents after that window has been destroyed.
-            if (!childIsAlive()) return;
-            if (success) {
-              closePrintWindow();
-              return;
-            }
-            try {
-              child.webContents.print({ silent: false }, (retrySuccess, retryReason) => {
-                if (!childIsAlive()) return;
-                if (!retrySuccess && win && !win.isDestroyed()) {
-                  dialog.showMessageBox(win, {
-                    type: "warning",
-                    title: "Unable to print report",
-                    message: "Windows rejected the print settings in the Pioneer 1 Warehouse app.",
-                    detail: "First attempt: " + (failureReason || "Unknown printer error") +
-                      "\\nRetry with default settings: " + (retryReason || "Unknown printer error"),
-                    buttons: ["OK"]
-                  }).catch(() => {});
-                }
-                closePrintWindow();
-              });
-            } catch (error) {
-              console.error("Retrying report print failed:", error);
-              if (win && !win.isDestroyed() && childIsAlive()) {
-                dialog.showMessageBox(win, {
-                  type: "warning",
-                  title: "Unable to print report",
-                  message: "The report window closed before printing could finish.",
-                  detail: error.message || String(error),
-                  buttons: ["OK"]
-                }).catch(() => {});
-              }
-              closePrintWindow();
-            }
-          };
-          try {
-            child.webContents.print({ silent: false, printBackground: true }, finishPrint);
-          } catch (error) {
-            console.error("Starting report print failed:", error);
-            closePrintWindow();
-          }
+          // Delay one tick so Chromium has completed layout before opening the native dialog.
+          setTimeout(printReport, 250);
         } else if (attempts >= 100) {
           clearInterval(poll);
           console.error("Print report window did not receive report content before timeout.");
-          if (!win.isDestroyed()) {
+          if (win && !win.isDestroyed()) {
             dialog.showMessageBox(win, {
               type: "warning",
               title: "Report not ready",
@@ -200,7 +210,6 @@ function createWindow() {
               buttons: ["OK"]
             }).catch(() => {});
           }
-          if (!child.isDestroyed()) child.close();
         }
       } catch (error) {
         clearInterval(poll);
