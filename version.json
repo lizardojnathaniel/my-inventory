@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.14.1",
+  "version": "2026.12.14.2",
   "updated_at": "2026-12-14",
-  "notes": "Fix search input and search by name, brand, part number, JDE number and location across all tabs."
+  "notes": "Use the supplied N logo on the login screen."
 }
