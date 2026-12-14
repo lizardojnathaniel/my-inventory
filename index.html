@@ -1890,7 +1890,7 @@ function stat(m){
   let state=e.dataset.state||"connecting";
   if(/connecting/i.test(msg))state="connecting";
   else if(/connected|all changes saved/i.test(msg))state="connected";
-  else if(/offline|no connection|can't reach|could not|error|locked|not allowed|waiting to sync|saved on this device only/i.test(msg))state="offline";
+  else if(/offline|no connection|can't reach|error|\blocked\b|not allowed|waiting to sync|saved on this device only/i.test(msg))state="offline";
   e.dataset.state=state;
   e.className="connection-status "+state;
   e.title=msg;
