@@ -554,7 +554,7 @@ body.view #det .viewmeta{
 <span id="st" class="mu" role="status"></span>
 <input id="q" type="search" placeholder="Search by item name, part number, JDE number, or brand" aria-label="Search items">
 <button id="reqb" class="vo">Item request</button><button id="reqm" class="mo">Requests</button><button id="scanb">Scan</button><button id="fcb">Forecast</button><button id="tmb" class="mo">Manage tabs</button><button id="bwb" class="mo">Batch withdraw</button><button id="rpt">Date report</button><button id="csv">Export CSV</button><button id="exp" class="mo">Backup</button>
-<button id="imp">Restore</button><button id="xex">Export Excel</button><button id="ximp">Import Excel</button><input id="xfile" type="file" accept=".xlsx,.xls" hidden><button id="out">Log out</button><input id="file" type="file" accept=".json" hidden>
+<button id="imp">Restore</button><button id="xex">Export Excel</button><button id="ximp">Import Excel</button><input id="xfile" type="file" accept=".xlsx,.xls" hidden><button id="out">Log out</button><button id="desktop-update-button" type="button" hidden>Check for Updates</button><input id="file" type="file" accept=".json" hidden>
 </header>
 <nav id="tabs" role="tablist"></nav>
 <div id="app-update" hidden role="status" aria-live="polite"><div class="update-copy"><strong>Update available</strong><span>A newer version of the inventory is ready.</span></div><button id="update-later" type="button">Later</button><button id="update-now" class="p" type="button">Update now</button></div>
@@ -1216,7 +1216,48 @@ function openMobilePrint(targetId,title){
   const styles=Array.from(document.querySelectorAll("style")).map(x=>x.textContent).join("\n");
   const base=document.querySelector("base")?.href||location.href;
   w.document.open();
-  w.document.write('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="'+esc(base)+'"><title>'+esc(title)+'</title><style>'+styles+'\n@page{size:'+ (targetId==="list"?"A4 portrait":"A4 landscape") + ';margin:10mm}html,body{background:#fff!important;color:#000!important;margin:0;padding:0}.print-content{width:100%;max-width:none;margin:0;padding:0}.print-content .row,.print-content .noprint{display:none!important}.print-content .scroll{overflow:visible!important;border:0!important}.print-content table{width:100%;border-collapse:collapse;table-layout:auto}.print-content th,.print-content td{font-size:10pt;padding:6px;border-bottom:1px solid #bbb;white-space:normal;overflow-wrap:anywhere}.print-content h2{font-size:18pt;margin:0 0 10px}.print-content .pronly{display:block!important}.print-stock-list table{width:100%;table-layout:fixed;border-collapse:collapse}.print-stock-list th:first-child,.print-stock-list td:first-child{width:82%}.print-stock-list th:last-child,.print-stock-list td:last-child{width:18%;white-space:nowrap;text-align:right}.print-stock-list th,.print-stock-list td{font-size:9pt;padding:4px 5px;line-height:1.25;overflow-wrap:anywhere}.print-stock-list th:last-child{white-space:nowrap;word-break:keep-all}.print-stock-list tr{break-inside:avoid;page-break-inside:avoid}.print-stock-list .logo{height:32px;margin-bottom:8px}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body><main class="print-content'+(targetId==="list"?" print-stock-list":"")+'">'+source.innerHTML+'</main></body></html>');
+  w.document.write('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="'+esc(base)+'"><title>'+esc(title)+'</title><style>'+styles+'\n@page{size:'+ (targetId==="list"?"A4 portrait":"A4 landscape") + ';margin:10mm}html,body{background:#fff!important;color:#000!important;margin:0;padding:0}.print-content{width:100%;max-width:none;margin:0;padding:0}.print-content .row,.print-content .noprint{display:none!important}.print-content .scroll{overflow:visible!important;border:0!important}.print-content table{width:100%;border-collapse:collapse;table-layout:auto}.print-content th,.print-content td{font-size:10pt;padding:6px;border-bottom:1px solid #bbb;white-space:normal;overflow-wrap:anywhere}.print-content h2{font-size:18pt;margin:0 0 10px}.print-content .pronly{display:block!important}.print-stock-list table{width:100%;table-layout:fixed;border-collapse:collapse}.print-stock-list th:first-child,.print-stock-list td:first-child{width:82%}.print-stock-list th:last-child,.print-stock-list td:last-child{width:18%;white-space:nowrap;text-align:right}.print-stock-list th,.print-stock-list td{font-size:9pt;padding:4px 5px;line-height:1.25;overflow-wrap:anywhere}.print-stock-list th:last-child{white-space:nowrap;word-break:keep-all}.print-stock-list tr{break-inside:avoid;page-break-inside:avoid}.print-stock-list .logo{height:32px;margin-bottom:8px}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body><main class="print-content'+(targetId==="list"?" print-stock-list":"")+'">'+source.innerHTML+'</main>
+<script>
+(function () {
+  const updater = window.pioneerUpdater;
+  const button = document.getElementById("desktop-update-button");
+  if (!updater || !button) return;
+  button.hidden = false;
+  button.style.cssText = "background:#0b5cab;color:#fff;border-color:#0b5cab;font-weight:700";
+  let state = "idle";
+  const show = (next) => {
+    state = next.state || "idle";
+    button.disabled = false;
+    if (state === "checking") { button.textContent = "Checking for Updates…"; button.disabled = true; }
+    else if (state === "available") button.textContent = "Download Update " + (next.version || "");
+    else if (state === "current") button.textContent = "You're up to date";
+    else if (state === "downloading") { button.textContent = "Downloading Update…"; button.disabled = true; }
+    else if (state === "downloaded") button.textContent = "Restart & Install Update";
+    else if (state === "installing") { button.textContent = "Installing Update…"; button.disabled = true; }
+    else if (state === "error") button.textContent = "Update Error — Try Again";
+    else button.textContent = "Check for Updates";
+    if (state === "error" && next.message) alert("Pioneer 1 Warehouse update error: " + next.message);
+  };
+  updater.onStatus(show);
+  updater.onProgress((progress) => {
+    button.textContent = "Downloading Update " + (progress.percent || 0) + "%";
+    button.disabled = true;
+  });
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    try {
+      if (state === "available") show(await updater.download());
+      else if (state === "downloaded") show(await updater.install());
+      else show(await updater.check());
+    } catch (error) {
+      show({ state: "error", message: error.message || String(error) });
+    }
+  });
+  updater.check().then(show).catch((error) => show({state:"error",message:error.message || String(error)}));
+})();
+</script>
+
+</body></html>');
   w.document.close();
   if(targetId==="list")w.document.body.classList.add("plist");
   // Electron's main process waits for the report DOM and opens the native print dialog.
