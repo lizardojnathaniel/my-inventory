@@ -4,7 +4,7 @@ const { autoUpdater } = require("electron-updater");
 const APP_URL = "https://lizardojnathaniel.github.io/my-inventory/";
 const APP_ORIGIN = new URL(APP_URL).origin;
 
-app.setName("Pioneer 1 Warehouse");
+app.setName("Rig Site Warehouse Inventory");
 app.setAppUserModelId("com.pioneer1.warehouse");
 
 autoUpdater.autoDownload = true;
@@ -16,7 +16,7 @@ let updateCheckTimer;
 function notifyUpdateAvailable(version) {
   if (Notification.isSupported()) {
     const notification = new Notification({
-      title: "Pioneer 1 Warehouse update available",
+      title: "Rig Site Warehouse Inventory update available",
       body: `Version ${version} is available. It will download automatically.`
     });
     notification.show();
@@ -27,9 +27,9 @@ autoUpdater.on("update-available", (info) => notifyUpdateAvailable(info.version)
 autoUpdater.on("update-downloaded", async (info) => {
   const result = await dialog.showMessageBox({
     type: "info",
-    title: "Pioneer 1 Warehouse updated",
+    title: "Rig Site Warehouse Inventory updated",
     message: `Version ${info.version} has been downloaded.`,
-    detail: "Restart Pioneer 1 Warehouse now to install the update?",
+    detail: "Restart Rig Site Warehouse Inventory now to install the update?",
     buttons: ["Restart now", "Later"],
     defaultId: 0,
     cancelId: 1
@@ -37,13 +37,13 @@ autoUpdater.on("update-downloaded", async (info) => {
   if (result.response === 0) autoUpdater.quitAndInstall();
 });
 autoUpdater.on("error", (error) => {
-  console.error("Pioneer 1 Warehouse update check failed:", error);
+  console.error("Rig Site Warehouse Inventory update check failed:", error);
 });
 
 function checkForUpdates() {
   if (!app.isPackaged) return;
   autoUpdater.checkForUpdates().catch((error) => {
-    console.error("Pioneer 1 Warehouse update check failed:", error);
+    console.error("Rig Site Warehouse Inventory update check failed:", error);
   });
 }
 
@@ -56,7 +56,7 @@ function createWindow() {
     show: false,
     autoHideMenuBar: true,
     backgroundColor: "#102b49",
-    title: "Pioneer 1 Warehouse",
+    title: "Rig Site Warehouse Inventory",
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
@@ -76,7 +76,7 @@ function createWindow() {
       await session.defaultSession.clearCache();
       await session.defaultSession.clearStorageData({ storages: ["serviceworkers", "cachestorage"] });
     } catch (error) {
-      console.error("Pioneer 1 Warehouse hard refresh failed:", error);
+      console.error("Rig Site Warehouse Inventory hard refresh failed:", error);
     }
     win.webContents.reloadIgnoringCache();
   });
@@ -107,7 +107,7 @@ function createWindow() {
   win.webContents.on("did-fail-load", (_event, code, description, validatedURL, isMainFrame) => {
     if (isMainFrame && code !== -3) {
       win.webContents.executeJavaScript(`
-        document.body.innerHTML = '<main style="font:16px system-ui;max-width:620px;margin:12vh auto;padding:32px;color:#17263b;background:#fff;border-radius:16px"><h1>Pioneer 1 Warehouse</h1><p>Connect to the internet for the first launch. Once the app has loaded and synchronized on this device, its cached version can open offline.</p><p style="color:#64748b">Please check your connection and try again.</p><button onclick="location.reload()" style="padding:12px 18px">Try again</button></main>';
+        document.body.innerHTML = '<main style="font:16px system-ui;max-width:620px;margin:12vh auto;padding:32px;color:#17263b;background:#fff;border-radius:16px"><h1>Rig Site Warehouse Inventory</h1><p>Connect to the internet for the first launch. Once the app has loaded and synchronized on this device, its cached version can open offline.</p><p style="color:#64748b">Please check your connection and try again.</p><button onclick="location.reload()" style="padding:12px 18px">Try again</button></main>';
       `).catch(() => {});
     }
   });
