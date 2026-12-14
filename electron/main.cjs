@@ -136,26 +136,58 @@ function createWindow() {
           // First try the standard dialog with background graphics. Some Windows
           // printer drivers reject Chromium's background-print setting, so retry
           // once with Electron's minimal/default printer settings.
+          const childIsAlive = () =>
+            !child.isDestroyed() && child.webContents && !child.webContents.isDestroyed();
+          const closePrintWindow = () => {
+            if (childIsAlive()) {
+              try { child.close(); } catch (error) {
+                console.warn("Could not close print window:", error);
+              }
+            }
+          };
           const finishPrint = (success, failureReason) => {
+            // The user may close the report window while the native print dialog is open.
+            // Never call print() or touch webContents after that window has been destroyed.
+            if (!childIsAlive()) return;
             if (success) {
-              if (!child.isDestroyed()) child.close();
+              closePrintWindow();
               return;
             }
-            child.webContents.print({ silent: false }, (retrySuccess, retryReason) => {
-              if (!retrySuccess && !win.isDestroyed()) {
+            try {
+              child.webContents.print({ silent: false }, (retrySuccess, retryReason) => {
+                if (!childIsAlive()) return;
+                if (!retrySuccess && win && !win.isDestroyed()) {
+                  dialog.showMessageBox(win, {
+                    type: "warning",
+                    title: "Unable to print report",
+                    message: "Windows rejected the print settings in the Pioneer 1 Warehouse app.",
+                    detail: "First attempt: " + (failureReason || "Unknown printer error") +
+                      "\\nRetry with default settings: " + (retryReason || "Unknown printer error"),
+                    buttons: ["OK"]
+                  }).catch(() => {});
+                }
+                closePrintWindow();
+              });
+            } catch (error) {
+              console.error("Retrying report print failed:", error);
+              if (win && !win.isDestroyed() && childIsAlive()) {
                 dialog.showMessageBox(win, {
                   type: "warning",
                   title: "Unable to print report",
-                  message: "Windows rejected the print settings in the Pioneer 1 Warehouse app.",
-                  detail: "First attempt: " + (failureReason || "Unknown printer error") +
-                    "\\nRetry with default settings: " + (retryReason || "Unknown printer error"),
+                  message: "The report window closed before printing could finish.",
+                  detail: error.message || String(error),
                   buttons: ["OK"]
                 }).catch(() => {});
               }
-              if (!child.isDestroyed()) child.close();
-            });
+              closePrintWindow();
+            }
           };
-          child.webContents.print({ silent: false, printBackground: true }, finishPrint);
+          try {
+            child.webContents.print({ silent: false, printBackground: true }, finishPrint);
+          } catch (error) {
+            console.error("Starting report print failed:", error);
+            closePrintWindow();
+          }
         } else if (attempts >= 100) {
           clearInterval(poll);
           console.error("Print report window did not receive report content before timeout.");
