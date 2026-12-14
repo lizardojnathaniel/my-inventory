@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.14.4",
+  "version": "2026.12.14.5",
   "updated_at": "2026-12-14",
-  "notes": "Keep tab and section assignments consistent during rename, delete and restore."
+  "notes": "Keep item moves and inventory filters consistent across assigned tabs."
 }
