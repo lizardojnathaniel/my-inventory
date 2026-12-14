@@ -1,4 +1,4 @@
-const { app, BrowserWindow, session, shell, dialog, Notification } = require("electron");
+const { app, BrowserWindow, session, shell, dialog, ipcMain } = require("electron");
 const { autoUpdater } = require("electron-updater");
 
 const APP_URL = "https://lizardojnathaniel.github.io/my-inventory/";
@@ -7,43 +7,72 @@ const APP_ORIGIN = new URL(APP_URL).origin;
 app.setName("Rig Site Warehouse Inventory");
 app.setAppUserModelId("com.pioneer1.warehouse");
 
-autoUpdater.autoDownload = true;
-autoUpdater.autoInstallOnAppQuit = true;
+autoUpdater.autoDownload = false;
+autoUpdater.autoInstallOnAppQuit = false;
 autoUpdater.allowPrerelease = false;
 
 let updateCheckTimer;
 
-function notifyUpdateAvailable(version) {
-  if (Notification.isSupported()) {
-    const notification = new Notification({
-      title: "Rig Site Warehouse Inventory update available",
-      body: `Version ${version} is available. It will download automatically.`
-    });
-    notification.show();
-  }
+let mainWindow = null;
+let updateState = "idle";
+function sendUpdateStatus(payload) {
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("updater:status", payload);
 }
-
-autoUpdater.on("update-available", (info) => notifyUpdateAvailable(info.version));
-autoUpdater.on("update-downloaded", async (info) => {
-  const result = await dialog.showMessageBox({
-    type: "info",
-    title: "Rig Site Warehouse Inventory updated",
-    message: `Version ${info.version} has been downloaded.`,
-    detail: "Restart Rig Site Warehouse Inventory now to install the update?",
-    buttons: ["Restart now", "Later"],
-    defaultId: 0,
-    cancelId: 1
+autoUpdater.on("checking-for-update", () => {
+  updateState = "checking";
+  sendUpdateStatus({ state: "checking" });
+});
+autoUpdater.on("update-available", (info) => {
+  updateState = "available";
+  sendUpdateStatus({ state: "available", version: info.version });
+});
+autoUpdater.on("update-not-available", (info) => {
+  updateState = "current";
+  sendUpdateStatus({ state: "current", version: info.version });
+});
+autoUpdater.on("download-progress", (progress) => {
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("updater:progress", {
+    percent: Math.round(progress.percent || 0)
   });
-  if (result.response === 0) autoUpdater.quitAndInstall();
+});
+autoUpdater.on("update-downloaded", (info) => {
+  updateState = "downloaded";
+  sendUpdateStatus({ state: "downloaded", version: info.version });
 });
 autoUpdater.on("error", (error) => {
-  console.error("Rig Site Warehouse Inventory update check failed:", error);
+  updateState = "error";
+  console.error("Desktop update error:", error);
+  sendUpdateStatus({ state: "error", message: error && error.message ? error.message : String(error) });
 });
-
+ipcMain.handle("updater:check", async () => {
+  if (!app.isPackaged) return { state: "error", message: "Updates are available only in the installed desktop app." };
+  try {
+    updateState = "checking";
+    await autoUpdater.checkForUpdates();
+    return { state: updateState };
+  } catch (error) {
+    updateState = "error";
+    return { state: "error", message: error.message || String(error) };
+  }
+});
+ipcMain.handle("updater:download", async () => {
+  try {
+    await autoUpdater.downloadUpdate();
+    return { state: "downloading" };
+  } catch (error) {
+    updateState = "error";
+    return { state: "error", message: error.message || String(error) };
+  }
+});
+ipcMain.handle("updater:install", () => {
+  if (updateState !== "downloaded") return { state: "error", message: "The update has not finished downloading." };
+  autoUpdater.quitAndInstall();
+  return { state: "installing" };
+});
 function checkForUpdates() {
   if (!app.isPackaged) return;
   autoUpdater.checkForUpdates().catch((error) => {
-    console.error("Rig Site Warehouse Inventory update check failed:", error);
+    console.error("Desktop update check failed:", error);
   });
 }
 
@@ -61,11 +90,14 @@ function createWindow() {
       nodeIntegration: false,
       contextIsolation: true,
       sandbox: true,
+      preload: require("path").join(__dirname, "preload.cjs"),
       spellcheck: false
     }
   });
 
+  mainWindow = win;
   win.once("ready-to-show", () => win.show());
+  win.on("closed", () => { if (mainWindow === win) mainWindow = null; });
   // Reliable hard refresh for the hosted inventory inside Electron.
   // Ctrl+Shift+R clears Chromium's HTTP, service-worker and Cache Storage data,
   // then reloads the hosted application from GitHub Pages.
