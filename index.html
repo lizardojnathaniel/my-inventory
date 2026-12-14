@@ -532,7 +532,7 @@ body.view #det .viewmeta{
         <h2>Sign in to continue</h2>
         <p>Secure access to the Pioneer 1 inventory</p>
       </div>
-      <div id="g1"><button class="p" id="gm">Master Account</button><button id="gv">View Only</button></div>
+      <div id="g1"><button class="p" id="gm">Administrator</button><button id="gv">View Only</button></div>
       <div id="g2" hidden>
         <label>Email or Username <input id="gem" type="email" placeholder="Email or Username" autocomplete="username"></label>
         <label>Password <input id="gp" type="password" placeholder="Password" autocomplete="current-password"></label>
@@ -544,7 +544,7 @@ body.view #det .viewmeta{
         <p id="gve" class="out" role="alert"></p>
         <button class="p" id="gvok">Login</button><button id="gvb">Back</button>
       </div>
-      <p class="gate-foot">Powered by <img id="gl" class="gate-logo" src="./pioneer1-n-logo.svg" alt="Pioneer 1 N logo" width="92" height="34"></p>
+      <p class="gate-foot">Built by JNL</p>
     </div>
   </div>
 </div>
@@ -649,7 +649,7 @@ document.addEventListener("click",e=>{
   e.preventDefault();
   e.stopImmediatePropagation();
   try{
-    if(role!=="master"||fileView){stat("Adding items is available only in the Master Account.");return}
+    if(role!=="master"||fileView){stat("Adding items is available only in the Administrator.");return}
     const get=id=>$(id);
     const name=(get("nn")?.value||"").trim();
     const newCat=cat===-1?Number(get("nc")?.value):cat;
@@ -673,7 +673,7 @@ document.addEventListener("click",e=>{
   if(!btn)return;
   e.preventDefault();e.stopImmediatePropagation();
   try{
-    if(role!=="master"||fileView){stat("Stock entries can only be saved in the Master Account.");return}
+    if(role!=="master"||fileView){stat("Stock entries can only be saved in the Administrator.");return}
     const item=find(sel);if(!item){stat("Select an item first.");return}
     const type=$("tt")?.value==="OUT"?"OUT":"IN";
     const raw=$("tq")?.value;
@@ -704,7 +704,7 @@ document.addEventListener("click",e=>{
   const btn=e.target instanceof Element ? e.target.closest('#det [data-act="openitemremarks"], #det [data-act="saveitemremarks"], #det [data-act="cancelitemremarks"], #det [data-act="deleteitemremarks"]') : null;
   if(!btn)return;
   e.preventDefault();e.stopImmediatePropagation();
-  if(role!=="master"||fileView){stat("Editing item remarks is available only in the Master Account.");return}
+  if(role!=="master"||fileView){stat("Editing item remarks is available only in the Administrator.");return}
   const item=find(sel);if(!item)return;
   const act=btn.dataset.act;
   if(act==="openitemremarks"){
@@ -728,7 +728,7 @@ document.addEventListener("click",e=>{
   if(!btn)return;
   e.preventDefault();e.stopImmediatePropagation();
   try{
-    if(role!=="master"||fileView){stat("Deleting stock entries is available only in the Master Account.");return}
+    if(role!=="master"||fileView){stat("Deleting stock entries is available only in the Administrator.");return}
     const item=find(sel);if(!item)return;
     const txId=btn.dataset.del;
     const tx=(Array.isArray(item.tx)?item.tx:[]).find(t=>String(t.id)===String(txId));
@@ -768,11 +768,11 @@ document.addEventListener("click",e=>{
   if(act==="plabels"){printLabels(shown);return}
   if(act==="plabel"){const item=find(sel);if(item)printLabels([item]);else stat("Select an item first.");return}
   if(act==="addphoto"){
-    if(role!=="master"||fileView){stat("Adding photos is available only in the Master Account.");return}
+    if(role!=="master"||fileView){stat("Adding photos is available only in the Administrator.");return}
     const picker=$("photoFiles");if(picker)picker.click();return;
   }
   if(act==="add"){
-    if(role!=="master"||fileView){stat("Adding items is available only in the Master Account.");return}
+    if(role!=="master"||fileView){stat("Adding items is available only in the Administrator.");return}
     const name=$("nn").value.trim();
     const newCat=cat===-1?Number($("nc")&&$("nc").value):cat;
     if(!name){stat("Enter an item name first.");$("nn").focus();return}
@@ -788,7 +788,7 @@ document.addEventListener("click",e=>{
     save();render();stat("Item added: "+name);return;
   }
   if(act==="rm"){
-    if(role!=="master"||fileView){stat("Deleting items is available only in the Master Account.");return}
+    if(role!=="master"||fileView){stat("Deleting items is available only in the Administrator.");return}
     const item=find(sel);if(!item)return;
     if(armed!=="item"){armed="item";renderDet();stat("Click Delete item again to permanently delete "+item.name+".");return}
     const id=item.id,name=item.name;
@@ -903,7 +903,7 @@ function stepPhoto(delta){
 document.addEventListener("click",e=>{
  const removePhoto=e.target.closest("#det [data-photo-delete]");
  if(removePhoto){
-  if(role!=="master"||fileView){stat("Removing photos is available only in the Master Account.");return}
+  if(role!=="master"||fileView){stat("Removing photos is available only in the Administrator.");return}
   const item=find(sel),index=Number(removePhoto.dataset.photoDelete);
   if(!item||!Array.isArray(item.images)||!Number.isInteger(index)||index<0||index>=item.images.length)return;
   if(!confirm("Remove this photo from "+item.name+"?"))return;
@@ -1543,7 +1543,7 @@ function reqViewerHtml(){
   const ls=rqLines.map(l=>({l,i:find(l.id)})).filter(x=>x.i);
   const mine=myIds.map(id=>MYREQ[id]).filter(Boolean).sort((a,b)=>String(b.created).localeCompare(String(a.created)));
   return `<h2>Item request</h2>
-  <p class="mu">Choose the items you need. The master account will prepare them, and you will be notified here when they are ready for pick up.</p>
+  <p class="mu">Choose the items you need. The administrator will prepare them, and you will be notified here when they are ready for pick up.</p>
   <div class="row"><input id="rqn" placeholder="Your name (optional)" maxlength="60" value="${esc(rqName)}" aria-label="Your name"><input id="rqp" placeholder="What is the request for? (optional)" maxlength="200" value="${esc(rqPurpose)}" aria-label="What is the request for"></div>
   <h3>Browse items</h3>
   <div class="row" style="margin-bottom:4px">${rqTabsHtml()}</div>
@@ -1906,7 +1906,7 @@ async function uploadSelectedItemPhotos(input){
  const itemId=sel,files=Array.from(input.files||[]);
  input.value="";
  if(!files.length)return;
- if(role!=="master"||fileView){err("Only the Master Account can add photos.");return}
+ if(role!=="master"||fileView){err("Only the Administrator can add photos.");return}
  const item=find(itemId);if(!item){err("Open an item before adding photos.");return}
  item.images=Array.isArray(item.images)?item.images:[];
  const remaining=12-item.images.length;
@@ -2022,7 +2022,7 @@ async function reauth(){
   setInterval(()=>{reauth();if(role==="master"&&DB){if(pend())queueSync();pushCfg()}},30000);
 })();
 render();
-const APP_VERSION="2026.12.14.7";
+const APP_VERSION="2026.12.14.8";
 let updateDismissed=false,updateChecking=false;
 const GITHUB_RAW="https://raw.githubusercontent.com/lizardojnathaniel/my-inventory/main/";
 const LOCAL_HTML=location.protocol==="file:";
