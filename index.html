@@ -2088,7 +2088,6 @@ if("serviceWorker" in navigator&&!window.claude&&/^https?:/.test(location.protoc
 checkAppUpdate();
 setInterval(checkAppUpdate,60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkAppUpdate()});
-<script>
 (function () {
   const updater = window.pioneerUpdater;
   const button = document.getElementById("desktop-update-button");
@@ -2126,5 +2125,4 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkAppUp
   });
   updater.getState().then(show).catch((error) => show({state:"error",message:error.message || String(error)}));
 })();
-</script>
 </script></body></html>
