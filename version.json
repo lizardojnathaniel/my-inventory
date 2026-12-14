@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.14.2",
+  "version": "2026.12.14.3",
   "updated_at": "2026-12-14",
-  "notes": "Use the supplied N logo on the login screen."
+  "notes": "Fix items appearing in unrelated nested sub-tabs."
 }
