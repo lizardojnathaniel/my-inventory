@@ -800,7 +800,8 @@ document.addEventListener("keydown",e=>{
 });
 
 function renderList(){
-  const items=S.items.filter(x=>{const belongs=cat===-1||assignedToTab(x,cat);if(!belongs)return false;if(cat!==-1){if(sub==="NONE"){if(!itemAssignments(x).some(a=>a.cat===cat&&!a.sub))return false;}else if(sub!=="ALL"){if(!assignedToSection(x,cat,sub))return false;if(sub2!=="ALL"&&!assignedToSub2(x,cat,sub,sub2==="NONE"?"":sub2))return false;}}if(terms(q).length&&!terms(q).some(w=>(x.name+" "+(x.brand||"")+" "+(x.jde||"")+" "+(x.pn||"")+" "+(x.loc||"")+" "+(x.bc||"")+" "+itemAssignments(x).map(a=>CATS[a.cat]+(a.sub?" / "+a.sub:"")+(a.sub2?" / "+a.sub2:"")).join(" ")+" "+(Array.isArray(x.equivalents)?x.equivalents.map(id=>find(id)).filter(Boolean).map(z=>z.name+" "+(z.pn||"")).join(" "):"")).toLowerCase().includes(w)))return false;return true;}).sort(cmpItems)
+  const searchWords=String(q||"").toLowerCase().trim().split(/[\\s,]+/).filter(Boolean);
+  const items=S.items.filter(x=>{const searching=searchWords.length>0;const belongs=cat===-1||assignedToTab(x,cat);if(!searching&&!belongs)return false;if(!searching&&cat!==-1){if(sub==="NONE"){if(!itemAssignments(x).some(a=>a.cat===cat&&!a.sub))return false;}else if(sub!=="ALL"){if(!assignedToSection(x,cat,sub))return false;if(sub2!=="ALL"&&!assignedToSub2(x,cat,sub,sub2==="NONE"?"":sub2))return false;}}const haystack=(x.name+" "+(x.brand||"")+" "+(x.jde||"")+" "+(x.pn||"")+" "+(x.loc||"")+" "+(x.bc||"")+" "+itemAssignments(x).map(a=>CATS[a.cat]+(a.sub?" / "+a.sub:"")+(a.sub2?" / "+a.sub2:"")).join(" ")+" "+(Array.isArray(x.equivalents)?x.equivalents.map(id=>find(id)).filter(Boolean).map(z=>z.name+" "+(z.pn||"")).join(" "):"")).toLowerCase();if(searchWords.some(w=>!haystack.includes(w)))return false;return true;}).sort(cmpItems)
   shown=items;
   $("list").innerHTML=`<img class="logo pronly" src="${LOGO}" alt="PIONEER 1">
   <h2>${cat===-1?"All Items (A to Z)":esc(CATS[cat])}</h2>
@@ -1300,6 +1301,7 @@ document.addEventListener("click",e=>{
   else if(t.dataset.bscan)openScan("batch");
   else if(t.dataset.bsave)saveBatch();
 });
+document.addEventListener("input",e=>{if(e.target&&e.target.id==="q"){q=e.target.value;renderList();}});
 document.addEventListener("input",e=>{
   const id=e.target.id,d=e.target.dataset;
   if(id==="bwho")bh.w=e.target.value;
@@ -2010,7 +2012,7 @@ async function reauth(){
   setInterval(()=>{reauth();if(role==="master"&&DB){if(pend())queueSync();pushCfg()}},30000);
 })();
 render();
-const APP_VERSION="2026.12.13.14";
+const APP_VERSION="2026.12.14.1";
 let updateDismissed=false,updateChecking=false;
 const GITHUB_RAW="https://raw.githubusercontent.com/lizardojnathaniel/my-inventory/main/";
 const LOCAL_HTML=location.protocol==="file:";
