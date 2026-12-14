@@ -100,18 +100,29 @@ function createWindow() {
         if (ready) {
           printStarted = true;
           clearInterval(poll);
-          child.webContents.print({ silent: false, printBackground: true }, (success, failureReason) => {
-            if (!success && !win.isDestroyed()) {
-              dialog.showMessageBox(win, {
-                type: "warning",
-                title: "Unable to print report",
-                message: "Windows could not open the print dialog.",
-                detail: failureReason || "The report could not be sent to the Windows print dialog.",
-                buttons: ["OK"]
-              }).catch(() => {});
+          // First try the standard dialog with background graphics. Some Windows
+          // printer drivers reject Chromium's background-print setting, so retry
+          // once with Electron's minimal/default printer settings.
+          const finishPrint = (success, failureReason) => {
+            if (success) {
+              if (!child.isDestroyed()) child.close();
+              return;
             }
-            if (!child.isDestroyed()) child.close();
-          });
+            child.webContents.print({ silent: false }, (retrySuccess, retryReason) => {
+              if (!retrySuccess && !win.isDestroyed()) {
+                dialog.showMessageBox(win, {
+                  type: "warning",
+                  title: "Unable to print report",
+                  message: "Windows rejected the print settings in the Pioneer 1 Warehouse app.",
+                  detail: "First attempt: " + (failureReason || "Unknown printer error") +
+                    "\\nRetry with default settings: " + (retryReason || "Unknown printer error"),
+                  buttons: ["OK"]
+                }).catch(() => {});
+              }
+              if (!child.isDestroyed()) child.close();
+            });
+          };
+          child.webContents.print({ silent: false, printBackground: true }, finishPrint);
         } else if (attempts >= 100) {
           clearInterval(poll);
           console.error("Print report window did not receive report content before timeout.");
