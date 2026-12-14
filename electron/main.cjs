@@ -117,55 +117,23 @@ function createWindow() {
     win.webContents.reloadIgnoringCache();
   });
 
-  // Report popups begin as about:blank. Add an explicit Print command and
-  // Ctrl+P shortcut, then open the native Windows print dialog once report HTML is ready.
+  // Report popups print themselves from the renderer after their content loads.
+  // Keep a native menu and Ctrl+P fallback for users who want to print manually.
   win.webContents.on("did-create-window", (child) => {
-    let autoPrintStarted = false;
-    let attempts = 0;
-    let printing = false;
-
     const childIsAlive = () =>
       !child.isDestroyed() && child.webContents && !child.webContents.isDestroyed();
 
     const printReport = () => {
-      if (!childIsAlive() || printing) return;
-      printing = true;
+      if (!childIsAlive()) return;
       try {
         child.show();
         child.focus();
         child.webContents.focus();
-        child.webContents.print({ silent: false, printBackground: true }, (success, failureReason) => {
-          printing = false;
-          if (!childIsAlive()) return;
-          if (!success) {
-            console.warn("Report print was not completed:", failureReason || "Print dialog closed or printer unavailable");
-            if (win && !win.isDestroyed()) {
-              dialog.showMessageBox(win, {
-                type: "warning",
-                title: "Printing not completed",
-                message: "Windows did not complete printing this report.",
-                detail: failureReason || "The print dialog may have been cancelled. You can try again using File > Print or Ctrl+P.",
-                buttons: ["OK"]
-              }).catch(() => {});
-            }
-          } else {
-            try { child.close(); } catch (error) {
-              console.warn("Could not close printed report:", error);
-            }
-          }
+        child.webContents.executeJavaScript("window.print()").catch((error) => {
+          console.error("Unable to invoke report print:", error);
         });
       } catch (error) {
-        printing = false;
-        console.error("Unable to open the Windows print dialog:", error);
-        if (win && !win.isDestroyed()) {
-          dialog.showMessageBox(win, {
-            type: "warning",
-            title: "Unable to open print dialog",
-            message: "Windows could not open the print dialog for this report.",
-            detail: error.message || String(error),
-            buttons: ["OK"]
-          }).catch(() => {});
-        }
+        console.error("Unable to open report print dialog:", error);
       }
     };
 
@@ -185,45 +153,17 @@ function createWindow() {
         printReport();
       }
     });
+  });
 
-    const poll = setInterval(async () => {
-      if (autoPrintStarted || !childIsAlive()) {
-        clearInterval(poll);
-        return;
-      }
-      attempts += 1;
-      try {
-        const ready = await child.webContents.executeJavaScript(
-          "document.readyState === 'complete' && !!document.querySelector('main.print-content') && document.querySelector('main.print-content').innerText.trim().length > 0"
-        );
-        if (ready) {
-          autoPrintStarted = true;
-          clearInterval(poll);
-          // Delay one tick so Chromium has completed layout before opening the native dialog.
-          setTimeout(printReport, 250);
-        } else if (attempts >= 100) {
-          clearInterval(poll);
-          console.error("Print report window did not receive report content before timeout.");
-          if (win && !win.isDestroyed()) {
-            dialog.showMessageBox(win, {
-              type: "warning",
-              title: "Report not ready",
-              message: "The report window did not finish preparing.",
-              detail: "Please try printing again.",
-              buttons: ["OK"]
-            }).catch(() => {});
-          }
-        }
-      } catch (error) {
-        clearInterval(poll);
-        console.error("Unable to inspect print report window:", error);
-      }
-    }, 100);
-    child.on("closed", () => clearInterval(poll));
-    child.webContents.on("render-process-gone", (_event, details) => {
-      clearInterval(poll);
-      console.error("Print window renderer stopped:", details);
-    });
+  // Ctrl+P in the main inventory window supports label printing and other
+  // in-page print layouts that call window.print().
+  win.webContents.on("before-input-event", (event, input) => {
+    if (input.type === "keyDown" && input.control && !input.shift && input.key.toLowerCase() === "p") {
+      event.preventDefault();
+      win.webContents.executeJavaScript("window.print()").catch((error) => {
+        console.error("Unable to invoke inventory print:", error);
+      });
+    }
   });
 
   win.webContents.setWindowOpenHandler(({ url }) => {
