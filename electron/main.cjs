@@ -81,6 +81,32 @@ function createWindow() {
     win.webContents.reloadIgnoringCache();
   });
 
+  // Print report popups through Electron's native print API.
+  // The hosted page writes the report into the child window after window.open().
+  win.webContents.on("did-create-window", (child) => {
+    let printStarted = false;
+    const printChild = () => {
+      if (printStarted || child.isDestroyed() || child.webContents.isDestroyed()) return;
+      printStarted = true;
+      child.webContents.print({ silent: false, printBackground: true }, (success, failureReason) => {
+        if (!success && !win.isDestroyed()) {
+          dialog.showMessageBox(win, {
+            type: "warning",
+            title: "Unable to print report",
+            message: "Windows could not open the print dialog.",
+            detail: failureReason || "Check that a printer is installed and ready, then try again.",
+            buttons: ["OK"]
+          }).catch(() => {});
+        }
+        if (!child.isDestroyed()) child.close();
+      });
+    };
+    child.webContents.once("did-finish-load", () => setTimeout(printChild, 800));
+    child.webContents.on("render-process-gone", (_event, details) => {
+      console.error("Print window renderer stopped:", details);
+    });
+  });
+
   win.webContents.setWindowOpenHandler(({ url }) => {
     // The inventory opens a temporary about:blank window for printable reports.
     // Allow blank and same-origin windows so Electron can display its print dialog.
