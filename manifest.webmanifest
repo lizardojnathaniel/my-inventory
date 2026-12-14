@@ -1,6 +1,6 @@
 {
   "name": "Rig Site Warehouse Inventory",
-  "short_name": "Rig Site",
+  "short_name": "Pioneer 1",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -17,12 +17,6 @@
       "src": "icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "pioneer1-mark.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
       "purpose": "any"
     }
   ]
