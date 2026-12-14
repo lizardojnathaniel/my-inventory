@@ -82,9 +82,13 @@ function createWindow() {
   });
 
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith("https://") && !url.startsWith(APP_ORIGIN)) {
-      shell.openExternal(url);
-    }
+    // The inventory opens a temporary about:blank window for printable reports.
+    // Allow blank and same-origin windows so Electron can display its print dialog.
+    if (url === "about:blank") return { action: "allow" };
+    try {
+      if (new URL(url).origin === APP_ORIGIN) return { action: "allow" };
+    } catch (error) {}
+    if (url.startsWith("https://")) shell.openExternal(url);
     return { action: "deny" };
   });
 
