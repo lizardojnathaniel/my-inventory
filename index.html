@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Pioneer 1 Warehouse</title>
+<title>Rig Site Warehouse Inventory</title>
 <style>
 :root{--bg:#eceff1;--sf:#fff;--tx:#14202a;--mu:#62707b;--bd:#cfd6db;--ac:#0b5cab;--ac2:#e3eefa;--in:#14783f;--out:#b3261e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#12181d;--sf:#1b242b;--tx:#e8edf0;--mu:#93a1ab;--bd:#33414b;--ac:#5aa7f0;--ac2:#1f3345;--in:#4cc38a;--out:#ff8a80}}
@@ -509,11 +509,12 @@ body.view #det .viewmeta{
 @media(max-width:600px){#photo-viewer .pv-arrow{width:38px;height:38px;font-size:25px}#photo-viewer .pv-prev{left:5px}#photo-viewer .pv-next{right:5px}}
 
 </style><link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="pioneer1-mark.svg?v=20261214">
 <link rel="apple-touch-icon" href="icon-192.png?v=6">
 <meta name="theme-color" content="#081b38">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Pioneer 1 Warehouse">
+<meta name="apple-mobile-web-app-title" content="Rig Site Warehouse Inventory">
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -549,7 +550,7 @@ body.view #det .viewmeta{
 </div>
 <header>
 <img id="lg" class="logo" alt="PIONEER 1">
-<h1>Pioneer 1 Warehouse</h1>
+<h1>Rig Site Warehouse Inventory</h1>
 <span id="st" class="mu" role="status"></span>
 <input id="q" type="search" placeholder="Search by item name, part number, JDE number, or brand" aria-label="Search items">
 <button id="reqb" class="vo">Item request</button><button id="reqm" class="mo">Requests</button><button id="scanb">Scan</button><button id="fcb">Forecast</button><button id="tmb" class="mo">Manage tabs</button><button id="bwb" class="mo">Batch withdraw</button><button id="rpt">Date report</button><button id="csv">Export CSV</button><button id="exp" class="mo">Backup</button>
@@ -1828,11 +1829,7 @@ $("scode").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault()
 const LOGO="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22320%22%20height%3D%2264%22%20viewBox%3D%220%200%20320%2064%22%3E%3Ctext%20x%3D%226%22%20y%3D%2249%22%20font-family%3D%22Verdana%2C%20Arial%2C%20sans-serif%22%20font-size%3D%2246%22%20font-weight%3D%22700%22%20fill%3D%22%23142b4a%22%3EPIONEER%201%3C%2Ftext%3E%3C%2Fsvg%3E";
 if($("lg"))$("lg").src=LOGO;
 const jnlImg=$("gl");
-if(jnlImg){
-  const jnlSvg="<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"512\" height=\"512\" viewBox=\"0 0 512 512\">\n<rect width=\"512\" height=\"512\" fill=\"#f4f1e8\"/>\n<g fill=\"none\" stroke=\"#102b67\" stroke-width=\"32\" stroke-linecap=\"square\" stroke-linejoin=\"round\">\n<path d=\"M112 108 V416 H364\"/>\n<path d=\"M220 92 H365 C402 92 432 122 432 159 V416\"/>\n</g>\n<path d=\"M218 188 V342 L320 342 V196\" fill=\"none\" stroke=\"#3984f6\" stroke-width=\"48\" stroke-linecap=\"square\" stroke-linejoin=\"miter\"/>\n</svg>";
-  jnlImg.onerror=null;
-  jnlImg.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(jnlSvg);
-}
+if(jnlImg){jnlImg.onerror=null;jnlImg.src="./pioneer1-mark.svg?v=20261214";}
 
 let role=null,migrated=false,lastDocs=null,fileView=null,liveBackup=null;
 const VK="rig-inv-viewcopy";
@@ -2025,7 +2022,7 @@ async function reauth(){
   setInterval(()=>{reauth();if(role==="master"&&DB){if(pend())queueSync();pushCfg()}},30000);
 })();
 render();
-const APP_VERSION="2026.12.14.6";
+const APP_VERSION="2026.12.14.7";
 let updateDismissed=false,updateChecking=false;
 const GITHUB_RAW="https://raw.githubusercontent.com/lizardojnathaniel/my-inventory/main/";
 const LOCAL_HTML=location.protocol==="file:";
