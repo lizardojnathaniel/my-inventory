@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.14.8",
+  "version": "2026.12.14.9",
   "updated_at": "2026-12-14",
-  "notes": "Rename Master Account to Administrator, replace Powered by logo with Built by JNL, and use Pioneer 1 app icons."
+  "notes": "Fix Administrator and View Only login navigation on new devices."
 }
