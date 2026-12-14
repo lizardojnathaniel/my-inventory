@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.14.5",
+  "version": "2026.12.14.6",
   "updated_at": "2026-12-14",
-  "notes": "Keep item moves and inventory filters consistent across assigned tabs."
+  "notes": "Show assigned tabs consistently in inventory, reports, requests and forecasts."
 }
