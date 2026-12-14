@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.13.14",
-  "updated_at": "2026-12-13",
-  "notes": "Fix adding, editing and deleting item remarks."
+  "version": "2026.12.14.1",
+  "updated_at": "2026-12-14",
+  "notes": "Fix search input and search by name, brand, part number, JDE number and location across all tabs."
 }
