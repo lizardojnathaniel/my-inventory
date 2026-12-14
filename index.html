@@ -1733,8 +1733,11 @@ function printLabels(arr){
   if(!L.length){stat("These items have no barcode yet. Click Make barcodes first.");return}
   $("lbl").innerHTML=L.map(i=>`<div class="lb"><b>${esc(i.name)}</b><span>${[i.pn&&"P/N "+esc(i.pn),i.loc&&"Loc "+esc(i.loc)].filter(Boolean).join(" | ")}</span>${bcSvg(i.bc)}<div class="c">${esc(i.bc)}</div></div>`).join("");
   if(arr.length>L.length)stat((arr.length-L.length)+" items without a barcode were left out.");
-  document.body.classList.add("plabels");try{window.print()}catch(e){}
-  setTimeout(()=>document.body.classList.remove("plabels"),1500);
+  document.body.classList.add("plabels");
+  let cleaned=false;const cleanup=()=>{if(cleaned)return;cleaned=true;document.body.classList.remove("plabels");window.removeEventListener("afterprint",cleanup)};
+  window.addEventListener("afterprint",cleanup,{once:true});
+  try{requestAnimationFrame(()=>window.print())}catch(e){cleanup();stat("Could not open the label print dialog.");}
+  setTimeout(cleanup,30000);
 }
 let scanH=null,scanMode="",scanCb=null,scanTarget=null,scanSkip="",scanSkipAt=0,scanBusy=false,scanSession=0;
 function sMsg(m,c){const e=$("smsg");e.textContent=m;e.className=c||"mu"}
