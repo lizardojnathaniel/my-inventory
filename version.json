@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.14.9",
+  "version": "2026.12.14.10",
   "updated_at": "2026-12-14",
-  "notes": "Fix Administrator and View Only login navigation on new devices."
+  "notes": "Fix malformed print HTML string that stopped the main inventory script and login from loading."
 }
