@@ -81,28 +81,59 @@ function createWindow() {
     win.webContents.reloadIgnoringCache();
   });
 
-  // Print report popups through Electron's native print API.
-  // The hosted page writes the report into the child window after window.open().
+  // Report popups begin as about:blank. Do not print on the first did-finish-load:
+  // the page writes the report into that window only after window.open() returns.
+  // Wait until the actual report DOM exists, then invoke Electron's native print API.
   win.webContents.on("did-create-window", (child) => {
     let printStarted = false;
-    const printChild = () => {
-      if (printStarted || child.isDestroyed() || child.webContents.isDestroyed()) return;
-      printStarted = true;
-      child.webContents.print({ silent: false, printBackground: true }, (success, failureReason) => {
-        if (!success && !win.isDestroyed()) {
-          dialog.showMessageBox(win, {
-            type: "warning",
-            title: "Unable to print report",
-            message: "Windows could not open the print dialog.",
-            detail: failureReason || "Check that a printer is installed and ready, then try again.",
-            buttons: ["OK"]
-          }).catch(() => {});
+    let attempts = 0;
+    const poll = setInterval(async () => {
+      if (printStarted || child.isDestroyed() || child.webContents.isDestroyed()) {
+        clearInterval(poll);
+        return;
+      }
+      attempts += 1;
+      try {
+        const ready = await child.webContents.executeJavaScript(
+          "document.readyState === 'complete' && !!document.querySelector('main.print-content') && document.querySelector('main.print-content').innerText.trim().length > 0"
+        );
+        if (ready) {
+          printStarted = true;
+          clearInterval(poll);
+          child.webContents.print({ silent: false, printBackground: true }, (success, failureReason) => {
+            if (!success && !win.isDestroyed()) {
+              dialog.showMessageBox(win, {
+                type: "warning",
+                title: "Unable to print report",
+                message: "Windows could not open the print dialog.",
+                detail: failureReason || "The report could not be sent to the Windows print dialog.",
+                buttons: ["OK"]
+              }).catch(() => {});
+            }
+            if (!child.isDestroyed()) child.close();
+          });
+        } else if (attempts >= 100) {
+          clearInterval(poll);
+          console.error("Print report window did not receive report content before timeout.");
+          if (!win.isDestroyed()) {
+            dialog.showMessageBox(win, {
+              type: "warning",
+              title: "Report not ready",
+              message: "The report window did not finish preparing.",
+              detail: "Please try printing again.",
+              buttons: ["OK"]
+            }).catch(() => {});
+          }
+          if (!child.isDestroyed()) child.close();
         }
-        if (!child.isDestroyed()) child.close();
-      });
-    };
-    child.webContents.once("did-finish-load", () => setTimeout(printChild, 800));
+      } catch (error) {
+        clearInterval(poll);
+        console.error("Unable to inspect print report window:", error);
+      }
+    }, 100);
+    child.on("closed", () => clearInterval(poll));
     child.webContents.on("render-process-gone", (_event, details) => {
+      clearInterval(poll);
       console.error("Print window renderer stopped:", details);
     });
   });
