@@ -1146,7 +1146,7 @@ function itemAssignments(i){
 }
 function assignedToTab(i,k){return itemAssignments(i).some(a=>a.cat===k)}
 function assignedToSection(i,k,section){return itemAssignments(i).some(a=>a.cat===k&&a.sub.toLowerCase()===String(section).toLowerCase())}
-function assignedToSub2(i,k,section,child){return itemAssignments(i).some(a=>a.cat===k&&a.sub.toLowerCase()===String(section).toLowerCase()&&(!a.sub2||a.sub2.toLowerCase()===String(child).toLowerCase()))}
+function assignedToSub2(i,k,section,child){return itemAssignments(i).some(a=>a.cat===k&&a.sub.toLowerCase()===String(section).toLowerCase()&&a.sub2.toLowerCase()===String(child).toLowerCase())}
 function extraItemAssignments(i){
   const primary={cat:i.cat,sub:String(i.sub||""),sub2:String(i.sub2||"")};
   return (Array.isArray(i.assignments)?i.assignments:[]).map((a,index)=>({a,index})).filter(({a})=>a&&typeof a==="object"&&(a._extra||!(+a.cat===primary.cat&&String(a.sub||"")===primary.sub&&String(a.sub2||"")===primary.sub2)));
