@@ -1,4 +1,4 @@
-name: Build and publish Pioneer 1 Warehouse for Windows
+name: Build and publish Rig Site Warehouse Inventory for Windows
 
 on:
   workflow_dispatch:
