@@ -59,7 +59,10 @@ ipcMain.handle("updater:check", async () => {
 ipcMain.handle("updater:download", async () => {
   try {
     await autoUpdater.downloadUpdate();
-    return { state: "downloading" };
+    // downloadUpdate resolves after the update-downloaded event. Return the
+    // final state instead of "downloading" so the IPC response cannot
+    // overwrite the completed status sent by the event listener.
+    return { state: updateState };
   } catch (error) {
     updateState = "error";
     return { state: "error", message: error.message || String(error) };
