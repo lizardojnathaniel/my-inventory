@@ -1,0 +1,58 @@
+name: Sync inventory app version
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "index.html"
+
+permissions:
+  contents: write
+
+jobs:
+  sync-version:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Sync version.json from index.html
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP_VERSION="$(grep -oE 'const APP_VERSION="[0-9.]+"' index.html | head -n1 | sed -E 's/.*"([^"]+)"/\1/')"
+          if [ -z "$APP_VERSION" ]; then
+            echo "Could not find APP_VERSION in index.html"
+            exit 1
+          fi
+          node - "$APP_VERSION" <<'NODE'
+          const fs = require('fs');
+          const version = process.argv[2];
+          const path = 'version.json';
+          let data = {};
+          try { data = JSON.parse(fs.readFileSync(path, 'utf8')); } catch {}
+          if (data.version === version) {
+            console.log('version.json already matches ' + version);
+            process.exit(0);
+          }
+          data.version = version;
+          data.updated_at = new Date().toISOString().slice(0, 10);
+          data.notes = 'Automatically synchronized with the HTML app version.';
+          fs.writeFileSync(path, JSON.stringify(data, null, 2) + '\n');
+          NODE
+
+      - name: Commit synchronized version
+        run: |
+          if git diff --quiet -- version.json; then
+            echo "No version change needed."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add version.json
+          git commit -m "chore: sync version.json with HTML app"
+          git push
