@@ -1,4 +1,4 @@
-name: Generate Pioneer N app icons
+name: Generate Rig Site Warehouse Inventory icons
 on:
   push:
     branches: [main]
@@ -17,16 +17,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Install image renderer
-        run: npm install --no-save sharp@0.33.5
-      - name: Generate PNG icons
+      - name: Install image renderers
+        run: npm install --no-save sharp@0.33.5 png-to-ico@1.0.2
+      - name: Generate PNG and Windows ICO icons
         run: node scripts/generate-icons.cjs
       - name: Commit generated icons
         run: |
-          if git diff --quiet -- icon-192.png icon-512.png; then exit 0; fi
+          if git diff --quiet -- icon-192.png icon-512.png electron/icon.ico; then exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add icon-192.png icon-512.png
-          git commit -m "Generate Pioneer N app icons"
+          git add icon-192.png icon-512.png electron/icon.ico
+          git commit -m "Generate Rig Site Warehouse Inventory icons"
           git pull --rebase origin main
           git push
