@@ -44,6 +44,7 @@ autoUpdater.on("error", (error) => {
   console.error("Desktop update error:", error);
   sendUpdateStatus({ state: "error", message: error && error.message ? error.message : String(error) });
 });
+ipcMain.handle("updater:get-state", () => ({ state: updateState }));
 ipcMain.handle("updater:check", async () => {
   if (!app.isPackaged) return { state: "error", message: "Updates are available only in the installed desktop app." };
   try {
