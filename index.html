@@ -2116,10 +2116,27 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkAppUp
   if (!updater || !button) return;
   button.hidden = false;
   button.style.cssText = "background:#0b5cab;color:#fff;border-color:#0b5cab;font-weight:700";
+  const progressWrap = document.createElement("span");
+  progressWrap.id = "desktop-update-progress";
+  progressWrap.hidden = true;
+  progressWrap.setAttribute("role", "status");
+  progressWrap.setAttribute("aria-live", "polite");
+  progressWrap.style.cssText = "display:inline-flex;align-items:center;gap:7px;margin-left:8px;min-width:150px;vertical-align:middle";
+  const progressTrack = document.createElement("span");
+  progressTrack.style.cssText = "display:inline-block;width:90px;height:8px;background:#dbe5ef;border-radius:99px;overflow:hidden";
+  const progressFill = document.createElement("span");
+  progressFill.style.cssText = "display:block;width:0%;height:100%;background:#1683d8;border-radius:99px;transition:width .2s";
+  progressTrack.appendChild(progressFill);
+  const progressLabel = document.createElement("b");
+  progressLabel.textContent = "0%";
+  progressWrap.append(progressTrack, progressLabel);
+  button.insertAdjacentElement("afterend", progressWrap);
   let state = "idle";
   const show = (next) => {
     state = next.state || "idle";
     button.disabled = false;
+    progressWrap.hidden = state !== "downloading";
+    if (state !== "downloading") { progressFill.style.width = "0%"; progressLabel.textContent = ""; }
     if (state === "checking") { button.textContent = "Checking for Updates…"; button.disabled = true; }
     else if (state === "available") button.textContent = "Download Update " + (next.version || "");
     else if (state === "current") button.textContent = "You're up to date";
@@ -2132,7 +2149,11 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkAppUp
   };
   updater.onStatus(show);
   updater.onProgress((progress) => {
-    button.textContent = "Downloading Update " + (progress.percent || 0) + "%";
+    const percent = Math.max(0, Math.min(100, Math.round(progress.percent || 0)));
+    progressWrap.hidden = false;
+    progressFill.style.width = percent + "%";
+    progressLabel.textContent = percent + "%";
+    button.textContent = "Downloading Update…";
     button.disabled = true;
   });
   button.addEventListener("click", async () => {
