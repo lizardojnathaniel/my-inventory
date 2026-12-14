@@ -1368,22 +1368,25 @@ function addTab(n){n=n.trim();if(!n)return"Enter a tab name.";if(dupName(liveCat
 function renameTab(i,n){n=n.trim();if(!n)return"Enter a tab name.";if(dupName(liveCats(),n,i))return"A tab with that name already exists.";CATS[i]=n;cfgSave();return""}
 function addSub(i,n){n=n.trim();if(!n)return"Enter a section name.";const L=SUBS[i]||[];if(dupName(L,n,-1))return"That section already exists in this tab.";SUBS[i]=[...L,n];sub="ALL";sub2="ALL";cfgSave();return""}
 function addSub2(i,p,n){n=n.trim();if(!n)return"Enter a sub-tab name.";const L=SUB2S[i]&&SUB2S[i][p]||[];if(dupName(L,n,-1))return"That sub-tab already exists in this section.";if(!SUB2S[i])SUB2S[i]={};SUB2S[i][p]=[...L,n];sub=p;sub2="ALL";cfgSave();return""}
-function renameSub2(i,p,j,n){n=n.trim();if(!n)return"Enter a sub-tab name.";const L=SUB2S[i]&&SUB2S[i][p]||[];if(dupName(L,n,j))return"That sub-tab already exists in this section.";const old=L[j];L[j]=n;S.items.forEach(x=>{if(x.cat===i&&x.sub===p&&x.sub2===old)x.sub2=n});cfgSave();save();return""}
-function deleteSub2(i,p,j){const L=SUB2S[i]&&SUB2S[i][p]||[],nm=L[j];if(nm==null)return"";const ids=S.items.filter(x=>x.cat===i&&x.sub===p&&x.sub2===nm).map(x=>x.id);TRASH.push({id:uid(),type:"sub2",cat:i,parent:p,name:nm,pos:j,ids,at:new Date().toISOString()});S.items.forEach(x=>{if(x.cat===i&&x.sub===p&&x.sub2===nm)x.sub2=""});L.splice(j,1);if(!L.length)delete SUB2S[i][p];sub=p;sub2="ALL";cfgSave();save();return""}
-function renameSub(i,j,n){n=n.trim();if(!n)return"Enter a section name.";const L=SUBS[i];if(dupName(L,n,j))return"That section already exists in this tab.";const old=L[j];L[j]=n;S.items.forEach(x=>{if(x.cat===i&&x.sub===old)x.sub=n});TRASH.forEach(t=>{if(t.type==="sub"&&t.cat===i&&t.name===old)t.name=n});if(SUB2S[i]&&SUB2S[i][old]){SUB2S[i][n]=SUB2S[i][old];delete SUB2S[i][old]}sub="ALL";sub2="ALL";cfgSave();save();return""}
+function renameSub2(i,p,j,n){n=n.trim();if(!n)return"Enter a sub-tab name.";const L=SUB2S[i]&&SUB2S[i][p]||[];if(dupName(L,n,j))return"That sub-tab already exists in this section.";const old=L[j];L[j]=n;S.items.forEach(x=>{if(x.cat===i&&x.sub===p&&x.sub2===old)x.sub2=n;if(Array.isArray(x.assignments))x.assignments.forEach(a=>{if(+a.cat===i&&String(a.sub||"")===p&&String(a.sub2||"")===old)a.sub2=n})});cfgSave();save();return""}
+function deleteSub2(i,p,j){const L=SUB2S[i]&&SUB2S[i][p]||[],nm=L[j];if(nm==null)return"";const ids=S.items.filter(x=>x.cat===i&&x.sub===p&&x.sub2===nm).map(x=>x.id);const extraAssignments=S.items.filter(x=>Array.isArray(x.assignments)&&x.assignments.some(a=>+a.cat===i&&String(a.sub||"")===p&&String(a.sub2||"")===nm)).map(x=>({id:x.id,assignments:JSON.parse(JSON.stringify(x.assignments))}));TRASH.push({id:uid(),type:"sub2",cat:i,parent:p,name:nm,pos:j,ids,extraAssignments,at:new Date().toISOString()});S.items.forEach(x=>{if(x.cat===i&&x.sub===p&&x.sub2===nm)x.sub2="";if(Array.isArray(x.assignments))x.assignments.forEach(a=>{if(+a.cat===i&&String(a.sub||"")===p&&String(a.sub2||"")===nm)a.sub2=""})});L.splice(j,1);if(!L.length)delete SUB2S[i][p];sub=p;sub2="ALL";cfgSave();save();return""}
+function renameSub(i,j,n){n=n.trim();if(!n)return"Enter a section name.";const L=SUBS[i];if(dupName(L,n,j))return"That section already exists in this tab.";const old=L[j];L[j]=n;S.items.forEach(x=>{if(x.cat===i&&x.sub===old)x.sub=n;if(Array.isArray(x.assignments))x.assignments.forEach(a=>{if(+a.cat===i&&String(a.sub||"")===old)a.sub=n})});TRASH.forEach(t=>{if(t.type==="sub"&&t.cat===i&&t.name===old)t.name=n});if(SUB2S[i]&&SUB2S[i][old]){SUB2S[i][n]=SUB2S[i][old];delete SUB2S[i][old]}sub="ALL";sub2="ALL";cfgSave();save();return""}
 function deleteTab(i){
   if(isDel(i))return"";
   if(CATS.filter((c,k)=>!isDel(k)).length<=1)return"You need to keep at least one tab.";
   const its=S.items.filter(x=>x.cat===i);
-  const entry={id:uid(),type:"tab",cat:i,name:CATS[i],at:new Date().toISOString(),items:its};
+  const extraAssignments=S.items.filter(x=>x.cat!==i&&Array.isArray(x.assignments)&&x.assignments.some(a=>+a.cat===i)).map(x=>({id:x.id,assignments:JSON.parse(JSON.stringify(x.assignments))}));
+  const entry={id:uid(),type:"tab",cat:i,name:CATS[i],at:new Date().toISOString(),items:its,extraAssignments};
   if(JSON.stringify(TRASH).length+JSON.stringify(entry).length>800000)return"There is not enough room to keep an undo copy of this tab. Empty the recycle bin first.";
   TRASH.push(entry);DELT.push(i);S.items=S.items.filter(x=>x.cat!==i);
+  S.items.forEach(x=>{if(Array.isArray(x.assignments))x.assignments=x.assignments.filter(a=>+a.cat!==i)});
   if(cat===i)cat=-1;sub="ALL";cfgSave();save();return"";
 }
 function deleteSub(i,j){
   const L=SUBS[i],nm=L[j],ids=S.items.filter(x=>x.cat===i&&x.sub===nm).map(x=>x.id);
-  TRASH.push({id:uid(),type:"sub",cat:i,name:nm,pos:j,ids,at:new Date().toISOString(),sub2s:SUB2S[i]&&SUB2S[i][nm]||[]});
-  S.items.forEach(x=>{if(x.cat===i&&x.sub===nm){x.sub="";x.sub2=""}});
+  const extraAssignments=S.items.filter(x=>Array.isArray(x.assignments)&&x.assignments.some(a=>+a.cat===i&&String(a.sub||"")===nm)).map(x=>({id:x.id,assignments:JSON.parse(JSON.stringify(x.assignments))}));
+  TRASH.push({id:uid(),type:"sub",cat:i,name:nm,pos:j,ids,extraAssignments,at:new Date().toISOString(),sub2s:SUB2S[i]&&SUB2S[i][nm]||[]});
+  S.items.forEach(x=>{if(x.cat===i&&x.sub===nm){x.sub="";x.sub2=""}if(Array.isArray(x.assignments))x.assignments.forEach(a=>{if(+a.cat===i&&String(a.sub||"")===nm){a.sub="";a.sub2=""}})});
   if(SUB2S[i])delete SUB2S[i][nm];L.splice(j,1);if(!L.length)delete SUBS[i];sub="ALL";sub2="ALL";cfgSave();save();return"";
 }
 function restoreEntry(id){
@@ -1392,21 +1395,21 @@ function restoreEntry(id){
   if(t.type==="tab"){
     if(CATS.some((c,i)=>!isDel(i)&&i!==t.cat&&c.toLowerCase()===String(CATS[t.cat]).toLowerCase()))return"A tab with the same name already exists. Rename or delete it first.";
     const x=DELT.indexOf(t.cat);if(x>=0)DELT.splice(x,1);
-    const have=new Set(S.items.map(y=>y.id));(t.items||[]).forEach(y=>{if(!have.has(y.id))S.items.push(y)});
+    const have=new Set(S.items.map(y=>y.id));(t.items||[]).forEach(y=>{if(!have.has(y.id))S.items.push(y)});(t.extraAssignments||[]).forEach(z=>{const y=find(z.id);if(y)y.assignments=z.assignments});
   }else if(t.type==="sub2"){
-    if(isDel(t.cat))return"Restore the tab first.";const L=SUB2S[t.cat]&&SUB2S[t.cat][t.parent]||[];if(L.some(x=>x.toLowerCase()===t.name.toLowerCase()))return"A sub-tab with the same name already exists in that section.";if(!SUB2S[t.cat])SUB2S[t.cat]={};L.splice(Math.min(t.pos,L.length),0,t.name);SUB2S[t.cat][t.parent]=L;const ids=new Set(t.ids||[]);S.items.forEach(y=>{if(ids.has(y.id)&&y.sub===t.parent&&!y.sub2)y.sub2=t.name});
+    if(isDel(t.cat))return"Restore the tab first.";const L=SUB2S[t.cat]&&SUB2S[t.cat][t.parent]||[];if(L.some(x=>x.toLowerCase()===t.name.toLowerCase()))return"A sub-tab with the same name already exists in that section.";if(!SUB2S[t.cat])SUB2S[t.cat]={};L.splice(Math.min(t.pos,L.length),0,t.name);SUB2S[t.cat][t.parent]=L;const ids=new Set(t.ids||[]);S.items.forEach(y=>{if(ids.has(y.id)&&y.sub===t.parent&&!y.sub2)y.sub2=t.name});(t.extraAssignments||[]).forEach(z=>{const y=find(z.id);if(y)y.assignments=z.assignments});
   }else{
     if(isDel(t.cat))return"Restore the tab first.";
     const L=SUBS[t.cat]||[];
     if(L.some(y=>y.toLowerCase()===t.name.toLowerCase()))return"A section with the same name already exists in that tab.";
     L.splice(Math.min(t.pos,L.length),0,t.name);SUBS[t.cat]=L;if(t.sub2s&&t.sub2s.length){if(!SUB2S[t.cat])SUB2S[t.cat]={};SUB2S[t.cat][t.name]=t.sub2s}
-    const ids=new Set(t.ids||[]);S.items.forEach(y=>{if(ids.has(y.id)&&!y.sub)y.sub=t.name});
+    const ids=new Set(t.ids||[]);S.items.forEach(y=>{if(ids.has(y.id)&&!y.sub)y.sub=t.name});(t.extraAssignments||[]).forEach(z=>{const y=find(z.id);if(y)y.assignments=z.assignments});
   }
   TRASH.splice(k,1);cfgSave();save();return"";
 }
 function purgeEntry(id){const k=TRASH.findIndex(t=>t.id===id);if(k>=0){TRASH.splice(k,1);cfgSave()}return""}
 function renderTabsMgr(){
-  const cnt=i=>S.items.filter(x=>x.cat===i).length;
+  const cnt=i=>S.items.filter(x=>assignedToTab(x,i)).length;
   const live=CATS.map((c,i)=>i).filter(i=>!isDel(i));
   $("tmx").innerHTML=`<h2>Manage tabs</h2>
   <p class="mu">Add, rename or delete tabs and sections. Anything you delete goes to the recycle bin at the bottom, where you can restore it with its items.</p>
@@ -2012,7 +2015,7 @@ async function reauth(){
   setInterval(()=>{reauth();if(role==="master"&&DB){if(pend())queueSync();pushCfg()}},30000);
 })();
 render();
-const APP_VERSION="2026.12.14.3";
+const APP_VERSION="2026.12.14.4";
 let updateDismissed=false,updateChecking=false;
 const GITHUB_RAW="https://raw.githubusercontent.com/lizardojnathaniel/my-inventory/main/";
 const LOCAL_HTML=location.protocol==="file:";
