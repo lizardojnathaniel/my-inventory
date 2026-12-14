@@ -1253,7 +1253,7 @@ function openMobilePrint(targetId,title){
       show({ state: "error", message: error.message || String(error) });
     }
   });
-  updater.check().then(show).catch((error) => show({state:"error",message:error.message || String(error)}));
+  updater.getState().then(show).catch((error) => show({state:"error",message:error.message || String(error)}));
 })();
 </script>
 
