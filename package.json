@@ -1,6 +1,6 @@
 {
   "name": "pioneer-1-warehouse",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "Pioneer 1 Warehouse inventory desktop application",
   "main": "electron/main.cjs",
   "private": true,
