@@ -579,6 +579,31 @@ body.view #det .viewmeta{
 </div>
 
 <script>
+/* Keep login role navigation responsive even if later inventory initialization fails. */
+document.addEventListener("click",function(e){
+  const b=e.target instanceof Element?e.target.closest("#gm,#gv,#gb,#gvb"):null;
+  if(!b)return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  const g1=document.getElementById("g1"),g2=document.getElementById("g2"),g3=document.getElementById("g3");
+  if(b.id==="gm"){
+    g1.hidden=true;g3.hidden=true;g2.hidden=false;
+    document.getElementById("gp").value="";
+    document.getElementById("ge").textContent="";
+    try{document.getElementById("gem").value=localStorage.getItem("rig-master-email")||""}catch(_){}
+    (document.getElementById("gem").value?document.getElementById("gp"):document.getElementById("gem")).focus();
+  }else if(b.id==="gv"){
+    g1.hidden=true;g2.hidden=true;g3.hidden=false;
+    document.getElementById("gvp").value="";
+    document.getElementById("gve").textContent="";
+    document.getElementById("gvp").focus();
+  }else if(b.id==="gb"||b.id==="gvb"){
+    g2.hidden=true;g3.hidden=true;g1.hidden=false;
+  }
+},true);
+</script>
+
+<script>
 const CATS=["Accumulator","Drawworks","Mud Pump","Mud System","BOP","SCR","Top Drive & ST80","Lift","Handling Tools & Rotating","Generator","Electrical","Consumables"];
 const K="rig-inv-v1";
 let S={items:[]},cat=-1,sel=null,q="",armed=null;
