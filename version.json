@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.15.8",
+  "version": "2026.12.15.9",
   "updated_at": "2026-12-15",
-  "notes": "Improve iPhone scan confirmation sound and unlock audio from keypad gesture."
+  "notes": "Make successful barcode scan confirmation an alarm-style triple tone."
 }
