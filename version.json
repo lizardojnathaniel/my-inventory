@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.15.2",
+  "version": "2026.12.15.3",
   "updated_at": "2026-12-15",
-  "notes": "Add a checkout-style beep after a successful barcode scan in the HTML inventory."
+  "notes": "Improve iPhone barcode scanning with higher camera resolution, supported continuous focus/zoom, and barcode-only decoding."
 }
