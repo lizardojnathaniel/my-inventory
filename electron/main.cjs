@@ -189,11 +189,11 @@ function createWindow() {
   });
 
   win.loadURL(APP_URL);
+  // Never replace the inventory UI with an error page when the network drops.
+  // The service worker serves the previously cached app shell and localStorage data.
   win.webContents.on("did-fail-load", (_event, code, description, validatedURL, isMainFrame) => {
     if (isMainFrame && code !== -3) {
-      win.webContents.executeJavaScript(`
-        document.body.innerHTML = '<main style="font:16px system-ui;max-width:620px;margin:12vh auto;padding:32px;color:#17263b;background:#fff;border-radius:16px"><h1>Rig Site Warehouse Inventory</h1><p>Connect to the internet for the first launch. Once the app has loaded and synchronized on this device, its cached version can open offline.</p><p style="color:#64748b">Please check your connection and try again.</p><button onclick="location.reload()" style="padding:12px 18px">Try again</button></main>';
-      `).catch(() => {});
+      console.warn("Inventory navigation failed; keeping the cached app available:", code, description, validatedURL);
     }
   });
 }
