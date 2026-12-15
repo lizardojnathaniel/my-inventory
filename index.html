@@ -1343,7 +1343,14 @@ document.addEventListener("click",e=>{
   if(t.dataset.badd){if(!bl.some(l=>l.id===t.dataset.badd))bl.push({id:t.dataset.badd,q:1});bq="";renderBatch();const x=$("bsrch");if(x)x.focus()}
   else if(t.dataset.brm){bl=bl.filter(l=>l.id!==t.dataset.brm);renderBatch()}
   else if(t.dataset.bclr){bl=[];renderBatch()}
-  else if(t.dataset.bscan)openScan("batch");
+  else if(t.dataset.bscan){
+    const raw=prompt("How many units do you want to withdraw?","1");
+    if(raw===null)return;
+    const qty=Number(raw.trim());
+    if(!Number.isSafeInteger(qty)||qty<1){alert("Enter a whole quantity of at least 1.");return}
+    batchScanQty=qty;
+    openScan("batch");
+  }
   else if(t.dataset.bsave)saveBatch();
 });
 document.addEventListener("input",e=>{if(e.target&&e.target.id==="q"){q=e.target.value;renderList();}});
@@ -1803,7 +1810,7 @@ async function closeScan(){
   $("scan").hidden=true;
   document.body.classList.remove("scanning");
 }
-let scanHandled=false;
+let scanHandled=false,batchScanQty=0;
 async function openScan(mode,cb,target){
   if(scanBusy)return;scanBusy=true;
   const session=++scanSession;
@@ -1852,10 +1859,16 @@ async function onCode(raw){
   const it=S.items.find(i=>(i.bc||"").toLowerCase()===low)||S.items.find(i=>(i.pn||"").toLowerCase()===low);
   if(!it){sMsg("No item found for code "+code+".","out");return}
   if(scanMode==="batch"){
-    if(bal(it)<=0){sMsg(it.name+" has no stock left.","out");return}
+    const qty=batchScanQty||1;
+    batchScanQty=0;
+    scanHandled=true;
+    await closeScan();
+    if(bal(it)<=0){bmsg=it.name+" has no stock left.";renderBatch();return}
+    if(qty>bal(it)){bmsg="Not enough stock for "+it.name+". Available: "+bal(it)+".";renderBatch();return}
     let l=bl.find(z=>z.id===it.id);
-    if(l){if(l.q<bal(it))l.q++}else{l={id:it.id,q:1};bl.push(l)}
-    bmsg="";renderBatch();sMsg("Added: "+it.name+" (qty "+l.q+")","in");return;
+    if(l){if(l.q+qty>bal(it)){bmsg="Not enough remaining stock for "+it.name+". Available to add: "+Math.max(0,bal(it)-l.q)+".";renderBatch();return}l.q+=qty}
+    else{l={id:it.id,q:qty};bl.push(l)}
+    bmsg="Added: "+it.name+" (qty "+l.q+").";renderBatch();return;
   }
   scanHandled=true;await closeScan();showView("inv");cat=-1;sub="ALL";q="";$("q").value="";sel=it.id;render();
   try{const r=document.querySelector('[data-item="'+it.id+'"]');if(r&&r.scrollIntoView)r.scrollIntoView({block:"center"})}catch(e){}
@@ -2057,7 +2070,7 @@ async function reauth(){
   setInterval(()=>{reauth();if(role==="master"&&DB){if(pend())queueSync();pushCfg()}},30000);
 })();
 render();
-const APP_VERSION="2026.12.14.10";
+const APP_VERSION="2026.12.15.1";
 let updateDismissed=false,updateChecking=false;
 const GITHUB_RAW="https://raw.githubusercontent.com/lizardojnathaniel/my-inventory/main/";
 const LOCAL_HTML=location.protocol==="file:";
