@@ -508,6 +508,16 @@ body.view #det .viewmeta{
 #photo-viewer .pv-count{position:absolute;top:calc(env(safe-area-inset-top) + 20px);left:50%;transform:translateX(-50%);color:white;background:rgba(35,35,35,.65);padding:6px 12px;border-radius:20px;font-size:14px}
 @media(max-width:600px){#photo-viewer .pv-arrow{width:38px;height:38px;font-size:25px}#photo-viewer .pv-prev{left:5px}#photo-viewer .pv-next{right:5px}}
 
+
+/* Numeric passcode-style quantity pad for batch barcode scanning */
+#batch-qty-pad{position:fixed;inset:0;z-index:260;background:rgba(0,0,0,.68);display:none;align-items:center;justify-content:center;padding:18px;}
+#batch-qty-pad.open{display:flex}
+#batch-qty-pad .qpad-card{width:min(340px,100%);background:var(--panel,#fff);color:var(--text,#172033);border-radius:20px;padding:22px;box-shadow:0 18px 60px rgba(0,0,0,.35);text-align:center}
+#batch-qty-pad .qpad-display{font-size:34px;font-weight:750;letter-spacing:5px;min-height:54px;padding:8px;margin:12px 0 16px;border:1px solid var(--line,#ccd3df);border-radius:12px;font-variant-numeric:tabular-nums}
+#batch-qty-pad .qpad-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+#batch-qty-pad button{min-height:56px;border-radius:12px;font-size:23px;font-weight:650}
+#batch-qty-pad .qpad-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+#batch-qty-pad .qpad-actions button{font-size:16px}
 </style><link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="pioneer1-mark.svg?v=20261214">
 <link rel="apple-touch-icon" href="icon-192.png?v=6">
@@ -568,6 +578,19 @@ body.view #det .viewmeta{
 <main id="fm" hidden><section id="ft" style="grid-column:1/-1"></section></main>
 <main id="qm" hidden><section id="qx" style="grid-column:1/-1"></section></main>
 <div id="lbl"></div>
+
+<div id="batch-qty-pad" role="dialog" aria-modal="true" aria-labelledby="qpad-title">
+ <div class="qpad-card"><h2 id="qpad-title">Withdrawal quantity</h2><p class="mu">Enter the quantity before scanning.</p>
+  <div id="qpad-display" class="qpad-display" aria-live="polite">1</div>
+  <div class="qpad-grid">
+   <button type="button" data-qpad="1">1</button><button type="button" data-qpad="2">2</button><button type="button" data-qpad="3">3</button>
+   <button type="button" data-qpad="4">4</button><button type="button" data-qpad="5">5</button><button type="button" data-qpad="6">6</button>
+   <button type="button" data-qpad="7">7</button><button type="button" data-qpad="8">8</button><button type="button" data-qpad="9">9</button>
+   <button type="button" data-qpad="clear">C</button><button type="button" data-qpad="0">0</button><button type="button" data-qpad="back">⌫</button>
+  </div>
+  <div class="qpad-actions"><button type="button" data-qpad="cancel">Cancel</button><button type="button" data-qpad="confirm">Continue</button></div>
+ </div>
+</div>
 <div id="scan" hidden><div class="sbox"><h2 id="stitle">Scan</h2><div id="scanbox"></div><p id="smsg" class="mu" role="status"></p><div class="row"><input id="scode" placeholder="Or type or scan a code" aria-label="Code"><button id="sgo">Use code</button></div><button id="sclose">Close</button></div></div>
 
 <div id="photo-viewer" aria-label="Photo viewer" aria-modal="true" role="dialog">
@@ -1337,19 +1360,32 @@ function saveBatch(){
   const c=ls.length;bl=[];bmsg="Saved "+c+" withdrawal"+(c>1?"s":"")+".";save();render();renderBatch();
 }
 document.addEventListener("click",e=>{
-  const t=e.target.closest("[data-badd],[data-brm],[data-bsave],[data-bclr],[data-bscan]");
-  if(!t||role!=="master")return;
+  const t=e.target.closest("[data-badd],[data-brm],[data-bsave],[data-bclr],[data-bscan],[data-qpad]");
+  if(!t)return;
+  if(t.dataset.qpad){
+    const key=t.dataset.qpad;
+    if(key==="cancel"){ $("batch-qty-pad").classList.remove("open"); return; }
+    if(key==="confirm"){
+      const qty=Number(batchQtyPadValue);
+      if(!Number.isSafeInteger(qty)||qty<1){alert("Enter a whole quantity of at least 1.");return}
+      batchScanQty=qty;$("batch-qty-pad").classList.remove("open");openScan("batch");return;
+    }
+    if(key==="clear")batchQtyPadValue="";
+    else if(key==="back")batchQtyPadValue=batchQtyPadValue.slice(0,-1);
+    else if(/^\\d$/.test(key))batchQtyPadValue=(batchQtyPadValue==="0"?"":batchQtyPadValue)+key;
+    if(batchQtyPadValue.length>9)batchQtyPadValue=batchQtyPadValue.slice(0,9);
+    $("qpad-display").textContent=batchQtyPadValue||"0";
+    return;
+  }
+  if(role!=="master")return;
   bmsg="";
   if(t.dataset.badd){if(!bl.some(l=>l.id===t.dataset.badd))bl.push({id:t.dataset.badd,q:1});bq="";renderBatch();const x=$("bsrch");if(x)x.focus()}
   else if(t.dataset.brm){bl=bl.filter(l=>l.id!==t.dataset.brm);renderBatch()}
   else if(t.dataset.bclr){bl=[];renderBatch()}
   else if(t.dataset.bscan){
-    const raw=prompt("How many units do you want to withdraw?","1");
-    if(raw===null)return;
-    const qty=Number(raw.trim());
-    if(!Number.isSafeInteger(qty)||qty<1){alert("Enter a whole quantity of at least 1.");return}
-    batchScanQty=qty;
-    openScan("batch");
+    batchQtyPadValue="1";
+    $("qpad-display").textContent=batchQtyPadValue;
+    $("batch-qty-pad").classList.add("open");
   }
   else if(t.dataset.bsave)saveBatch();
 });
@@ -1810,7 +1846,7 @@ async function closeScan(){
   $("scan").hidden=true;
   document.body.classList.remove("scanning");
 }
-let scanHandled=false,batchScanQty=0,scanAudioCtx=null;
+let scanHandled=false,batchScanQty=0,scanAudioCtx=null,batchQtyPadValue="1";
 function prepareScanAudio(){
   try{
     const AC=window.AudioContext||window.webkitAudioContext;
@@ -2108,7 +2144,7 @@ async function reauth(){
   setInterval(()=>{reauth();if(role==="master"&&DB){if(pend())queueSync();pushCfg()}},30000);
 })();
 render();
-const APP_VERSION="2026.12.15.4";
+const APP_VERSION="2026.12.15.5";
 let updateDismissed=false,updateChecking=false;
 const GITHUB_RAW="https://raw.githubusercontent.com/lizardojnathaniel/my-inventory/main/";
 const LOCAL_HTML=location.protocol==="file:";
