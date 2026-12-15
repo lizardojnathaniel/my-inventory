@@ -1366,6 +1366,7 @@ document.addEventListener("click",e=>{
     const key=t.dataset.qpad;
     if(key==="cancel"){ $("batch-qty-pad").classList.remove("open"); return; }
     if(key==="confirm"){
+      prepareScanAudio();
       const qty=Number(batchQtyPadValue);
       if(!Number.isSafeInteger(qty)||qty<1){alert("Enter a whole quantity of at least 1.");return}
       batchScanQty=qty;$("batch-qty-pad").classList.remove("open");openScan("batch");return;
@@ -1850,21 +1851,32 @@ let scanHandled=false,batchScanQty=0,scanAudioCtx=null,batchQtyPadValue="";
 function prepareScanAudio(){
   try{
     const AC=window.AudioContext||window.webkitAudioContext;
-    if(!AC)return;
+    if(!AC)return null;
     if(!scanAudioCtx)scanAudioCtx=new AC();
+    // Call from the quantity keypad's Continue tap so iOS Safari receives a
+    // genuine user-gesture audio unlock before the asynchronous camera startup.
     if(scanAudioCtx.state==="suspended")scanAudioCtx.resume().catch(()=>{});
-  }catch(e){}
+    return scanAudioCtx;
+  }catch(e){return null}
 }
-function playScanBeep(){
+async function playScanBeep(){
   try{
-    if(!scanAudioCtx)return;
-    if(scanAudioCtx.state==="suspended")scanAudioCtx.resume().catch(()=>{});
-    const t=scanAudioCtx.currentTime,o=scanAudioCtx.createOscillator(),g=scanAudioCtx.createGain();
-    o.type="sine";o.frequency.setValueAtTime(1450,t);
-    // Stronger, slightly longer confirmation tone. Device media volume still controls final loudness.
-    g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.42,t+0.008);
-    g.gain.exponentialRampToValueAtTime(0.0001,t+0.17);
-    o.connect(g);g.connect(scanAudioCtx.destination);o.start(t);o.stop(t+0.18);
+    const ctx=scanAudioCtx||prepareScanAudio();
+    if(!ctx)return;
+    if(ctx.state!=="running")await ctx.resume();
+    if(ctx.state!=="running")return;
+    const t=ctx.currentTime;
+    // Two bright, short tones are more audible than the previous quiet sine beep.
+    const tones=[{f:1050,a:0},{f:1550,a:0.13}];
+    for(const tone of tones){
+      const o=ctx.createOscillator(),g=ctx.createGain(),at=t+tone.a;
+      o.type="square";o.frequency.setValueAtTime(tone.f,at);
+      g.gain.setValueAtTime(0.0001,at);
+      g.gain.exponentialRampToValueAtTime(0.72,at+0.012);
+      g.gain.setValueAtTime(0.72,at+0.095);
+      g.gain.exponentialRampToValueAtTime(0.0001,at+0.14);
+      o.connect(g);g.connect(ctx.destination);o.start(at);o.stop(at+0.15);
+    }
   }catch(e){}
 }
 async function openScan(mode,cb,target){
@@ -1939,15 +1951,16 @@ async function onCode(raw){
   if(!it){sMsg("No item found for code "+code+".","out");return}
   if(scanMode==="batch"){
     const qty=batchScanQty||1;
+    if(bal(it)<=0){batchScanQty=0;scanHandled=true;await closeScan();bmsg=it.name+" has no stock left.";renderBatch();return}
+    if(qty>bal(it)){batchScanQty=0;scanHandled=true;await closeScan();bmsg="Not enough stock for "+it.name+". Available: "+bal(it)+".";renderBatch();return}
+    let l=bl.find(z=>z.id===it.id);
+    if(l&&l.q+qty>bal(it)){batchScanQty=0;scanHandled=true;await closeScan();bmsg="Not enough remaining stock for "+it.name+". Available to add: "+Math.max(0,bal(it)-l.q)+".";renderBatch();return}
+    // Play while the scanner/audio session is still active, before stopping the camera.
+    playScanBeep();
     batchScanQty=0;
     scanHandled=true;
     await closeScan();
-    if(bal(it)<=0){bmsg=it.name+" has no stock left.";renderBatch();return}
-    if(qty>bal(it)){bmsg="Not enough stock for "+it.name+". Available: "+bal(it)+".";renderBatch();return}
-    playScanBeep();
-    let l=bl.find(z=>z.id===it.id);
-    if(l){if(l.q+qty>bal(it)){bmsg="Not enough remaining stock for "+it.name+". Available to add: "+Math.max(0,bal(it)-l.q)+".";renderBatch();return}l.q+=qty}
-    else{l={id:it.id,q:qty};bl.push(l)}
+    if(l){l.q+=qty}else{l={id:it.id,q:qty};bl.push(l)}
     bmsg="Added: "+it.name+" (qty "+l.q+").";renderBatch();return;
   }
   playScanBeep();scanHandled=true;await closeScan();showView("inv");cat=-1;sub="ALL";q="";$("q").value="";sel=it.id;render();
@@ -2150,7 +2163,7 @@ async function reauth(){
   setInterval(()=>{reauth();if(role==="master"&&DB){if(pend())queueSync();pushCfg()}},30000);
 })();
 render();
-const APP_VERSION="2026.12.15.7";
+const APP_VERSION="2026.12.15.8";
 let updateDismissed=false,updateChecking=false;
 const GITHUB_RAW="https://raw.githubusercontent.com/lizardojnathaniel/my-inventory/main/";
 const LOCAL_HTML=location.protocol==="file:";
