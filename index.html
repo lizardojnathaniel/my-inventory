@@ -791,6 +791,7 @@ document.addEventListener("click",e=>{
   if(act==="sprint"){openMobilePrint("list","Pioneer 1 - Stock List");return}
   if(act==="hprint"){openMobilePrint("det","Pioneer 1 - Item History");return}
   if(act==="dtl"){dv=!dv;renderDet();stat(dv?"More item details shown.":"More item details hidden.");return}
+  if(act==="mkbc"){mkBarcodes();return}
   if(act==="plabels"){printLabels(shown);return}
   if(act==="plabel"){const item=find(sel);if(item)printLabels([item]);else stat("Select an item first.");return}
   if(act==="addphoto"){
