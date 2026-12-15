@@ -1,15 +1,63 @@
-const V="rig-site-warehouse-v48";
+const V="rig-site-warehouse-v49";
 const CORE=["./","index.html","version.json","manifest.webmanifest","pioneer1-mark.svg","pioneer1-logo.svg","pioneer1-rig-background.jpg","icon-192.png","icon-512.png"];
 const EXT=["https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js","https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js","https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js","https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"];
-self.addEventListener("install",e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE).then(()=>Promise.all(EXT.map(u=>c.add(new Request(u,{mode:"no-cors"})).catch(()=>{}))))).then(()=>self.skipWaiting()))});
-self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
-self.addEventListener("fetch",e=>{
-  const r=e.request;
-  if(r.method!=="GET")return;
-  const u=new URL(r.url);
-  if(u.origin!==location.origin&&u.hostname!=="cdnjs.cloudflare.com"&&u.hostname!=="www.gstatic.com"&&u.hostname!=="cdn.jsdelivr.net")return;
-  e.respondWith(
-    fetch(r).then(res=>{const copy=res.clone();caches.open(V).then(c=>c.put(r,copy));return res})
-    .catch(()=>caches.match(r).then(m=>m||(r.mode==="navigate"?caches.match("index.html"):null)||new Response("Offline",{status:503})))
-  );
+self.addEventListener("install",event=>{
+ event.waitUntil((async()=>{
+  const cache=await caches.open(V);
+  const oldKeys=await caches.keys();
+  for(const key of oldKeys){
+   if(key===V)continue;
+   const old=await caches.open(key);
+   for(const path of CORE){
+    const request=new Request(new URL(path,self.registration.scope).href);
+    if(await cache.match(request))continue;
+    const response=await old.match(request);
+    if(response)await cache.put(request,response);
+   }
+  }
+  await Promise.all([...CORE,...EXT].map(async path=>{
+   try{
+    const request=new Request(new URL(path,self.registration.scope).href,{cache:"reload",mode:path.startsWith("http")?"no-cors":"same-origin"});
+    const response=await fetch(request);
+    if(response&&response.ok)await cache.put(request,response);
+    else if(response&&response.type==="opaque")await cache.put(request,response);
+   }catch(error){}
+  }));
+  await self.skipWaiting();
+ })());
+});
+self.addEventListener("activate",event=>{
+ event.waitUntil((async()=>{
+  await self.clients.claim();
+  const keys=await caches.keys();
+  await Promise.all(keys.filter(key=>key!==V).map(key=>caches.delete(key)));
+ })());
+});
+self.addEventListener("fetch",event=>{
+ const request=event.request;
+ if(request.method!=="GET")return;
+ const url=new URL(request.url);
+ const local=url.origin===self.location.origin;
+ const staticExternal=["www.gstatic.com","cdn.jsdelivr.net"].includes(url.hostname);
+ if(!local&&!staticExternal)return;
+ event.respondWith((async()=>{
+  const cached=await caches.match(request,{ignoreSearch:true});
+  if(cached){
+   fetch(request).then(response=>{
+    if(response&&(response.ok||response.type==="opaque"))caches.open(V).then(cache=>cache.put(request,response));
+   }).catch(()=>{});
+   return cached;
+  }
+  try{
+   const response=await fetch(request);
+   if(response&&(response.ok||response.type==="opaque"))caches.open(V).then(cache=>cache.put(request,response.clone()));
+   return response;
+  }catch(error){
+   if(request.mode==="navigate"){
+    const fallback=await caches.match(new URL("index.html",self.registration.scope).href);
+    if(fallback)return fallback;
+   }
+   return new Response("Offline — this resource has not been saved on this device yet.",{status:503,headers:{"Content-Type":"text/plain; charset=utf-8"}});
+  }
+ })());
 });
