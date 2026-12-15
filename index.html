@@ -1825,9 +1825,10 @@ function playScanBeep(){
     if(scanAudioCtx.state==="suspended")scanAudioCtx.resume().catch(()=>{});
     const t=scanAudioCtx.currentTime,o=scanAudioCtx.createOscillator(),g=scanAudioCtx.createGain();
     o.type="sine";o.frequency.setValueAtTime(1450,t);
-    g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.16,t+0.008);
-    g.gain.exponentialRampToValueAtTime(0.0001,t+0.105);
-    o.connect(g);g.connect(scanAudioCtx.destination);o.start(t);o.stop(t+0.11);
+    // Stronger, slightly longer confirmation tone. Device media volume still controls final loudness.
+    g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.42,t+0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+0.17);
+    o.connect(g);g.connect(scanAudioCtx.destination);o.start(t);o.stop(t+0.18);
   }catch(e){}
 }
 async function openScan(mode,cb,target){
@@ -2107,7 +2108,7 @@ async function reauth(){
   setInterval(()=>{reauth();if(role==="master"&&DB){if(pend())queueSync();pushCfg()}},30000);
 })();
 render();
-const APP_VERSION="2026.12.15.3";
+const APP_VERSION="2026.12.15.4";
 let updateDismissed=false,updateChecking=false;
 const GITHUB_RAW="https://raw.githubusercontent.com/lizardojnathaniel/my-inventory/main/";
 const LOCAL_HTML=location.protocol==="file:";
