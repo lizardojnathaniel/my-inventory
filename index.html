@@ -1883,8 +1883,10 @@ async function openScan(mode,cb,target){
     // Inventory labels use linear barcodes; omit QR to focus decoding on product barcodes.
     const h=new Html5Qrcode("scanbox",{formatsToSupport:[F.CODE_128,F.CODE_39,F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E,F.ITF,F.CODABAR],experimentalFeatures:{useBarCodeDetectorIfSupported:true},verbose:false});
     scanH=h;
-    // Request a sharper rear-camera stream. iOS may choose a lower supported mode.
-    await h.start({facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}},{fps:15,qrbox:(w,h)=>({width:Math.floor(w*0.92),height:Math.floor(Math.min(h,w)*0.55)})},t=>onCode(t),()=>{});
+    // html5-qrcode 2.3.8 accepts only a single facingMode or deviceId key here.
+    // The previous object included unsupported ideal/width/height keys and caused
+    // iPhone Safari to reject camera startup before the video feed appeared.
+    await h.start({facingMode:"environment"},{fps:15,qrbox:(w,h)=>({width:Math.floor(w*0.92),height:Math.floor(Math.min(h,w)*0.55)})},t=>onCode(t),()=>{});
     // Enable continuous focus and a modest 2x zoom only when the camera reports support.
     // Unsupported iOS/browser camera controls are safely ignored.
     try{
@@ -1912,7 +1914,11 @@ async function openScan(mode,cb,target){
     const h=scanH;scanH=null;
     if(h){try{if(h.isScanning)await h.stop()}catch(x){}try{h.clear()}catch(x){}}
     stopScanTracks();
-    if(session===scanSession&&!scanHandled)sMsg("Camera not available. Allow camera access, or type the code below.","out");
+    if(session===scanSession&&!scanHandled){
+      const detail=String(e&&e.message||e||"").toLowerCase();
+      const hint=detail.includes("permission")||detail.includes("notallowed")?"Allow camera access for this website in iPhone Settings or Safari.":detail.includes("secure")?"Open the inventory using its HTTPS GitHub Pages link.":"Check Safari camera permission and try again.";
+      sMsg("Camera could not start. "+hint+" ("+String(e&&e.name||"camera error")+")","out");
+    }
   }
   finally{scanBusy=false}
 }
@@ -2144,7 +2150,7 @@ async function reauth(){
   setInterval(()=>{reauth();if(role==="master"&&DB){if(pend())queueSync();pushCfg()}},30000);
 })();
 render();
-const APP_VERSION="2026.12.15.6";
+const APP_VERSION="2026.12.15.7";
 let updateDismissed=false,updateChecking=false;
 const GITHUB_RAW="https://raw.githubusercontent.com/lizardojnathaniel/my-inventory/main/";
 const LOCAL_HTML=location.protocol==="file:";
