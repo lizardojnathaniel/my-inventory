@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.15.5",
+  "version": "2026.12.15.6",
   "updated_at": "2026-12-15",
-  "notes": "Add passcode-style numeric quantity keypad before batch barcode scanning."
+  "notes": "Fix batch-withdraw numeric keypad input and launch camera after quantity confirmation."
 }
