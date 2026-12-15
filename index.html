@@ -1810,10 +1810,30 @@ async function closeScan(){
   $("scan").hidden=true;
   document.body.classList.remove("scanning");
 }
-let scanHandled=false,batchScanQty=0;
+let scanHandled=false,batchScanQty=0,scanAudioCtx=null;
+function prepareScanAudio(){
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC)return;
+    if(!scanAudioCtx)scanAudioCtx=new AC();
+    if(scanAudioCtx.state==="suspended")scanAudioCtx.resume().catch(()=>{});
+  }catch(e){}
+}
+function playScanBeep(){
+  try{
+    if(!scanAudioCtx)return;
+    if(scanAudioCtx.state==="suspended")scanAudioCtx.resume().catch(()=>{});
+    const t=scanAudioCtx.currentTime,o=scanAudioCtx.createOscillator(),g=scanAudioCtx.createGain();
+    o.type="sine";o.frequency.setValueAtTime(1450,t);
+    g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.16,t+0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+0.105);
+    o.connect(g);g.connect(scanAudioCtx.destination);o.start(t);o.stop(t+0.11);
+  }catch(e){}
+}
 async function openScan(mode,cb,target){
   if(scanBusy)return;scanBusy=true;
   const session=++scanSession;
+  prepareScanAudio();
   scanMode=mode;scanCb=cb||null;scanTarget=target||null;scanSkip="";scanHandled=false;
   document.body.classList.add("scanning");
   $("scan").hidden=false;$("scode").value="";
@@ -1854,7 +1874,7 @@ async function onCode(raw){
   if(scanMode==="assign"){
     const dup=S.items.find(i=>(i.bc||"").toLowerCase()===low&&i.id!==scanTarget);
     if(dup){sMsg("Code "+code+" is already used by "+dup.name+".","out");return}
-    scanHandled=true;await closeScan();if(scanCb)scanCb(code);return;
+    playScanBeep();scanHandled=true;await closeScan();if(scanCb)scanCb(code);return;
   }
   const it=S.items.find(i=>(i.bc||"").toLowerCase()===low)||S.items.find(i=>(i.pn||"").toLowerCase()===low);
   if(!it){sMsg("No item found for code "+code+".","out");return}
@@ -1865,12 +1885,13 @@ async function onCode(raw){
     await closeScan();
     if(bal(it)<=0){bmsg=it.name+" has no stock left.";renderBatch();return}
     if(qty>bal(it)){bmsg="Not enough stock for "+it.name+". Available: "+bal(it)+".";renderBatch();return}
+    playScanBeep();
     let l=bl.find(z=>z.id===it.id);
     if(l){if(l.q+qty>bal(it)){bmsg="Not enough remaining stock for "+it.name+". Available to add: "+Math.max(0,bal(it)-l.q)+".";renderBatch();return}l.q+=qty}
     else{l={id:it.id,q:qty};bl.push(l)}
     bmsg="Added: "+it.name+" (qty "+l.q+").";renderBatch();return;
   }
-  scanHandled=true;await closeScan();showView("inv");cat=-1;sub="ALL";q="";$("q").value="";sel=it.id;render();
+  playScanBeep();scanHandled=true;await closeScan();showView("inv");cat=-1;sub="ALL";q="";$("q").value="";sel=it.id;render();
   try{const r=document.querySelector('[data-item="'+it.id+'"]');if(r&&r.scrollIntoView)r.scrollIntoView({block:"center"})}catch(e){}
 }
 $("scanb").onclick=()=>openScan("find");
@@ -2070,7 +2091,7 @@ async function reauth(){
   setInterval(()=>{reauth();if(role==="master"&&DB){if(pend())queueSync();pushCfg()}},30000);
 })();
 render();
-const APP_VERSION="2026.12.15.1";
+const APP_VERSION="2026.12.15.2";
 let updateDismissed=false,updateChecking=false;
 const GITHUB_RAW="https://raw.githubusercontent.com/lizardojnathaniel/my-inventory/main/";
 const LOCAL_HTML=location.protocol==="file:";
