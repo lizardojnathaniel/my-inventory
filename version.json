@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.14.10",
-  "updated_at": "2026-12-14",
-  "notes": "Fix malformed print HTML string that stopped the main inventory script and login from loading."
+  "version": "2026.12.15.1",
+  "updated_at": "2026-12-15",
+  "notes": "Automatically synchronized with the HTML app version."
 }
