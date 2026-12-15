@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.15.1",
+  "version": "2026.12.15.2",
   "updated_at": "2026-12-15",
-  "notes": "Automatically synchronized with the HTML app version."
+  "notes": "Add a checkout-style beep after a successful barcode scan in the HTML inventory."
 }
