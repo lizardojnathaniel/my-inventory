@@ -1843,9 +1843,25 @@ async function openScan(mode,cb,target){
     if(!await loadScan()){sMsg("Could not load the scanner tool. Connect to the internet once, or type the code below.","out");return}
     if(session!==scanSession||scanHandled)return;
     const F=Html5QrcodeSupportedFormats;
-    const h=new Html5Qrcode("scanbox",{formatsToSupport:[F.QR_CODE,F.CODE_128,F.CODE_39,F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E,F.ITF,F.CODABAR],experimentalFeatures:{useBarCodeDetectorIfSupported:true},verbose:false});
+    // Inventory labels use linear barcodes; omit QR to focus decoding on product barcodes.
+    const h=new Html5Qrcode("scanbox",{formatsToSupport:[F.CODE_128,F.CODE_39,F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E,F.ITF,F.CODABAR],experimentalFeatures:{useBarCodeDetectorIfSupported:true},verbose:false});
     scanH=h;
-    await h.start({facingMode:"environment"},{fps:10,qrbox:(w,h)=>({width:Math.floor(w*0.85),height:Math.floor(Math.min(h,w)*0.45)})},t=>onCode(t),()=>{});
+    // Request a sharper rear-camera stream. iOS may choose a lower supported mode.
+    await h.start({facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}},{fps:15,qrbox:(w,h)=>({width:Math.floor(w*0.92),height:Math.floor(Math.min(h,w)*0.55)})},t=>onCode(t),()=>{});
+    // Enable continuous focus and a modest 2x zoom only when the camera reports support.
+    // Unsupported iOS/browser camera controls are safely ignored.
+    try{
+      const caps=h.getRunningTrackCapabilities();
+      if(caps&&Array.isArray(caps.focusMode)&&caps.focusMode.includes("continuous")){
+        await h.applyVideoConstraints({advanced:[{focusMode:"continuous"}]});
+      }
+      if(caps&&caps.zoom&&Number.isFinite(caps.zoom.max)&&caps.zoom.max>=1.5){
+        const z=Math.min(2, caps.zoom.max);
+        await h.applyVideoConstraints({advanced:[{zoom:z}]});
+      }
+    }catch(cameraTuneError){
+      // Keep scanning with the browser's default focus/zoom if a control is unavailable.
+    }
     // A scan or close action may happen while start() is awaiting camera permission.
     if(session!==scanSession||scanHandled||$("scan").hidden){
       try{if(h.isScanning)await h.stop()}catch(e){}
@@ -2091,7 +2107,7 @@ async function reauth(){
   setInterval(()=>{reauth();if(role==="master"&&DB){if(pend())queueSync();pushCfg()}},30000);
 })();
 render();
-const APP_VERSION="2026.12.15.2";
+const APP_VERSION="2026.12.15.3";
 let updateDismissed=false,updateChecking=false;
 const GITHUB_RAW="https://raw.githubusercontent.com/lizardojnathaniel/my-inventory/main/";
 const LOCAL_HTML=location.protocol==="file:";
