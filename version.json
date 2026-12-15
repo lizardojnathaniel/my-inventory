@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.15.3",
+  "version": "2026.12.15.4",
   "updated_at": "2026-12-15",
-  "notes": "Improve iPhone barcode scanning with higher camera resolution, supported continuous focus/zoom, and barcode-only decoding."
+  "notes": "Automatically synchronized with the HTML app version."
 }
