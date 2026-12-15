@@ -1866,16 +1866,17 @@ async function playScanBeep(){
     if(ctx.state!=="running")await ctx.resume();
     if(ctx.state!=="running")return;
     const t=ctx.currentTime;
-    // Two bright, short tones are more audible than the previous quiet sine beep.
-    const tones=[{f:1050,a:0},{f:1550,a:0.13}];
+    // Alarm-style confirmation: three strong alternating tones.
+    // Browser audio is still bounded by the iPhone's media/output volume.
+    const tones=[{f:1150,a:0},{f:1650,a:0.22},{f:1150,a:0.44}];
     for(const tone of tones){
       const o=ctx.createOscillator(),g=ctx.createGain(),at=t+tone.a;
       o.type="square";o.frequency.setValueAtTime(tone.f,at);
       g.gain.setValueAtTime(0.0001,at);
-      g.gain.exponentialRampToValueAtTime(0.72,at+0.012);
-      g.gain.setValueAtTime(0.72,at+0.095);
-      g.gain.exponentialRampToValueAtTime(0.0001,at+0.14);
-      o.connect(g);g.connect(ctx.destination);o.start(at);o.stop(at+0.15);
+      g.gain.exponentialRampToValueAtTime(0.95,at+0.012);
+      g.gain.setValueAtTime(0.95,at+0.16);
+      g.gain.exponentialRampToValueAtTime(0.0001,at+0.20);
+      o.connect(g);g.connect(ctx.destination);o.start(at);o.stop(at+0.21);
     }
   }catch(e){}
 }
@@ -2163,7 +2164,7 @@ async function reauth(){
   setInterval(()=>{reauth();if(role==="master"&&DB){if(pend())queueSync();pushCfg()}},30000);
 })();
 render();
-const APP_VERSION="2026.12.15.8";
+const APP_VERSION="2026.12.15.9";
 let updateDismissed=false,updateChecking=false;
 const GITHUB_RAW="https://raw.githubusercontent.com/lizardojnathaniel/my-inventory/main/";
 const LOCAL_HTML=location.protocol==="file:";
