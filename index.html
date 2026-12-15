@@ -790,6 +790,7 @@ document.addEventListener("click",e=>{
   const act=action.dataset.act;
   if(act==="sprint"){openMobilePrint("list","Pioneer 1 - Stock List");return}
   if(act==="hprint"){openMobilePrint("det","Pioneer 1 - Item History");return}
+  if(act==="dtl"){dv=!dv;renderDet();stat(dv?"More item details shown.":"More item details hidden.");return}
   if(act==="plabels"){printLabels(shown);return}
   if(act==="plabel"){const item=find(sel);if(item)printLabels([item]);else stat("Select an item first.");return}
   if(act==="addphoto"){
@@ -1236,20 +1237,29 @@ function repRows(){const r=[];S.items.forEach(i=>{if(rsel.length){if(!rsel.inclu
 function openMobilePrint(targetId,title){
   const source=$(targetId);
   if(!source){stat("The report is not ready to print.");return}
-  const w=window.open("","_blank");
-  if(!w){stat("Your browser blocked the print window. Please open this inventory directly in Safari and try again.");return}
+  // Print through a hidden iframe so the desktop app never opens a report tab/window.
+  const old=document.getElementById("inventory-print-frame");
+  if(old)old.remove();
+  const frame=document.createElement("iframe");
+  frame.id="inventory-print-frame";
+  frame.title=title;
+  frame.setAttribute("aria-hidden","true");
+  frame.style.cssText="position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";
+  document.body.appendChild(frame);
   const styles=Array.from(document.querySelectorAll("style")).map(x=>x.textContent).join("\n");
   const base=document.querySelector("base")?.href||location.href;
-  w.document.open();
-  w.document.write('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="'+esc(base)+'"><title>'+esc(title)+'</title><style>'+styles+'\n@page{size:'+ (targetId==="list"?"A4 portrait":"A4 landscape") + ';margin:10mm}html,body{background:#fff!important;color:#000!important;margin:0;padding:0}.print-content{width:100%;max-width:none;margin:0;padding:0}.print-content .row,.print-content .noprint{display:none!important}.print-content .scroll{overflow:visible!important;border:0!important}.print-content table{width:100%;border-collapse:collapse;table-layout:auto}.print-content th,.print-content td{font-size:10pt;padding:6px;border-bottom:1px solid #bbb;white-space:normal;overflow-wrap:anywhere}.print-content h2{font-size:18pt;margin:0 0 10px}.print-content .pronly{display:block!important}.print-stock-list table{width:100%;table-layout:fixed;border-collapse:collapse}.print-stock-list th:first-child,.print-stock-list td:first-child{width:82%}.print-stock-list th:last-child,.print-stock-list td:last-child{width:18%;white-space:nowrap;text-align:right}.print-stock-list th,.print-stock-list td{font-size:9pt;padding:4px 5px;line-height:1.25;overflow-wrap:anywhere}.print-stock-list th:last-child{white-space:nowrap;word-break:keep-all}.print-stock-list tr{break-inside:avoid;page-break-inside:avoid}.print-stock-list .logo{height:32px;margin-bottom:8px}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body><main class="print-content'+(targetId==="list"?" print-stock-list":"")+'">'+source.innerHTML+'</main></body></html>');
-  w.document.close();
-  if(targetId==="list")w.document.body.classList.add("plist");
-  // Use the popup's own print API in both the browser and Electron.
-  // This avoids relying on main-process polling of a newly-created about:blank window.
-  let started=false;
-  const run=()=>{if(started)return;started=true;try{w.focus();w.print()}catch(e){try{w.alert("Printing is not available in this browser. Please try the browser's print command.")}catch(x){}}};
-  w.addEventListener("load",()=>setTimeout(run,350),{once:true});
-  setTimeout(run,1200);
+  const doc='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="'+esc(base)+'"><title>'+esc(title)+'</title><style>'+styles+'\n@page{size:'+(targetId==="list"?"A4 portrait":"A4 landscape")+';margin:10mm}html,body{background:#fff!important;color:#000!important;margin:0;padding:0}.print-content{width:100%;max-width:none;margin:0;padding:0}.print-content .row,.print-content .noprint{display:none!important}.print-content .scroll{overflow:visible!important;border:0!important}.print-content table{width:100%;border-collapse:collapse;table-layout:auto}.print-content th,.print-content td{font-size:10pt;padding:6px;border-bottom:1px solid #bbb;white-space:normal;overflow-wrap:anywhere}.print-content h2{font-size:18pt;margin:0 0 10px}.print-content .pronly{display:block!important}.print-stock-list table{width:100%;table-layout:fixed;border-collapse:collapse}.print-stock-list th:first-child,.print-stock-list td:first-child{width:82%}.print-stock-list th:last-child,.print-stock-list td:last-child{width:18%;white-space:nowrap;text-align:right}.print-stock-list th,.print-stock-list td{font-size:9pt;padding:4px 5px;line-height:1.25;overflow-wrap:anywhere}.print-stock-list tr{break-inside:avoid;page-break-inside:avoid}.print-stock-list .logo{height:32px;margin-bottom:8px}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body><main class="print-content'+(targetId==="list"?" print-stock-list":"")+'">'+source.innerHTML+'</main></body></html>';
+  let cleaned=false;
+  const cleanup=()=>{if(cleaned)return;cleaned=true;setTimeout(()=>frame.remove(),800)};
+  frame.addEventListener("load",()=>{
+    try{
+      const pw=frame.contentWindow;
+      pw.addEventListener("afterprint",cleanup,{once:true});
+      setTimeout(()=>{try{pw.focus();pw.print();stat("Print dialog opened.")}catch(error){stat("Could not open the print dialog. Please try again.");cleanup()}},250);
+    }catch(error){stat("Could not prepare the report for printing.");cleanup()}
+  },{once:true});
+  frame.srcdoc=doc;
+  setTimeout(()=>{if(frame.isConnected)cleanup()},120000);
 }
 function renderRep(){
   const r=repRows(),ni=r.filter(x=>x.type==="IN").length,no=r.length-ni,reportSections=rc==="ALL"?[]:[...new Set([...(SUBS[+rc]||[]),...S.items.flatMap(i=>itemAssignments(i).filter(a=>a.cat===+rc&&a.sub).map(a=>a.sub))])];
