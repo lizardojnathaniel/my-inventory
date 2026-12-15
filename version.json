@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.15.6",
+  "version": "2026.12.15.7",
   "updated_at": "2026-12-15",
-  "notes": "Fix batch-withdraw numeric keypad input and launch camera after quantity confirmation."
+  "notes": "Fix iPhone Safari camera startup for batch barcode scanning."
 }
