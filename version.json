@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.16.1",
+  "version": "2026.12.16.2",
   "updated_at": "2026-12-16",
-  "notes": "Use one global search; selecting a result opens its primary assigned tab and section."
+  "notes": "Fix item renaming, including keeping the same name, and suggest previously used brands while typing."
 }
