@@ -676,10 +676,11 @@ function render(){
 window.selectInventoryItem=function(id){
   const item=find(String(id));
   if(!item)return;
-  /* Search results are global. Navigate to the item's assigned tab/section, then show it in that tab's normal list. */
-  cat=Number.isInteger(Number(item.cat))?Number(item.cat):-1;
-  sub=item.sub||"ALL";
-  sub2=item.sub2||"ALL";
+  /* Global search results navigate to the item's primary assigned tab and section. */
+  const destination=itemAssignments(item)[0]||{cat:-1,sub:"",sub2:""};
+  cat=Number.isInteger(Number(destination.cat))?Number(destination.cat):-1;
+  sub=destination.sub||"ALL";
+  sub2=destination.sub2||"ALL";
   q="";
   if($("q"))$("q").value="";
   sel=item.id;
@@ -2183,7 +2184,7 @@ async function reauth(){
   setInterval(()=>{reauth();if(role==="master"&&DB){if(pend())queueSync();pushCfg()}},30000);
 })();
 render();
-const APP_VERSION="2026.12.15.9";
+const APP_VERSION="2026.12.16.1";
 let updateDismissed=false,updateChecking=false;
 const GITHUB_RAW="https://raw.githubusercontent.com/lizardojnathaniel/my-inventory/main/";
 const LOCAL_HTML=location.protocol==="file:";
