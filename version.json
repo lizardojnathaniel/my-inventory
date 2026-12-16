@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.16.1",
+  "version": "2026.12.15.9",
   "updated_at": "2026-12-16",
-  "notes": "Add a separate search field inside the selected inventory tab for tab-only searching in HTML and desktop."
+  "notes": "Automatically synchronized with the HTML app version."
 }
