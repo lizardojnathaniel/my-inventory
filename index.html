@@ -676,10 +676,12 @@ function render(){
 window.selectInventoryItem=function(id){
   const item=find(String(id));
   if(!item)return;
-  /* A global-search result may belong to another tab: switch to its primary tab before opening details. */
+  /* Search results are global. Navigate to the item's assigned tab/section, then show it in that tab's normal list. */
   cat=Number.isInteger(Number(item.cat))?Number(item.cat):-1;
   sub=item.sub||"ALL";
   sub2=item.sub2||"ALL";
+  q="";
+  if($("q"))$("q").value="";
   sel=item.id;
   armed=null;
   render();
