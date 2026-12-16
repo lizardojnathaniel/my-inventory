@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.16.2",
+  "version": "2026.12.15.9",
   "updated_at": "2026-12-16",
-  "notes": "Keep one global search. Selecting a search result navigates to its assigned inventory tab and section, clears the global query, and opens item details."
+  "notes": "Automatically synchronized with the HTML app version."
 }
