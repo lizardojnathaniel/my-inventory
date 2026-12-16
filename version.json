@@ -1,5 +1,5 @@
 {
   "version": "2026.12.16.2",
   "updated_at": "2026-12-16",
-  "notes": "Fix item renaming, including keeping the same name, and suggest previously used brands while typing."
+  "notes": "Fix item rename when the selected item is compared against legacy IDs; preserve the current name without a duplicate warning."
 }
