@@ -629,7 +629,7 @@ document.addEventListener("click",function(e){
 <script>
 const CATS=["Accumulator","Drawworks","Mud Pump","Mud System","BOP","SCR","Top Drive & ST80","Lift","Handling Tools & Rotating","Generator","Electrical","Consumables"];
 const K="rig-inv-v1";
-let S={items:[]},cat=-1,sel=null,q="",armed=null;
+let S={items:[]},cat=-1,sel=null,q="",tabQ="",armed=null;
 try{const r=localStorage.getItem(K);if(r)S=JSON.parse(r)}catch(e){}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}queueSync()};
 const $=id=>document.getElementById(id);
@@ -803,11 +803,11 @@ document.addEventListener("click",e=>{
 /* Core inventory interactions: shared by the browser and Electron desktop app. */
 document.addEventListener("click",e=>{
   const tab=e.target.closest("#tabs [data-tab]");
-  if(tab){cat=Number(tab.dataset.tab);sub="ALL";sub2="ALL";armed=null;render();return}
+  if(tab){cat=Number(tab.dataset.tab);sub="ALL";sub2="ALL";tabQ="";armed=null;render();return}
   const sectionTab=e.target.closest("#list [data-sub]");
-  if(sectionTab){sub=sectionTab.dataset.sub;sub2="ALL";sel=null;armed=null;render();return}
+  if(sectionTab){sub=sectionTab.dataset.sub;sub2="ALL";tabQ="";sel=null;armed=null;render();return}
   const nestedTab=e.target.closest("#list [data-sub2]");
-  if(nestedTab){sub2=nestedTab.dataset.sub2;sel=null;armed=null;render();return}
+  if(nestedTab){sub2=nestedTab.dataset.sub2;tabQ="";sel=null;armed=null;render();return}
   const action=e.target.closest("#list [data-act], #det [data-act]");
   if(!action)return;
   const act=action.dataset.act;
@@ -856,15 +856,33 @@ document.addEventListener("keydown",e=>{
 
 function renderList(){
   const searchWords=String(q||"").toLowerCase().trim().split(/[\\s,]+/).filter(Boolean);
-  const items=S.items.filter(x=>{const searching=searchWords.length>0;const belongs=cat===-1||assignedToTab(x,cat);if(!searching&&!belongs)return false;if(!searching&&cat!==-1){if(sub==="NONE"){if(!itemAssignments(x).some(a=>a.cat===cat&&!a.sub))return false;}else if(sub!=="ALL"){if(!assignedToSection(x,cat,sub))return false;if(sub2!=="ALL"&&!assignedToSub2(x,cat,sub,sub2==="NONE"?"":sub2))return false;}}const haystack=(x.name+" "+(x.brand||"")+" "+(x.jde||"")+" "+(x.pn||"")+" "+(x.loc||"")+" "+(x.bc||"")+" "+itemAssignments(x).map(a=>CATS[a.cat]+(a.sub?" / "+a.sub:"")+(a.sub2?" / "+a.sub2:"")).join(" ")+" "+(Array.isArray(x.equivalents)?x.equivalents.map(id=>find(id)).filter(Boolean).map(z=>z.name+" "+(z.pn||"")).join(" "):"")).toLowerCase();if(searchWords.some(w=>!haystack.includes(w)))return false;return true;}).sort(cmpItems)
+  const tabSearchWords=String(tabQ||"").toLowerCase().trim().split(/[\\s,]+/).filter(Boolean);
+  const items=S.items.filter(x=>{
+    const belongs=cat===-1||assignedToTab(x,cat);
+    if(tabSearchWords.length&&!belongs)return false;
+    if(!searchWords.length&&!belongs)return false;
+    if(!searchWords.length&&cat!==-1){
+      if(sub==="NONE"){if(!itemAssignments(x).some(a=>a.cat===cat&&!a.sub))return false;}
+      else if(sub!=="ALL"){
+        if(!assignedToSection(x,cat,sub))return false;
+        if(sub2!=="ALL"&&!assignedToSub2(x,cat,sub,sub2==="NONE"?"":sub2))return false;
+      }
+    }
+    const haystack=(x.name+" "+(x.brand||"")+" "+(x.jde||"")+" "+(x.pn||"")+" "+(x.loc||"")+" "+(x.bc||"")+" "+itemAssignments(x).map(a=>CATS[a.cat]+(a.sub?" / "+a.sub:"")+(a.sub2?" / "+a.sub2:"")).join(" ")+" "+(Array.isArray(x.equivalents)?x.equivalents.map(id=>find(id)).filter(Boolean).map(z=>z.name+" "+(z.pn||"")).join(" "):"")).toLowerCase();
+    if(searchWords.some(w=>!haystack.includes(w))||tabSearchWords.some(w=>!haystack.includes(w)))return false;
+    return true;
+  }).sort(cmpItems);
   shown=items;
   $("list").innerHTML=`<img class="logo pronly" src="${LOGO}" alt="PIONEER 1">
   <h2>${cat===-1?"All Items (A to Z)":esc(CATS[cat])}</h2>
   ${SUBS[cat]?subBar():""}
+  <div class="row noprint" style="margin:10px 0;align-items:center">
+    <input id="tabq" type="search" value="${esc(tabQ)}" placeholder="Search within ${cat===-1?"All Items":esc(CATS[cat])}..." aria-label="Search within selected tab" style="flex:1 1 240px;min-width:0">
+  </div>
   <p class="pronly">Stock list as of ${today()}${SUBS[cat]&&sub!=="ALL"?", "+esc(sub==="NONE"?"Others":sub):""}</p>
   <div class="row noprint"><button data-act="sprint">Print stock list</button><button data-act="scsv">Export stock CSV</button><button class="mo" data-act="mkbc">Make barcodes</button><button class="mo" data-act="plabels">Print labels</button><label>Sort <select id="srt"><option value="def"${sortBy==="def"?" selected":""}>Default</option><option value="name"${sortBy==="name"?" selected":""}>Name (A-Z)</option><option value="loc"${sortBy==="loc"?" selected":""}>Location</option><option value="stock"${sortBy==="stock"?" selected":""}>Stock (low to high)</option></select></label></div>
   <div class="row noprint mo" style="align-items:center"><strong style="flex:1 1 100%">Add a new item</strong>${cat===-1?`<select id="nc" aria-label="Inventory tab">${CATS.map((c,k)=>isDel(k)?"":`<option value="${k}">${esc(c)}</option>`).join("")}</select>`:""}<input id="nn" placeholder="New item name" aria-label="Item name"><input id="nbrand" placeholder="Brand (optional)" aria-label="Brand"><input id="njde" placeholder="JDE number (optional)" aria-label="JDE number"><input id="nu" placeholder="Unit (pcs, set…)" aria-label="Unit"><input id="np" placeholder="Part no. (optional)" aria-label="Part number"><input id="nl" placeholder="Location (optional)" aria-label="Location"><input id="nb" placeholder="Barcode (optional)" aria-label="Barcode"><button data-act="scanadd">Scan</button><input id="no" type="number" min="0" placeholder="Opening stock" aria-label="Opening stock"><input id="nd" type="date" value="${today()}" aria-label="Date added" title="Date added"><button class="p" data-act="add">Add item</button></div>
-  ${items.length?`<div class="scroll"><table><thead><tr><th>Item</th><th class="n">In stock</th></tr></thead><tbody>${items.map((i,ix)=>grpHdr(items,ix)+`<tr class="it${i.id===sel?" sel":""}" tabindex="0" role="button" aria-label="View details for ${esc(i.name)}" data-item="${i.id}"><td>${esc(i.name)}${i.brand?` <span class="mu">Brand: ${esc(i.brand)}</span>`:""}${i.jde?` <span class="mu">JDE: ${esc(i.jde)}</span>`:""}${i.pn?` <span class="mu">P/N ${esc(i.pn)}</span>`:""}${i.loc?` <span class="mu">Loc: ${esc(i.loc)}</span>`:""}${cat===-1?` <span class="mu">${esc(CATS[i.cat])}${i.sub?" / "+esc(i.sub):""}</span>`:""}</td><td class="n">${bal(i)} <span class="mu">${esc(unitFor(bal(i),i.unit))}</span></td></tr>`).join("")}</tbody></table></div>`:`<p class="mu">${q?"No items match your search.":"No items in this tab yet. Add the first item above."}</p>`}`;
+  ${items.length?`<div class="scroll"><table><thead><tr><th>Item</th><th class="n">In stock</th></tr></thead><tbody>${items.map((i,ix)=>grpHdr(items,ix)+`<tr class="it${i.id===sel?" sel":""}" tabindex="0" role="button" aria-label="View details for ${esc(i.name)}" data-item="${i.id}"><td>${esc(i.name)}${i.brand?` <span class="mu">Brand: ${esc(i.brand)}</span>`:""}${i.jde?` <span class="mu">JDE: ${esc(i.jde)}</span>`:""}${i.pn?` <span class="mu">P/N ${esc(i.pn)}</span>`:""}${i.loc?` <span class="mu">Loc: ${esc(i.loc)}</span>`:""}${cat===-1?` <span class="mu">${esc(CATS[i.cat])}${i.sub?" / "+esc(i.sub):""}</span>`:""}</td><td class="n">${bal(i)} <span class="mu">${esc(unitFor(bal(i),i.unit))}</span></td></tr>`).join("")}</tbody></table></div>`:`<p class="mu">${(q||tabQ)?"No items match your search in this view.":"No items in this tab yet. Add the first item above."}</p>`}`;
 }
 function renderDet(){
   const i=find(sel);
@@ -1390,7 +1408,14 @@ document.addEventListener("click",e=>{
   }
   else if(t.dataset.bsave)saveBatch();
 });
-document.addEventListener("input",e=>{if(e.target&&e.target.id==="q"){q=e.target.value;renderList();}});
+document.addEventListener("input",e=>{
+  if(e.target&&e.target.id==="q"){q=e.target.value;renderList();return}
+  if(e.target&&e.target.id==="tabq"){
+    const field=e.target,start=field.selectionStart,end=field.selectionEnd;
+    tabQ=field.value;renderList();
+    const next=$("tabq");if(next){next.focus();try{next.setSelectionRange(start,end)}catch(_){}}
+  }
+});
 document.addEventListener("input",e=>{
   const id=e.target.id,d=e.target.dataset;
   if(id==="bwho")bh.w=e.target.value;
