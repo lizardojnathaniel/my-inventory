@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.15.9",
-  "updated_at": "2026-12-15",
-  "notes": "Make successful barcode scan confirmation an alarm-style triple tone."
+  "version": "2026.12.16.1",
+  "updated_at": "2026-12-16",
+  "notes": "Add a separate search field inside the selected inventory tab for tab-only searching in HTML and desktop."
 }
