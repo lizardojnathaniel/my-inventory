@@ -754,7 +754,7 @@ document.addEventListener("click",e=>{
   }catch(err){console.error("Stock entry save failed",err);const box=$("err");if(box)box.textContent="Could not save this entry. Please try again.";stat("Could not save the stock entry.");}
 },true);
 
-/* Reliable item rename control: allow keeping the current name, reject collisions with other items in the same tab. */
+/* Reliable item rename control: same names are allowed for distinct part numbers; identical or both-empty part numbers are duplicates. */
 document.addEventListener("click",e=>{
   const btn=e.target instanceof Element ? e.target.closest('#det [data-act="renameitem"]') : null;
   if(!btn)return;
@@ -773,7 +773,15 @@ document.addEventListener("click",e=>{
     field?.focus();
     return;
   }
-  const collision=S.items.find(x=>String(x.id)!==String(item.id)&&+x.cat===+item.cat&&normalize(x.name)===normalize(name));
+  const candidatePartNumber=normalize(item.pn);
+  const collision=S.items.find(x=>{
+    if(String(x.id)===String(item.id)||+x.cat!==+item.cat||normalize(x.name)!==normalize(name))return false;
+    const otherPartNumber=normalize(x.pn);
+    /* Same-name items are allowed when their part numbers differ, or when
+       only one item has a part number. A duplicate is blocked only when
+       both part numbers are identical, including both being blank. */
+    return candidatePartNumber===otherPartNumber;
+  });
   if(collision){
     stat("Another item in this tab already uses that name.");
     field?.focus();field?.select();return;
