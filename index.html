@@ -763,14 +763,24 @@ document.addEventListener("click",e=>{
   const item=find(sel);if(!item)return;
   const field=$("renameItemName"),name=(field?.value||"").trim();
   if(!name){stat("Enter an item name first.");field?.focus();return}
-  const same=name.toLocaleLowerCase()===String(item.name||"").trim().toLocaleLowerCase();
-  if(!same&&S.items.some(x=>x.id!==item.id&&+x.cat===+item.cat&&String(x.name||"").trim().toLocaleLowerCase()===name.toLocaleLowerCase())){
-    stat("Another item in this tab already uses that name.");field?.focus();field?.select();return;
+  const oldName=String(item.name||"").trim();
+  const normalize=value=>String(value||"").trim().normalize("NFKC").toLocaleLowerCase();
+  const same=normalize(name)===normalize(oldName);
+  /* An unchanged name is always valid. Compare IDs as strings so imported
+     legacy records with numeric IDs cannot collide with the selected item. */
+  if(same){
+    stat("Item name unchanged.");
+    field?.focus();
+    return;
   }
-  const oldName=item.name;
+  const collision=S.items.find(x=>String(x.id)!==String(item.id)&&+x.cat===+item.cat&&normalize(x.name)===normalize(name));
+  if(collision){
+    stat("Another item in this tab already uses that name.");
+    field?.focus();field?.select();return;
+  }
   item.name=name;
   save();render();
-  stat(same?"Item name unchanged.":"Item renamed from "+oldName+" to "+name+".");
+  stat("Item renamed from "+oldName+" to "+name+".");
 },true);
 
 /* Reliable item-remarks controls: open, save, cancel and delete. */
