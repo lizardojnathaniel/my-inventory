@@ -1172,11 +1172,11 @@ async function readWorkbook(buf){
 }
 $("xex").onclick=()=>{
   const items=[...S.items].sort((a,b)=>a.cat-b.cat||a.name.localeCompare(b.name));
-  const I=[["ID","Tab","Section","Item","Brand","JDE No.","Part No.","Location","Barcode","Unit","Current Stock"]];
-  items.forEach(i=>I.push([i.id,CATS[i.cat]||"",i.sub||"",i.name,i.brand||"",i.jde||"",i.pn||"",i.loc||"",i.bc||"",i.unit||"pcs",bal(i)]));
-  const T=[["Item ID","Tab","Section","Item","Date","Type","Qty","Unit","Name","Remarks"]];
-  items.forEach(i=>[...(i.tx||[])].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0).forEach(t=>T.push([i.id,CATS[i.cat]||"",i.sub||"",i.name,t.d,t.type==="IN"?"Stock in":"Stock out",t.q,i.unit||"pcs",t.w||"",t.n||""])));
-  saveAs(makeXlsx([["Items",I,[10,22,20,34,22,14,18,22,20,10,16],"items"],["Transactions",T,[10,22,20,34,14,14,10,10,22,36],"transactions"]]),"Pioneer-1-Warehouse-Inventory.xlsx","rig-excel","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",".xlsx");
+  const I=[["Tab","Section","Item","Brand","JDE No.","Part No.","Location","Unit","Current Stock"]];
+  items.forEach(i=>I.push([CATS[i.cat]||"",i.sub||"",i.name,i.brand||"",i.jde||"",i.pn||"",i.loc||"",i.unit||"pcs",bal(i)]));
+  const T=[["Tab","Section","Item","Part No.","Date","Type","Qty","Unit","Name","Remarks"]];
+  items.forEach(i=>[...(i.tx||[])].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0).forEach(t=>T.push([CATS[i.cat]||"",i.sub||"",i.name,i.pn||"",t.d,t.type==="IN"?"Stock in":"Stock out",t.q,i.unit||"pcs",t.w||"",t.n||""])));
+  saveAs(makeXlsx([["Items",I,[22,20,36,22,14,20,22,12,16],"items"],["Transactions",T,[22,20,36,20,14,14,10,12,22,36],"transactions"]]),"Pioneer-1-Warehouse-Inventory.xlsx","rig-excel","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",".xlsx");
 };
 async function parseX(buf){
   const sheets=await readWorkbook(buf);
@@ -2222,7 +2222,7 @@ async function reauth(){
   setInterval(()=>{reauth();if(role==="master"&&DB){if(pend())queueSync();pushCfg()}},30000);
 })();
 render();
-const APP_VERSION="2026.12.17.1";
+const APP_VERSION="2026.12.17.2";
 let updateDismissed=false,updateChecking=false;
 const GITHUB_RAW="https://raw.githubusercontent.com/lizardojnathaniel/my-inventory/main/";
 const LOCAL_HTML=location.protocol==="file:";
