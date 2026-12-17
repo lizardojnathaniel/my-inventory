@@ -604,6 +604,22 @@ body.view #det .viewmeta{
 <script>
 /* Keep login role navigation responsive even if later inventory initialization fails. */
 document.addEventListener("click",function(e){
+  const login=e.target instanceof Element?e.target.closest("#gok,#gvok"):null;
+  if(login){
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const fn=login.id==="gok"?(window.__rigTryPw||window.tryPw):(window.__rigTryView||window.tryView);
+    if(typeof fn==="function")Promise.resolve(fn()).catch(err=>{
+      console.error("Login action failed",err);
+      const box=document.getElementById(login.id==="gok"?"ge":"gve");
+      if(box)box.textContent="Login could not start. Please refresh the page and try again.";
+    });
+    else{
+      const box=document.getElementById(login.id==="gok"?"ge":"gve");
+      if(box)box.textContent="Login is still initializing. Refresh the page and try again.";
+    }
+    return;
+  }
   const b=e.target instanceof Element?e.target.closest("#gm,#gv,#gb,#gvb"):null;
   if(!b)return;
   e.preventDefault();
@@ -2064,6 +2080,7 @@ async function tryPw(){
   try{await AUTH.signInWithEmailAndPassword(em,pw);try{localStorage.setItem("rig-master-email",em)}catch(e){}saveCred("m",em,pw);listen();enter("master")}
   catch(e){const c=e&&e.code||"";if(c==="auth/network-request-failed"){await offline();return}er.textContent=c==="auth/too-many-requests"?"Too many attempts. Wait a few minutes and try again.":/invalid|wrong-password|user-not-found/.test(c)?"Wrong email or password.":"Sign-in problem ("+c+").";$("gp").select()}
 }
+window.__rigTryPw=tryPw;
 async function tryView(){
   const pw=$("gvp").value,er=$("gve");er.textContent="";
   if(!pw){er.textContent="Enter the password.";return}
@@ -2075,6 +2092,7 @@ async function tryView(){
   try{await AUTH.signInWithEmailAndPassword(VIEWER_EMAIL,pw);saveCred("v",VIEWER_EMAIL,pw);listen();enter("view")}
   catch(e){const c=e&&e.code||"";if(c==="auth/network-request-failed"){await offline();return}er.textContent=c==="auth/too-many-requests"?"Too many attempts. Wait a few minutes and try again.":/invalid|wrong-password|user-not-found/.test(c)?"Wrong password.":"Sign-in problem ("+c+").";$("gvp").select()}
 }
+window.__rigTryView=tryView;
 $("gok").onclick=tryPw;
 $("gp").addEventListener("keydown",e=>{if(e.key==="Enter")tryPw()});
 $("out").onclick=()=>{if(typeof reqStop==="function")reqStop();unlisten();fbSignOut();pwMem=null;leaveFile();plan=null;$("ib").hidden=true;role=null;armed=null;sel=null;showView("inv");bl=[];document.body.classList.add("locked");document.body.classList.remove("view");$("gp").value="";$("g2").hidden=true;$("g3").hidden=true;$("gvp").value="";$("g1").hidden=false;$("gate").hidden=false};
