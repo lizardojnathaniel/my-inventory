@@ -2246,6 +2246,12 @@ let updateDismissed=false,updateChecking=false;
 const GITHUB_RAW="https://raw.githubusercontent.com/lizardojnathaniel/my-inventory/main/";
 const LOCAL_HTML=location.protocol==="file:";
 async function checkAppUpdate(){
+ // Electron desktop uses its own installer updater. Suppress the HTML/PWA
+ // notice here to prevent stale cached app shells from repeatedly prompting.
+ if(window.pioneerUpdater){
+  $("app-update").hidden=true;
+  return;
+ }
  if(updateChecking||(!LOCAL_HTML&&!/^https?:/.test(location.protocol)))return;
  updateChecking=true;
  try{
