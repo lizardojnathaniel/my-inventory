@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.17.2",
+  "version": "2026.12.17.3",
   "updated_at": "2026-12-17",
-  "notes": "Automatically synchronized with the HTML app version."
+  "notes": "Fixed a JavaScript syntax error that prevented login and app startup."
 }
