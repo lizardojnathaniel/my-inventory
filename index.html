@@ -644,6 +644,9 @@ document.addEventListener("click",function(e){
 
 <script>
 const CATS=["Accumulator","Drawworks","Mud Pump","Mud System","BOP","SCR","Top Drive & ST80","Lift","Handling Tools & Rotating","Generator","Electrical","Consumables"];
+let CAT_ORDER=CATS.map((_,i)=>i);
+const orderedCatIndexes=()=>{const seen=new Set();return [...CAT_ORDER,...CATS.map((_,i)=>i)].filter(i=>Number.isInteger(i)&&i>=0&&i<CATS.length&&!seen.has(i)&&!seen.add(i))};
+const alphaNames=a=>[...a].sort((x,y)=>String(x).localeCompare(String(y),undefined,{sensitivity:"base"}));
 const K="rig-inv-v1";
 let S={items:[]},cat=-1,sel=null,q="",armed=null;
 try{const r=localStorage.getItem(K);if(r)S=JSON.parse(r)}catch(e){}
@@ -680,7 +683,7 @@ function tabBar(){
   let rq="";
   if(role==="master"&&REQ.length){const n=REQ.filter(r=>r.status==="pending"||r.status==="preparing"||r.status==="ready").length;rq=`<button class="tab" role="tab" data-reqtab="1">Requests${n?`<span>${n}</span>`:""}</button>`}
   else if(role==="view"&&myIds.length){const n=Object.values(MYREQ).filter(r=>r.status!=="served"&&r.status!=="cancelled"&&r.items.some(x=>x.ready)).length;rq=`<button class="tab" role="tab" data-reqtab="1">My requests${n?`<span>${n} ready</span>`:""}</button>`}
-  return `<button class="tab${cat===-1?" on":""}" role="tab" data-tab="-1">All Items<span>${S.items.length}</span></button>`+CATS.map((c,i)=>isDel(i)?"":`<button class="tab${i===cat?" on":""}" role="tab" data-tab="${i}">${esc(c)}<span>${S.items.filter(x=>assignedToTab(x,i)).length}</span></button>`).join("")+rq;
+  return `<button class="tab${cat===-1?" on":""}" role="tab" data-tab="-1">All Items<span>${S.items.length}</span></button>`+orderedCatIndexes().map(i=>{const c=CATS[i];return isDel(i)?"":`<button class="tab${i===cat?" on":""}" role="tab" data-tab="${i}">${esc(c)}<span>${S.items.filter(x=>assignedToTab(x,i)).length}</span></button>`}).join("")+rq;
 }
 
 function render(){
@@ -731,7 +734,9 @@ document.addEventListener("click",e=>{
     if(barcode&&S.items.some(i=>String(i.bc||"").trim().toLowerCase()===barcode.toLowerCase())){stat("That barcode is already assigned to another item.");get("nb")?.focus();return}
     const opening=Math.max(0,Math.floor(Number(get("no")?.value)||0));
     const date=get("nd")?.value||today();
-    const item={id:uid(),cat:newCat,name,brand:(get("nbrand")?.value||"").trim(),jde:(get("njde")?.value||"").trim(),unit:(get("nu")?.value||"").trim()||"pcs",pn:(get("np")?.value||"").trim(),loc:(get("nl")?.value||"").trim(),bc:barcode,sub:"",sub2:"",tx:[]};
+    const currentSection=newCat===cat&&sub!=="ALL"&&sub!=="NONE"?sub:"";
+    const currentSubTab=currentSection&&sub2!=="ALL"&&sub2!=="NONE"?sub2:"";
+    const item={id:uid(),cat:newCat,name,brand:(get("nbrand")?.value||"").trim(),jde:(get("njde")?.value||"").trim(),unit:(get("nu")?.value||"").trim()||"pcs",pn:(get("np")?.value||"").trim(),loc:(get("nl")?.value||"").trim(),bc:barcode,sub:currentSection,sub2:currentSubTab,tx:[]};
     if(opening>0)item.tx.push({id:uid(),type:"IN",q:opening,d:date,w:"",n:"Opening stock"});
     S.items.push(item);sel=item.id;cat=newCat;sub="ALL";sub2="ALL";armed=null;
     save();render();stat("Item added: "+name);
@@ -1308,7 +1313,7 @@ function assignmentPicker(item,mode){
   return `<div id="${mode==="new"?"newassigns":"editassigns"}" style="width:100%;margin:10px 0"><h3>Choose additional tabs or sections</h3><p class="mu">Select where else this item should appear. Its stock balance stays the same.</p>${cats}</div>`;
 }
 
-function subBar(){const all=S.items.filter(x=>assignedToTab(x,cat));const sections=[...new Set([...(SUBS[cat]||[]),...all.flatMap(x=>itemAssignments(x).filter(a=>a.cat===cat&&a.sub).map(a=>a.sub))])];const o=[["ALL","All",all.length],...sections.map(section=>[section,section,all.filter(x=>assignedToSection(x,cat,section)).length])];const un=all.filter(x=>itemAssignments(x).some(a=>a.cat===cat&&!a.sub)).length;if(un)o.push(["NONE","Others",un]);const top=`<div class="row noprint">${o.map(([v,n,c])=>`<button class="${v===sub?"p":""}" data-sub="${esc(v)}">${esc(n)} ${c}</button>`).join("")}</div>`;if(sub==="ALL"||sub==="NONE")return top;const children=[...new Set([...(SUB2S[cat]&&SUB2S[cat][sub]||[]),...all.flatMap(x=>itemAssignments(x).filter(a=>a.cat===cat&&a.sub===sub&&a.sub2).map(a=>a.sub2))])];if(!children.length)return top;const nested=[["ALL","All sub-tabs",all.filter(x=>assignedToSection(x,cat,sub)).length],...children.map(child=>[child,child,all.filter(x=>assignedToSub2(x,cat,sub,child)).length])];const noChild=all.filter(x=>itemAssignments(x).some(a=>a.cat===cat&&a.sub===sub&&!a.sub2)).length;if(noChild)nested.push(["NONE","Others",noChild]);return top+`<div class="row noprint" style="margin:6px 0 10px 16px">${nested.map(([v,n,c])=>`<button class="${v===sub2?"p":""}" data-sub2="${esc(v)}">${esc(n)} ${c}</button>`).join("")}</div>`}
+function subBar(){const all=S.items.filter(x=>assignedToTab(x,cat));const sections=alphaNames([...new Set([...(SUBS[cat]||[]),...all.flatMap(x=>itemAssignments(x).filter(a=>a.cat===cat&&a.sub).map(a=>a.sub))])]);const o=[["ALL","All",all.length],...sections.map(section=>[section,section,all.filter(x=>assignedToSection(x,cat,section)).length])];const un=all.filter(x=>itemAssignments(x).some(a=>a.cat===cat&&!a.sub)).length;if(un)o.push(["NONE","Others",un]);const top=`<div class="row noprint">${o.map(([v,n,c])=>`<button class="${v===sub?"p":""}" data-sub="${esc(v)}">${esc(n)} ${c}</button>`).join("")}</div>`;if(sub==="ALL"||sub==="NONE")return top;const children=alphaNames([...new Set([...(SUB2S[cat]&&SUB2S[cat][sub]||[]),...all.flatMap(x=>itemAssignments(x).filter(a=>a.cat===cat&&a.sub===sub&&a.sub2).map(a=>a.sub2))])]);if(!children.length)return top;const nested=[["ALL","All sub-tabs",all.filter(x=>assignedToSection(x,cat,sub)).length],...children.map(child=>[child,child,all.filter(x=>assignedToSub2(x,cat,sub,child)).length])];const noChild=all.filter(x=>itemAssignments(x).some(a=>a.cat===cat&&a.sub===sub&&!a.sub2)).length;if(noChild)nested.push(["NONE","Others",noChild]);return top+`<div class="row noprint" style="margin:6px 0 10px 16px">${nested.map(([v,n,c])=>`<button class="${v===sub2?"p":""}" data-sub2="${esc(v)}">${esc(n)} ${c}</button>`).join("")}</div>`}
 function detHtml(i,rows){
  const sum=a=>a.reduce((x,t)=>x+t.q,0),u=n=>esc(unitFor(n,i.unit));
  if(!rows.length)return `<h3>Details</h3><p class="mu">No entries in this date range.</p>`;
@@ -1491,13 +1496,14 @@ function grpHdr(L,ix){
 const BASE_TABS=12;
 const DELT=[],TRASH=[];
 const isDel=i=>DELT.includes(i);
-function cfgObj(){const m={};Object.keys(SUBS).forEach(k=>{m[k]=[...SUBS[k]]});const n={};Object.keys(SUB2S).forEach(k=>{n[k]={};Object.keys(SUB2S[k]).forEach(j=>{n[k][j]=[...SUB2S[k][j]]})});return{cats:[...CATS],subs:m,sub2s:n,del:[...DELT],trash:[...TRASH]}}
+function cfgObj(){const m={};Object.keys(SUBS).forEach(k=>{m[k]=[...SUBS[k]]});const n={};Object.keys(SUB2S).forEach(k=>{n[k]={};Object.keys(SUB2S[k]).forEach(j=>{n[k][j]=[...SUB2S[k][j]]})});return{cats:[...CATS],order:orderedCatIndexes(),subs:m,sub2s:n,del:[...DELT],trash:[...TRASH]}}
 function applyCfg(c){
   if(!c||!Array.isArray(c.cats)||c.cats.length<BASE_TABS)return;
   CATS.length=0;c.cats.forEach(x=>CATS.push(String(x)));
+  const savedOrder=Array.isArray(c.order)?c.order.map(Number):[];CAT_ORDER=[...savedOrder,...CATS.map((_,i)=>i)].filter((v,i,a)=>Number.isInteger(v)&&v>=0&&v<CATS.length&&a.indexOf(v)===i);
   Object.keys(SUBS).forEach(k=>delete SUBS[k]);
-  Object.entries(c.subs||{}).forEach(([k,v])=>{if(Array.isArray(v)&&v.length)SUBS[+k]=v.map(String)});
-  Object.keys(SUB2S).forEach(k=>delete SUB2S[k]);Object.entries(c.sub2s||{}).forEach(([k,v])=>{if(v&&typeof v==="object"){SUB2S[+k]={};Object.entries(v).forEach(([j,a])=>{if(Array.isArray(a)&&a.length)SUB2S[+k][j]=a.map(String)})}});
+  Object.entries(c.subs||{}).forEach(([k,v])=>{if(Array.isArray(v)&&v.length)SUBS[+k]=alphaNames(v.map(String))});
+  Object.keys(SUB2S).forEach(k=>delete SUB2S[k]);Object.entries(c.sub2s||{}).forEach(([k,v])=>{if(v&&typeof v==="object"){SUB2S[+k]={};Object.entries(v).forEach(([j,a])=>{if(Array.isArray(a)&&a.length)SUB2S[+k][j]=alphaNames(a.map(String))})}});
   DELT.length=0;(c.del||[]).forEach(n=>DELT.push(+n));TRASH.length=0;(c.trash||[]).forEach(t=>TRASH.push(t));
   if(cat>=0&&isDel(cat))cat=-1;
   if(cat>=CATS.length)cat=0;
@@ -1528,13 +1534,14 @@ function cfgListen(){
 let tmMsg="",tmArm="",tmUndo="";
 const dupName=(arr,n,skip)=>arr.some((x,i)=>x!=null&&i!==skip&&String(x).toLowerCase()===n.toLowerCase());
 const liveCats=()=>CATS.map((c,i)=>isDel(i)?null:c);
-function addTab(n){n=n.trim();if(!n)return"Enter a tab name.";if(dupName(liveCats(),n,-1))return"A tab with that name already exists.";CATS.push(n);cfgSave();return""}
+function addTab(n){n=n.trim();if(!n)return"Enter a tab name.";if(dupName(liveCats(),n,-1))return"A tab with that name already exists.";CATS.push(n);CAT_ORDER.push(CATS.length-1);cfgSave();return""}
+function moveTab(i,delta){const live=orderedCatIndexes().filter(k=>!isDel(k)),p=live.indexOf(i),to=p+delta;if(p<0||to<0||to>=live.length)return;[live[p],live[to]]=[live[to],live[p]];let at=0;CAT_ORDER=CAT_ORDER.map(k=>isDel(k)?k:live[at++]);cfgSave();}
 function renameTab(i,n){n=n.trim();if(!n)return"Enter a tab name.";if(dupName(liveCats(),n,i))return"A tab with that name already exists.";CATS[i]=n;cfgSave();return""}
-function addSub(i,n){n=n.trim();if(!n)return"Enter a section name.";const L=SUBS[i]||[];if(dupName(L,n,-1))return"That section already exists in this tab.";SUBS[i]=[...L,n];sub="ALL";sub2="ALL";cfgSave();return""}
-function addSub2(i,p,n){n=n.trim();if(!n)return"Enter a sub-tab name.";const L=SUB2S[i]&&SUB2S[i][p]||[];if(dupName(L,n,-1))return"That sub-tab already exists in this section.";if(!SUB2S[i])SUB2S[i]={};SUB2S[i][p]=[...L,n];sub=p;sub2="ALL";cfgSave();return""}
-function renameSub2(i,p,j,n){n=n.trim();if(!n)return"Enter a sub-tab name.";const L=SUB2S[i]&&SUB2S[i][p]||[];if(dupName(L,n,j))return"That sub-tab already exists in this section.";const old=L[j];L[j]=n;S.items.forEach(x=>{if(x.cat===i&&x.sub===p&&x.sub2===old)x.sub2=n;if(Array.isArray(x.assignments))x.assignments.forEach(a=>{if(+a.cat===i&&String(a.sub||"")===p&&String(a.sub2||"")===old)a.sub2=n})});cfgSave();save();return""}
+function addSub(i,n){n=n.trim();if(!n)return"Enter a section name.";const L=SUBS[i]||[];if(dupName(L,n,-1))return"That section already exists in this tab.";SUBS[i]=alphaNames([...L,n]);sub="ALL";sub2="ALL";cfgSave();return""}
+function addSub2(i,p,n){n=n.trim();if(!n)return"Enter a sub-tab name.";const L=SUB2S[i]&&SUB2S[i][p]||[];if(dupName(L,n,-1))return"That sub-tab already exists in this section.";if(!SUB2S[i])SUB2S[i]={};SUB2S[i][p]=alphaNames([...L,n]);sub=p;sub2="ALL";cfgSave();return""}
+function renameSub2(i,p,j,n){n=n.trim();if(!n)return"Enter a sub-tab name.";const L=SUB2S[i]&&SUB2S[i][p]||[];if(dupName(L,n,j))return"That sub-tab already exists in this section.";const old=L[j];L[j]=n;SUB2S[i][p]=alphaNames(L);S.items.forEach(x=>{if(x.cat===i&&x.sub===p&&x.sub2===old)x.sub2=n;if(Array.isArray(x.assignments))x.assignments.forEach(a=>{if(+a.cat===i&&String(a.sub||"")===p&&String(a.sub2||"")===old)a.sub2=n})});cfgSave();save();return""}
 function deleteSub2(i,p,j){const L=SUB2S[i]&&SUB2S[i][p]||[],nm=L[j];if(nm==null)return"";const ids=S.items.filter(x=>x.cat===i&&x.sub===p&&x.sub2===nm).map(x=>x.id);const extraAssignments=S.items.filter(x=>Array.isArray(x.assignments)&&x.assignments.some(a=>+a.cat===i&&String(a.sub||"")===p&&String(a.sub2||"")===nm)).map(x=>({id:x.id,assignments:JSON.parse(JSON.stringify(x.assignments))}));TRASH.push({id:uid(),type:"sub2",cat:i,parent:p,name:nm,pos:j,ids,extraAssignments,at:new Date().toISOString()});S.items.forEach(x=>{if(x.cat===i&&x.sub===p&&x.sub2===nm)x.sub2="";if(Array.isArray(x.assignments))x.assignments.forEach(a=>{if(+a.cat===i&&String(a.sub||"")===p&&String(a.sub2||"")===nm)a.sub2=""})});L.splice(j,1);if(!L.length)delete SUB2S[i][p];sub=p;sub2="ALL";cfgSave();save();return""}
-function renameSub(i,j,n){n=n.trim();if(!n)return"Enter a section name.";const L=SUBS[i];if(dupName(L,n,j))return"That section already exists in this tab.";const old=L[j];L[j]=n;S.items.forEach(x=>{if(x.cat===i&&x.sub===old)x.sub=n;if(Array.isArray(x.assignments))x.assignments.forEach(a=>{if(+a.cat===i&&String(a.sub||"")===old)a.sub=n})});TRASH.forEach(t=>{if(t.type==="sub"&&t.cat===i&&t.name===old)t.name=n});if(SUB2S[i]&&SUB2S[i][old]){SUB2S[i][n]=SUB2S[i][old];delete SUB2S[i][old]}sub="ALL";sub2="ALL";cfgSave();save();return""}
+function renameSub(i,j,n){n=n.trim();if(!n)return"Enter a section name.";const L=SUBS[i];if(dupName(L,n,j))return"That section already exists in this tab.";const old=L[j];L[j]=n;SUBS[i]=alphaNames(L);S.items.forEach(x=>{if(x.cat===i&&x.sub===old)x.sub=n;if(Array.isArray(x.assignments))x.assignments.forEach(a=>{if(+a.cat===i&&String(a.sub||"")===old)a.sub=n})});TRASH.forEach(t=>{if(t.type==="sub"&&t.cat===i&&t.name===old)t.name=n});if(SUB2S[i]&&SUB2S[i][old]){SUB2S[i][n]=SUB2S[i][old];delete SUB2S[i][old]}sub="ALL";sub2="ALL";cfgSave();save();return""}
 function deleteTab(i){
   if(isDel(i))return"";
   if(CATS.filter((c,k)=>!isDel(k)).length<=1)return"You need to keep at least one tab.";
@@ -1580,18 +1587,20 @@ function renderTabsMgr(){
   <div class="row"><input id="tnew" placeholder="New tab name" aria-label="New tab name"><button class="p" data-tadd="1">Add tab</button></div>
   <p class="out" role="alert">${esc(tmMsg)}</p>
   ${tmUndo&&TRASH.some(t=>t.id===tmUndo)?`<p class="in" role="status">Deleted. <button data-trest="${tmUndo}">Undo</button></p>`:""}
-  ${live.map(i=>`<div class="card" style="margin-bottom:10px"><div class="row" style="margin:0 0 6px"><input id="tn${i}" value="${esc(CATS[i])}" aria-label="Tab name"><button data-trn="${i}">Rename</button><button data-tdel="${i}">${tmArm==="t"+i?"Click again to delete ("+cnt(i)+" items)":"Delete tab"}</button></div><span class="mu">${cnt(i)} items</span>
+  ${orderedCatIndexes().filter(i=>!isDel(i)).map((i,orderPos,ordered)=>`<div class="card" style="margin-bottom:10px"><div class="row" style="margin:0 0 6px"><input id="tn${i}" value="${esc(CATS[i])}" aria-label="Tab name"><button data-tup="${i}"${orderPos===0?" disabled":""} aria-label="Move ${esc(CATS[i])} up">↑</button><button data-tdown="${i}"${orderPos===ordered.length-1?" disabled":""} aria-label="Move ${esc(CATS[i])} down">↓</button><button data-trn="${i}">Rename</button><button data-tdel="${i}">${tmArm==="t"+i?"Click again to delete ("+cnt(i)+" items)":"Delete tab"}</button></div><span class="mu">${cnt(i)} items</span>
   ${(SUBS[i]||[]).map((x,j)=>`<div style="margin:8px 0 0;padding:9px;border-left:3px solid var(--ac2)"><div class="row" style="margin:0"><input id="sr${i}_${j}" value="${esc(x)}" aria-label="Section name"><button data-srn="${i}_${j}">Rename</button><button data-sdel="${i}_${j}">${tmArm==="s"+i+"_"+j?"Click again to delete ("+S.items.filter(y=>y.cat===i&&y.sub===x).length+" items)":"Delete"}</button></div>${(SUB2S[i]&&SUB2S[i][x]||[]).map((z,k)=>`<div class="row" style="margin:6px 0 0 14px"><input id="s2r${i}_${j}_${k}" value="${esc(z)}" aria-label="Sub-tab name"><button data-s2rn="${i}_${j}_${k}">Rename</button><button data-s2del="${i}_${j}_${k}">${tmArm==="s2"+i+"_"+j+"_"+k?"Click again to delete":"Delete"}</button></div>`).join("")}<div class="row" style="margin:6px 0 0 14px"><input id="s2n${i}_${j}" placeholder="New sub-tab under ${esc(x)}" aria-label="New sub-tab name"><button data-s2add="${i}_${j}">Add sub-tab</button></div></div>`).join("")}
   <div class="row" style="margin:8px 0 0"><input id="sn${i}" placeholder="New section name" aria-label="New section name"><button data-sadd="${i}">Add section</button></div></div>`).join("")}
   <h3>Recycle bin (${TRASH.length})</h3>
   ${TRASH.length?`<div class="scroll"><table><tbody>${[...TRASH].reverse().map(t=>`<tr><td>${t.type==="tab"?"Tab":"Section"} <b>${esc(t.name)}</b>${t.type==="sub"?` <span class="mu">in ${esc(CATS[t.cat]||"")}</span>`:""}<br><span class="mu">${(t.type==="tab"?(t.items||[]).length:(t.ids||[]).length)} items, deleted ${esc((t.at||"").slice(0,10))}</span></td><td><button data-trest="${t.id}">Restore</button> <button data-tpurge="${t.id}">${tmArm==="p"+t.id?"Click again":"Delete forever"}</button></td></tr>`).join("")}</tbody></table></div><div class="row" style="margin-top:8px"><button data-tempty="1">${tmArm==="empty"?"Click again to empty the bin":"Empty recycle bin"}</button></div>`:`<p class="mu">Nothing deleted.</p>`}`;
 }
 document.addEventListener("click",e=>{
-  const t=e.target.closest("[data-tadd],[data-trn],[data-tdel],[data-sadd],[data-srn],[data-sdel],[data-s2add],[data-s2rn],[data-s2del],[data-trest],[data-tpurge],[data-tempty]");
+  const t=e.target.closest("[data-tadd],[data-trn],[data-tdel],[data-tup],[data-tdown],[data-sadd],[data-srn],[data-sdel],[data-s2add],[data-s2rn],[data-s2del],[data-trest],[data-tpurge],[data-tempty]");
   if(!t||role!=="master")return;
   const d=t.dataset;let m="";tmUndo="";
   const arm=k=>{if(tmArm!==k){tmArm=k;tmMsg="";renderTabsMgr();return true}tmArm="";return false};
   if(d.tadd){tmArm="";m=addTab($("tnew").value)}
+  else if(d.tup!==undefined){tmArm="";moveTab(+d.tup,-1)}
+  else if(d.tdown!==undefined){tmArm="";moveTab(+d.tdown,1)}
   else if(d.trn!==undefined){tmArm="";m=renameTab(+d.trn,$("tn"+d.trn).value)}
   else if(d.tdel!==undefined){if(arm("t"+d.tdel))return;const n0=TRASH.length;m=deleteTab(+d.tdel);if(!m&&TRASH.length>n0)tmUndo=TRASH[TRASH.length-1].id}
   else if(d.sadd!==undefined){tmArm="";m=addSub(+d.sadd,$("sn"+d.sadd).value)}
@@ -1692,7 +1701,7 @@ function rqSubsHtml(){
   const c=+rqTab,L=S.items.filter(i=>assignedToTab(i,c)&&bal(i)>0),sections=[...new Set([...(SUBS[c]||[]),...L.flatMap(i=>itemAssignments(i).filter(a=>a.cat===c&&a.sub).map(a=>a.sub))])],un=L.filter(i=>!itemAssignments(i).some(a=>a.cat===c&&a.sub)).length;
   if(!sections.length&&!un)return"";
   const b=(v,label,n)=>`<button class="${rqSub===v?"p":""}" data-rqsub="${esc(v)}">${esc(label)} <span style="opacity:.7">${n}</span></button>`;
-  return `<div class="row" style="margin-bottom:4px">${b("ALL","All sections",L.length)}${sections.map(x=>b(x,x,L.filter(i=>assignedToSection(i,c,x)).length)).join("")}${un?b("NONE","No section",un):""}</div>`;
+  return `<div class="row" style="margin-bottom:4px">${b("ALL","All sections",L.length)}${alphaNames(sections).map(x=>b(x,x,L.filter(i=>assignedToSection(i,c,x)).length)).join("")}${un?b("NONE","No section",un):""}</div>`;
 }
 function reqViewerHtml(){
   const w=terms(rqSearch);
