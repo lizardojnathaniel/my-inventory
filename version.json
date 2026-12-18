@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.17.3",
-  "updated_at": "2026-12-17",
-  "notes": "Excel export formatting: centered columns and full-width alternating row colors."
+  "version": "2026.12.18.1",
+  "updated_at": "2026-12-18",
+  "notes": "Automatically synchronized with the HTML app version."
 }
