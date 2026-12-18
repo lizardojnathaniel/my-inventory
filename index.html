@@ -358,116 +358,53 @@ body.view #det .viewmeta{
 }
 
 
-/* PIONEER 1 offshore warehouse login */
-#gate{
-  position:fixed;inset:0;z-index:50;overflow:auto;display:flex;flex-direction:column;
-  align-items:center;justify-content:center;gap:clamp(20px,3vh,34px);
-  padding:clamp(20px,4vw,48px) 16px;
-  background:
-    linear-gradient(180deg,rgba(5,25,58,.38),rgba(3,17,43,.72)),
-    linear-gradient(135deg,rgba(13,66,128,.52),rgba(2,25,60,.68)),
-    url("./pioneer1-rig-background.jpg") center / cover no-repeat;
-  background-color:#082d61;
-}
-#gate:before{
-  content:"";position:fixed;inset:0;pointer-events:none;opacity:.8;
-  background:
-    radial-gradient(ellipse at 58% 8%,rgba(166,209,255,.25),transparent 16%),
-    radial-gradient(ellipse at 85% 26%,rgba(85,156,237,.28),transparent 19%),
-    radial-gradient(ellipse at 12% 60%,rgba(91,153,228,.2),transparent 20%),
-    linear-gradient(180deg,transparent 0 66%,rgba(2,10,24,.55) 82%,rgba(2,8,20,.82) 100%);
-}
-/* Subtle drilling-rig derrick outline watermark; keeps the original blue login atmosphere */
-#gate:after{content:none;}
-.gate-shell{
-  position:relative;z-index:1;width:min(790px,100%);max-height:none;overflow:visible;
-  display:flex;flex-direction:column;align-items:center;gap:clamp(22px,3vh,34px);
-  background:transparent;border:0;border-radius:0;box-shadow:none;
-}
-.gate-brand{
-  min-height:0;width:100%;padding:0;display:flex;flex-direction:column;
-  align-items:center;justify-content:center;text-align:center;color:#fff;background:transparent;
-}
-.gate-logo{display:inline-block;width:92px;height:auto;max-height:42px;object-fit:contain;vertical-align:middle;border-radius:0;padding:0;
-  margin:0 0 0 5px;box-shadow:none;background:transparent;filter:none;}
-.gate-kicker{display:none}
-.gate-brand h1{
-  margin:0;color:#fff;font-size:clamp(42px,8vw,82px);font-style:italic;
-  line-height:1;letter-spacing:.015em;font-weight:950;text-transform:uppercase;
-  text-shadow:0 3px 18px rgba(0,0,0,.35);
-}
-.gate-tagline{
-  max-width:none;width:100%;margin:12px 0 0;padding-top:12px;
-  border-top:3px solid rgba(190,220,255,.8);color:#f0f6ff;
-  font-size:clamp(12px,2vw,20px);font-weight:700;line-height:1.35;
-  letter-spacing:.28em;text-transform:uppercase;
-}
-.gbox{
-  position:relative;width:min(750px,100%);min-height:0;max-width:none;
-  padding:clamp(22px,4vw,42px);display:flex;flex-direction:column;
-  justify-content:center;gap:18px;text-align:left;
-  color:#fff;background:linear-gradient(145deg,rgba(7,39,83,.94),rgba(3,23,55,.96));
-  border:2px solid rgba(133,195,255,.95);border-radius:25px;
-  box-shadow:0 0 0 1px rgba(255,255,255,.12),0 0 35px rgba(40,145,255,.48),0 22px 60px rgba(0,0,0,.42);
-}
-.gate-heading{display:flex;flex-direction:column;align-items:center;text-align:center;gap:5px}
-.gate-heading span{display:none}
-.gate-heading h2{margin:0;color:#fff;font-size:clamp(22px,3vw,30px);font-weight:800}
-.gate-heading p{margin:0;color:#c9ddf6;font-size:14px}
+/* Pioneer 1 Warehouse login — responsive desktop and mobile redesign */
+#gate{position:fixed;inset:0;z-index:50;overflow:auto;display:flex;align-items:center;justify-content:center;flex-direction:column;padding:34px clamp(18px,4vw,64px) 76px;background:linear-gradient(90deg,rgba(5,24,52,.76),rgba(5,24,52,.48) 48%,rgba(5,24,52,.72)),url("./pioneer1-rig-background.jpg") center/cover no-repeat;background-color:#082d61}
+#gate:before{content:"";position:fixed;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(5,20,42,.08),rgba(3,13,30,.38))}
+.gate-shell{position:relative;z-index:1;width:min(1180px,100%);margin:auto;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(360px,.92fr);align-items:center;gap:clamp(34px,6vw,88px)}
+.gate-brand{width:100%;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;color:#fff;background:transparent;padding:clamp(8px,2vw,28px)}
+.gate-brand h1{margin:0;color:#fff;font-size:clamp(42px,5.5vw,76px);line-height:1.02;letter-spacing:-.045em;font-weight:850;text-transform:none;text-shadow:0 3px 20px rgba(0,0,0,.4)}
+.gate-tagline{width:auto;max-width:520px;margin:18px 0 0;padding:14px 0 0;border-top:3px solid #4aa3f5;color:#e8f2ff;font-size:clamp(14px,1.45vw,19px);font-weight:650;line-height:1.5;letter-spacing:.08em;text-transform:uppercase}
+.gate-brand:after{content:"Efficient Inventory. Smooth Operations.";display:block;margin-top:22px;color:#fff;font-size:clamp(16px,1.6vw,21px);font-weight:550;font-style:italic;text-shadow:0 2px 10px rgba(0,0,0,.35)}
+.gbox{position:relative;width:100%;max-width:490px;justify-self:end;padding:clamp(24px,3.2vw,42px);display:flex;flex-direction:column;justify-content:center;gap:20px;text-align:left;color:#172b48;background:rgba(255,255,255,.97);border:1px solid rgba(255,255,255,.8);border-radius:22px;box-shadow:0 22px 70px rgba(0,0,0,.32)}
+.gate-heading{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:6px}
+.gate-heading h2{margin:0;color:#102b4e;font-size:clamp(23px,2.3vw,30px);font-weight:800;letter-spacing:-.03em}
+.gate-heading p{margin:0;color:#52647b;font-size:14px}
 #g1,#g2,#g3{display:flex;flex-direction:column;gap:12px}
-.gbox label{display:flex;flex-direction:column;align-items:stretch;gap:7px;
-  color:#dcecff;font-size:13px;font-weight:700;text-align:left}
-.gbox input{
-  width:100%;min-height:58px;padding:14px 18px;border:2px solid #7ba9df;
-  border-radius:15px;background:rgba(4,25,60,.72);color:#fff;font-size:18px;
-}
-.gbox input::placeholder{color:#c3d7f1;opacity:1}
-.gbox input:focus{outline:0;border-color:#b9dcff;box-shadow:0 0 0 3px rgba(105,177,255,.2)}
-.gbox button{
-  width:100%;min-height:54px;padding:12px 16px;border:2px solid rgba(213,232,255,.92);
-  border-radius:14px;background:rgba(5,30,68,.65);color:#fff;font-size:16px;font-weight:750;
-}
-.gbox button:hover{background:rgba(30,81,137,.8)}
-.gbox button.p{
-  background:linear-gradient(180deg,#f9fbff,#b8cce7);border-color:#fff;color:#09264d;
-  font-size:21px;letter-spacing:.02em;text-transform:uppercase;box-shadow:0 5px 18px rgba(0,0,0,.2);
-}
-.gbox button.p:hover{background:#fff}
+.gbox label{display:flex;flex-direction:column;align-items:stretch;gap:7px;color:#344a66;font-size:13px;font-weight:750;text-align:left}
+.gbox input{width:100%;min-height:54px;padding:13px 15px;border:1px solid #c7d5e6;border-radius:11px;background:#f8fafd;color:#172b48;font-size:16px}
+.gbox input::placeholder{color:#718198;opacity:1}
+.gbox input:focus{outline:0;border-color:#347fd0;box-shadow:0 0 0 3px rgba(52,127,208,.15)}
+.gbox button{width:100%;min-height:50px;padding:12px 16px;border:1px solid #c9d6e5;border-radius:11px;background:#f7f9fc;color:#24415f;font-size:15px;font-weight:750}
+.gbox button:hover{background:#edf4fc;border-color:#9db7d5}
+.gbox button.p{background:#102f55;border-color:#102f55;color:#fff;font-size:17px;letter-spacing:.01em;box-shadow:0 5px 14px rgba(16,47,85,.18)}
+.gbox button.p:hover{background:#194675}
 #g1{flex-direction:row}
-#g1 button{flex:1;min-height:60px}
-.gate-foot{
-  display:flex;align-items:center;justify-content:center;gap:12px;margin:0;padding-top:4px;
-  color:#fff;font-size:15px;font-style:italic;font-weight:650;
-}
-.gate-foot:before,.gate-foot:after{content:"";height:2px;flex:1;background:rgba(205,227,255,.8)}
-.gate-foot img{display:block;width:48px!important;height:48px!important;max-width:48px;object-fit:contain;object-position:center;filter:none;background:transparent;flex:0 0 auto}
+#g1 button{flex:1;min-height:54px}
+.gate-foot{position:absolute;z-index:2;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;gap:16px;margin:0;padding:18px 20px calc(18px + env(safe-area-inset-bottom,0px));color:#fff;font-size:14px;font-weight:650;letter-spacing:.03em;background:linear-gradient(90deg,rgba(5,23,48,.78),rgba(5,23,48,.42));border-top:1px solid rgba(180,211,245,.28)}
+.gate-foot:before,.gate-foot:after{content:"";height:1px;max-width:150px;flex:1;background:rgba(205,227,255,.55)}
+.gate-foot img{display:none!important}
 .gbox p[role="alert"]{margin:0;font-size:13px}
-@media(max-width:600px){
-  #gate{gap:22px;padding:24px 13px}
-  #gate:after{right:-2%;width:17%;height:55%;opacity:.48}
-  .gate-shell{width:100%;gap:24px}
-  .gate-brand h1{font-size:clamp(38px,10vw,56px)}
-  .gate-tagline{font-size:11px;letter-spacing:.16em;padding-top:10px}
-  .gbox{padding:20px 16px;gap:15px;border-radius:19px}
-  .gate-heading h2{font-size:22px}
-  .gate-heading p{font-size:13px}
-  .gbox input{min-height:54px;font-size:16px}
-  .gbox button{min-height:52px;font-size:14px}
-  .gbox button.p{font-size:19px}
-  #g1{gap:9px}
-  #g1 button{font-size:13px;padding:10px 7px}
-  .gate-foot{font-size:13px}
+@media(max-width:800px){
+ #gate{justify-content:flex-start;padding:clamp(22px,5vh,48px) 16px calc(78px + env(safe-area-inset-bottom,0px))}
+ .gate-shell{width:min(520px,100%);grid-template-columns:1fr;gap:22px;margin:auto}
+ .gate-brand{align-items:center;text-align:center;padding:0 8px}
+ .gate-brand h1{font-size:clamp(32px,8vw,48px);line-height:1.06}
+ .gate-tagline{margin-top:10px;padding-top:9px;font-size:11px;letter-spacing:.13em}
+ .gate-brand:after{margin-top:10px;font-size:14px}
+ .gbox{justify-self:center;max-width:520px;padding:22px 18px;gap:16px;border-radius:17px}
+ .gate-heading{align-items:center;text-align:center}
+ .gate-heading h2{font-size:23px}
+ .gate-heading p{font-size:13px}
+ .gbox input{min-height:50px;font-size:16px}
+ .gbox button{min-height:48px;font-size:14px}
+ .gbox button.p{font-size:17px}
+ #g1{gap:9px}
+ #g1 button{font-size:14px;padding:10px 8px}
+ .gate-foot{font-size:13px;padding-top:14px;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
 }
-@media(max-height:680px){
-  #gate{justify-content:flex-start}
-  .gate-shell{gap:14px}
-  .gate-brand h1{font-size:clamp(34px,7vh,58px)}
-  .gate-tagline{margin-top:7px;padding-top:7px}
-  .gbox{padding:17px 22px;gap:11px}
-  .gbox input{min-height:46px}
-  .gbox button{min-height:44px}
-  .gate-foot img{width:42px!important;height:42px!important;max-width:42px;filter:none;background:transparent}
-}
+@media(max-width:380px){#gate{padding-left:12px;padding-right:12px}.gate-shell{gap:17px}.gbox{padding:19px 14px}#g1 button{font-size:13px}}
+@media(max-height:680px) and (min-width:801px){#gate{padding-top:16px;padding-bottom:62px}.gate-shell{gap:30px}.gate-brand h1{font-size:clamp(36px,6vh,58px)}.gbox{padding:22px 26px;gap:13px}.gbox input{min-height:46px}.gbox button{min-height:44px}}
 
 /* Item details open as a compact popup; photos swipe horizontally on touch screens */
 #det.item-detail-open{
@@ -570,9 +507,9 @@ body.view #det .viewmeta{
         <p id="gve" class="out" role="alert"></p>
         <button class="p" id="gvok">Login</button><button id="gvb">Back</button>
       </div>
-      <p class="gate-foot">Built by JNL</p>
     </div>
   </div>
+  <p class="gate-foot">Built by JNL</p>
 </div>
 <header>
 <img id="lg" class="logo" alt="PIONEER 1">
