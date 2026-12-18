@@ -571,33 +571,31 @@ body.view #det .viewmeta{
 }
 </style>
 <style id="curved-login-partition">
-/* Replace the plain vertical split with a broad, flowing curved edge. */
+/* Match the reference: a sweeping S-shaped, two-tone blue ribbon between the rig photo and login panel. */
 @media(min-width:851px){
-  #gate .gate-shell{isolation:isolate}
+  #gate .gate-shell{isolation:isolate;position:relative}
+  #gate .gate-shell:before{
+    content:"";position:absolute;z-index:1;pointer-events:none;
+    top:0;bottom:0;left:calc(58% - 150px);width:300px;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 1000' preserveAspectRatio='none'%3E%3Cpath d='M222 0 L270 0 C225 125 187 250 181 390 C175 535 239 650 176 800 C154 855 116 935 72 1000 L20 1000 C61 928 98 850 119 800 C182 650 118 535 124 390 C130 250 169 125 222 0Z' fill='%230b5cab'/%3E%3Cpath d='M247 0 L270 0 C225 125 187 250 181 390 C175 535 239 650 176 800 C154 855 116 935 72 1000 L53 1000 C97 925 130 850 151 800 C214 650 150 535 156 390 C162 250 201 125 247 0Z' fill='%2346b5ff'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-size:100% 100%;
+  }
   #gate .gbox{
-    overflow:visible !important;
-    border-top-left-radius:0 !important;
-    border-bottom-left-radius:0 !important;
-    box-shadow:-18px 0 55px rgba(0,0,0,.14) !important;
+    position:relative;z-index:2;overflow:visible!important;
+    border-radius:0 0 0 0!important;
+    box-shadow:-16px 0 42px rgba(0,0,0,.12)!important;
   }
   #gate .gbox:before{
-    content:"";
-    position:absolute;
-    z-index:-1;
-    left:-118px;
-    top:-1px;
-    bottom:-1px;
-    width:180px;
-    background:#f7f9fc;
-    border-radius:52% 0 0 52% / 50% 0 0 50%;
-    box-shadow:-16px 0 38px rgba(0,0,0,.10);
-    pointer-events:none;
+    content:"";position:absolute;z-index:-1;pointer-events:none;
+    left:-240px;top:0;bottom:0;width:241px;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 241 1000' preserveAspectRatio='none'%3E%3Cpath d='M241 0 C195 125 157 250 151 390 C145 535 209 650 146 800 C124 855 86 935 42 1000 L241 1000Z' fill='%23f7f9fc'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-size:100% 100%;
   }
-  :root[data-theme="dark"] #gate .gbox:before{background:#111f30}
+  :root[data-theme="dark"] #gate .gbox:before{
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 241 1000' preserveAspectRatio='none'%3E%3Cpath d='M241 0 C195 125 157 250 151 390 C145 535 209 650 146 800 C124 855 86 935 42 1000 L241 1000Z' fill='%23111f30'/%3E%3C/svg%3E");
+  }
 }
-@media(max-width:850px){
-  #gate .gbox:before{display:none !important}
-}
+@media(max-width:850px){#gate .gate-shell:before,#gate .gbox:before{display:none!important}}
 </style>
 </head><body class="locked">
 <div id="gate">
