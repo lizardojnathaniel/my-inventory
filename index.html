@@ -645,7 +645,7 @@ document.addEventListener("click",function(e){
 <script>
 const CATS=["Accumulator","Drawworks","Mud Pump","Mud System","BOP","SCR","Top Drive & ST80","Lift","Handling Tools & Rotating","Generator","Electrical","Consumables"];
 let CAT_ORDER=CATS.map((_,i)=>i);
-const orderedCatIndexes=()=>{const seen=new Set();return [...CAT_ORDER,...CATS.map((_,i)=>i)].filter(i=>Number.isInteger(i)&&i>=0&&i<CATS.length&&!seen.has(i)&&!seen.add(i))};
+const orderedCatIndexes=()=>{const seen=new Set();return [...CAT_ORDER,...CATS.map((_,i)=>i)].filter(i=>{if(!Number.isInteger(i)||i<0||i>=CATS.length||seen.has(i))return false;seen.add(i);return true})};
 const alphaNames=a=>[...a].sort((x,y)=>String(x).localeCompare(String(y),undefined,{sensitivity:"base"}));
 const K="rig-inv-v1";
 let S={items:[]},cat=-1,sel=null,q="",armed=null;
