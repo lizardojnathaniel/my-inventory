@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.18.3",
+  "version": "2026.12.18.4",
   "updated_at": "2026-12-18",
-  "notes": "Automatically synchronized with the HTML app version."
+  "notes": "Print preview routing fix for HTML and Windows desktop."
 }
