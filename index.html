@@ -570,6 +570,35 @@ body.view #det .viewmeta{
   }
 }
 </style>
+<style id="curved-login-partition">
+/* Replace the plain vertical split with a broad, flowing curved edge. */
+@media(min-width:851px){
+  #gate .gate-shell{isolation:isolate}
+  #gate .gbox{
+    overflow:visible !important;
+    border-top-left-radius:0 !important;
+    border-bottom-left-radius:0 !important;
+    box-shadow:-18px 0 55px rgba(0,0,0,.14) !important;
+  }
+  #gate .gbox:before{
+    content:"";
+    position:absolute;
+    z-index:-1;
+    left:-118px;
+    top:-1px;
+    bottom:-1px;
+    width:180px;
+    background:#f7f9fc;
+    border-radius:52% 0 0 52% / 50% 0 0 50%;
+    box-shadow:-16px 0 38px rgba(0,0,0,.10);
+    pointer-events:none;
+  }
+  :root[data-theme="dark"] #gate .gbox:before{background:#111f30}
+}
+@media(max-width:850px){
+  #gate .gbox:before{display:none !important}
+}
+</style>
 </head><body class="locked">
 <div id="gate">
   <button id="gate-theme-toggle" class="gate-theme-toggle" type="button" aria-label="Change appearance" title="Appearance: Auto"><span class="theme-sun">☼</span><span class="theme-moon">☾</span><span class="theme-auto">Auto</span></button>
