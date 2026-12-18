@@ -522,6 +522,18 @@ body.view #det .viewmeta{
 #action-feedback{margin:10px 16px;padding:12px 14px;border:1px solid #b42318;border-left-width:5px;border-radius:9px;background:#fff0ef;color:#7a1711;font-weight:650;line-height:1.45;white-space:normal}
 #action-feedback[data-type="success"]{border-color:#16834a;background:#eaf8ef;color:#105b34}
 #action-feedback[hidden]{display:none}
+
+/* In-app print preview shared by browser and Electron desktop */
+#print-preview-modal{position:fixed;inset:0;z-index:10050;background:rgba(4,13,27,.82);display:none;flex-direction:column;padding:12px;gap:10px}
+#print-preview-modal.open{display:flex}
+#print-preview-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:9px;padding:10px 12px;background:var(--card,#fff);color:var(--tx,#142033);border-radius:12px}
+#print-preview-toolbar label{display:flex;align-items:center;gap:6px;font-size:13px}
+#print-preview-toolbar select{min-height:36px;max-width:145px}
+#print-preview-toolbar .spacer{flex:1}
+#print-preview-frame{width:100%;flex:1;min-height:0;border:0;border-radius:10px;background:#fff}
+#print-preview-modal .pp-title{font-weight:750;margin-right:8px}
+@media(max-width:600px){#print-preview-modal{padding:6px;gap:6px}#print-preview-toolbar{gap:6px;padding:8px}#print-preview-toolbar label{font-size:12px}#print-preview-toolbar select{max-width:110px;min-height:34px}#print-preview-toolbar button{padding:7px 9px}}
+@media print{#print-preview-modal{display:none!important}}
 </style><link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="pioneer1-mark.svg?v=20261214">
 <link rel="apple-touch-icon" href="icon-192.png?v=6">
@@ -582,6 +594,18 @@ body.view #det .viewmeta{
 <main id="tm" hidden><section id="tmx" style="grid-column:1/-1"></section></main>
 <main id="fm" hidden><section id="ft" style="grid-column:1/-1"></section></main>
 <main id="qm" hidden><section id="qx" style="grid-column:1/-1"></section></main>
+<div id="print-preview-modal" role="dialog" aria-modal="true" aria-label="Print preview">
+ <div id="print-preview-toolbar">
+  <span class="pp-title">Print Preview</span>
+  <label>Paper <select id="pp-paper"><option value="A4">A4</option><option value="Letter">Letter</option></select></label>
+  <label>Orientation <select id="pp-orientation"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></label>
+  <label>Margins <select id="pp-margin"><option value="10mm">Normal</option><option value="5mm">Narrow</option><option value="18mm">Wide</option></select></label>
+  <span class="spacer"></span>
+  <button type="button" id="pp-close">Close</button>
+  <button type="button" class="p" id="pp-print">Print / Save PDF</button>
+ </div>
+ <iframe id="print-preview-frame" title="Printable report preview"></iframe>
+</div>
 <div id="lbl"></div>
 
 <div id="batch-qty-pad" role="dialog" aria-modal="true" aria-labelledby="qpad-title">
@@ -1369,31 +1393,58 @@ let rv=false,rf=today(),rt=today(),rk="ALL",rc="ALL",rq="",rs="ALL",rsel=[],rope
 function repRows(){const r=[];S.items.forEach(i=>{if(rsel.length){if(!rsel.includes(i.id))return}else{if(rc!=="ALL"&&!assignedToTab(i,+rc))return;if(rc!=="ALL"&&rs!=="ALL"){const hasSection=itemAssignments(i).some(a=>a.cat===+rc&&a.sub);if(rs==="NONE"?hasSection:!assignedToSection(i,+rc,rs))return}}if(terms(rq).length&&!terms(rq).some(w=>(i.name+" "+(i.pn||"")+" "+(i.loc||"")+" "+(i.bc||"")).toLowerCase().includes(w)))return;let run=0;const tabLabel=itemAssignments(i).map(a=>CATS[a.cat]+(a.sub?" / "+a.sub:"")+(a.sub2?" / "+a.sub2:"")).join("; ")||CATS[i.cat]||"";[...i.tx].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0).forEach(t=>{run+=t.type==="IN"?t.q:-t.q;if(t.d>=rf&&t.d<=rt&&(rk==="ALL"||t.type===rk))r.push({c:tabLabel,i:i.name,p:i.pn||"",l:i.loc||"",u:i.unit,b:run,...t})})});return r.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.c<b.c?-1:a.c>b.c?1:a.i<b.i?-1:a.i>b.i?1:0)}
 
 function openMobilePrint(targetId,title){
-  const source=$(targetId);
-  if(!source){stat("The report is not ready to print.");return}
-  // Print through a hidden iframe so the desktop app never opens a report tab/window.
-  const old=document.getElementById("inventory-print-frame");
-  if(old)old.remove();
-  const frame=document.createElement("iframe");
-  frame.id="inventory-print-frame";
-  frame.title=title;
-  frame.setAttribute("aria-hidden","true");
-  frame.style.cssText="position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";
-  document.body.appendChild(frame);
-  const styles=Array.from(document.querySelectorAll("style")).map(x=>x.textContent).join("\n");
-  const base=document.querySelector("base")?.href||location.href;
-  const doc='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="'+esc(base)+'"><title>'+esc(title)+'</title><style>'+styles+'\n@page{size:'+(targetId==="list"?"A4 portrait":"A4 landscape")+';margin:10mm}html,body{background:#fff!important;color:#000!important;margin:0;padding:0}.print-content{width:100%;max-width:none;margin:0;padding:0}.print-content .row,.print-content .noprint{display:none!important}.print-content .scroll{overflow:visible!important;border:0!important}.print-content table{width:100%;border-collapse:collapse;table-layout:auto}.print-content th,.print-content td{font-size:10pt;padding:6px;border-bottom:1px solid #bbb;white-space:normal;overflow-wrap:anywhere}.print-content h2{font-size:18pt;margin:0 0 10px}.print-content .pronly{display:block!important}.print-stock-list table{width:100%;table-layout:fixed;border-collapse:collapse}.print-stock-list th:first-child,.print-stock-list td:first-child{width:82%}.print-stock-list th:last-child,.print-stock-list td:last-child{width:18%;white-space:nowrap;text-align:right}.print-stock-list th,.print-stock-list td{font-size:9pt;padding:4px 5px;line-height:1.25;overflow-wrap:anywhere}.print-stock-list tr{break-inside:avoid;page-break-inside:avoid}.print-stock-list .logo{height:32px;margin-bottom:8px}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body><main class="print-content'+(targetId==="list"?" print-stock-list":"")+'">'+source.innerHTML+'</main></body></html>';
-  let cleaned=false;
-  const cleanup=()=>{if(cleaned)return;cleaned=true;setTimeout(()=>frame.remove(),800)};
-  frame.addEventListener("load",()=>{
+  const source=$(targetId),modal=$("print-preview-modal"),frame=$("print-preview-frame");
+  if(!source||!modal||!frame){stat("The print preview could not be opened.");return}
+  const paper=$("pp-paper"),orientation=$("pp-orientation"),margin=$("pp-margin");
+  paper.value="A4";
+  orientation.value=targetId==="list"?"portrait":"landscape";
+  margin.value="10mm";
+  const buildPreview=()=>{
+    const styles=Array.from(document.querySelectorAll("style")).map(x=>x.textContent).join("\n");
+    const base=document.querySelector("base")?.href||location.href;
+    const content=source.innerHTML;
+    const pageCss='@page{size:'+paper.value+' '+orientation.value+';margin:'+margin.value+'}'+
+      'html,body{background:#fff!important;color:#000!important;margin:0;padding:0;font-family:Arial,sans-serif}'+
+      'body{padding:'+margin.value+'}'+
+      '.print-content{width:100%;max-width:none;margin:0;padding:0}'+
+      '.print-content .row,.print-content .noprint{display:none!important}'+
+      '.print-content .scroll{overflow:visible!important;border:0!important}'+
+      '.print-content table{width:100%;border-collapse:collapse;table-layout:auto}'+
+      '.print-content th,.print-content td{font-size:10pt;padding:6px;border-bottom:1px solid #bbb;white-space:normal;overflow-wrap:anywhere}'+
+      '.print-content h2{font-size:18pt;margin:0 0 10px}'+
+      '.print-content .pronly{display:block!important}'+
+      '.print-stock-list table{width:100%;table-layout:fixed;border-collapse:collapse}'+
+      '.print-stock-list th:first-child,.print-stock-list td:first-child{width:82%}'+
+      '.print-stock-list th:last-child,.print-stock-list td:last-child{width:18%;white-space:nowrap;text-align:right}'+
+      '.print-stock-list th,.print-stock-list td{font-size:9pt;padding:4px 5px;line-height:1.25;overflow-wrap:anywhere}'+
+      '.print-stock-list tr{break-inside:avoid;page-break-inside:avoid}'+
+      '.print-stock-list .logo{height:32px;margin-bottom:8px}'+
+      '*{-webkit-print-color-adjust:exact;print-color-adjust:exact}';
+    const doc='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="'+esc(base)+'"><title>'+esc(title)+'</title><style>'+styles+'\n'+pageCss+'</style></head><body><main class="print-content'+(targetId==="list"?" print-stock-list":"")+'">'+content+'</main></body></html>';
+    frame.srcdoc=doc;
+  };
+  buildPreview();
+  modal.classList.add("open");
+  document.body.style.overflow="hidden";
+  $("pp-print").onclick=()=>{
     try{
-      const pw=frame.contentWindow;
-      pw.addEventListener("afterprint",cleanup,{once:true});
-      setTimeout(()=>{try{pw.focus();pw.print();stat("Print dialog opened.")}catch(error){stat("Could not open the print dialog. Please try again.");cleanup()}},250);
-    }catch(error){stat("Could not prepare the report for printing.");cleanup()}
-  },{once:true});
-  frame.srcdoc=doc;
-  setTimeout(()=>{if(frame.isConnected)cleanup()},120000);
+      const win=frame.contentWindow;
+      if(!win)throw new Error("Preview is not ready");
+      win.focus();
+      win.print();
+      stat("Print dialog opened. Choose your printer or Save as PDF.");
+    }catch(error){stat("Could not open the print dialog. Close the preview and try again.");}
+  };
+  [paper,orientation,margin].forEach(control=>control.onchange=buildPreview);
+  const close=()=>{
+    modal.classList.remove("open");
+    document.body.style.overflow="";
+    $("pp-print").onclick=null;
+  };
+  $("pp-close").onclick=close;
+  modal.onkeydown=e=>{if(e.key==="Escape"){e.preventDefault();close()}};
+  modal.onclick=e=>{if(e.target===modal)close()};
+  $("pp-close").focus();
 }
 function renderRep(){
   const r=repRows(),ni=r.filter(x=>x.type==="IN").length,no=r.length-ni,reportSections=rc==="ALL"?[]:[...new Set([...(SUBS[+rc]||[]),...S.items.flatMap(i=>itemAssignments(i).filter(a=>a.cat===+rc&&a.sub).map(a=>a.sub))])];
@@ -2280,7 +2331,7 @@ async function reauth(){
   setInterval(()=>{reauth();if(role==="master"&&DB){if(pend())queueSync();pushCfg()}},30000);
 })();
 render();
-const APP_VERSION="2026.12.18.2";
+const APP_VERSION="2026.12.18.3";
 let updateDismissed=false,updateChecking=false;
 const GITHUB_RAW="https://raw.githubusercontent.com/lizardojnathaniel/my-inventory/main/";
 const LOCAL_HTML=location.protocol==="file:";
