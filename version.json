@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.18.7",
+  "version": "2026.12.18.8",
   "updated_at": "2026-12-18",
-  "notes": "Reverted the full workspace overhaul and restored the previous inventory layout. Preserved the drilling-rig login background and Built by JNL login footer."
+  "notes": "Restored the reference-matched Pioneer 1 Warehouse split-screen login design with light/dark/auto appearance toggle and updated footer branding."
 }
