@@ -755,6 +755,23 @@ function showActionFeedback(message,type="error"){
   actionFeedbackTimer=setTimeout(()=>{box.hidden=true},10000);
 }
 
+/* Force all report print controls through the in-app preview before any legacy print handler can run. */
+document.addEventListener("click",e=>{
+  const target=e.target instanceof Element?e.target:null;
+  if(!target)return;
+  const stock=target.closest('#list [data-act="sprint"]');
+  const history=target.closest('#det [data-act="hprint"]');
+  const report=target.closest("#rprint");
+  const forecast=target.closest("#fcp");
+  if(!stock&&!history&&!report&&!forecast)return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  const id=stock?"list":history?"det":report?"rep":"ft";
+  const title=stock?"Pioneer 1 - Stock List":history?"Pioneer 1 - Item History":report?"Pioneer 1 - Transaction Report":"Pioneer 1 - Stock Forecast";
+  try{openMobilePrint(id,title)}
+  catch(error){console.error("In-app print preview failed:",error);stat("Print preview could not be opened. Please try again.");}
+},true);
+
 /* Reliable HTML add-item handler: capture the button before other delegated handlers. */
 document.addEventListener("click",e=>{
   const btn=e.target instanceof Element ? e.target.closest('#list [data-act="add"]') : null;
@@ -1424,7 +1441,11 @@ function openMobilePrint(targetId,title){
     frame.srcdoc=doc;
   };
   buildPreview();
+  // Reveal the preview shell immediately; the iframe then paints the report.
   modal.classList.add("open");
+  modal.style.display="flex";
+  frame.onload=()=>{frame.contentWindow?.scrollTo(0,0)};
+
   document.body.style.overflow="hidden";
   $("pp-print").onclick=()=>{
     try{
@@ -1438,6 +1459,7 @@ function openMobilePrint(targetId,title){
   [paper,orientation,margin].forEach(control=>control.onchange=buildPreview);
   const close=()=>{
     modal.classList.remove("open");
+    modal.style.display="";
     document.body.style.overflow="";
     $("pp-print").onclick=null;
   };
@@ -2331,7 +2353,7 @@ async function reauth(){
   setInterval(()=>{reauth();if(role==="master"&&DB){if(pend())queueSync();pushCfg()}},30000);
 })();
 render();
-const APP_VERSION="2026.12.18.3";
+const APP_VERSION="2026.12.18.4";
 let updateDismissed=false,updateChecking=false;
 const GITHUB_RAW="https://raw.githubusercontent.com/lizardojnathaniel/my-inventory/main/";
 const LOCAL_HTML=location.protocol==="file:";
