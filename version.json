@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.18.4",
+  "version": "2026.12.18.6",
   "updated_at": "2026-12-18",
-  "notes": "Automatically synchronized with the HTML app version."
+  "notes": "Complete Pioneer 1 Warehouse workspace redesign using live inventory data; responsive sidebar, dashboard overview, quick actions, and redesigned inventory panels. Login page retains no N logo and Built by JNL."
 }
