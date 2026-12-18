@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.18.6",
+  "version": "2026.12.18.7",
   "updated_at": "2026-12-18",
-  "notes": "Complete Pioneer 1 Warehouse workspace redesign using live inventory data; responsive sidebar, dashboard overview, quick actions, and redesigned inventory panels. Login page retains no N logo and Built by JNL."
+  "notes": "Reverted the full workspace overhaul and restored the previous inventory layout. Preserved the drilling-rig login background and Built by JNL login footer."
 }
