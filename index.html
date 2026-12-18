@@ -406,6 +406,76 @@ body.view #det .viewmeta{
 @media(max-width:380px){#gate{padding-left:12px;padding-right:12px}.gate-shell{gap:17px}.gbox{padding:19px 14px}#g1 button{font-size:13px}}
 @media(max-height:680px) and (min-width:801px){#gate{padding-top:16px;padding-bottom:62px}.gate-shell{gap:30px}.gate-brand h1{font-size:clamp(36px,6vh,58px)}.gbox{padding:22px 26px;gap:13px}.gbox input{min-height:46px}.gbox button{min-height:44px}}
 
+
+/* Pioneer 1 Warehouse split-screen login concept: reference-matched layout */
+#gate{position:fixed;inset:0;z-index:50;overflow:auto;display:flex;align-items:stretch;justify-content:stretch;padding:0;background:#071d38}
+#gate:before{content:"";position:absolute;inset:0 42% 0 0;background:linear-gradient(90deg,rgba(3,17,38,.36),rgba(3,17,38,.1)),url("./pioneer1-rig-background.jpg") center/cover no-repeat;z-index:0}
+.gate-shell{position:relative;z-index:1;width:100%;min-height:100%;margin:0;display:grid;grid-template-columns:minmax(0,1.13fr) minmax(390px,.87fr);align-items:stretch;gap:0}
+.gate-brand{position:relative;display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;text-align:left;color:#fff;padding:clamp(42px,6vw,88px) clamp(30px,6vw,94px) 88px;background:linear-gradient(90deg,rgba(3,18,39,.46),rgba(4,22,46,.12));}
+.gate-brand-copy{max-width:620px;margin:auto 0}
+.gate-kicker{font-size:13px;font-weight:800;letter-spacing:.3em;color:#b9d8f7;margin-bottom:15px}
+.gate-brand h1{margin:0;color:#fff;font-size:clamp(48px,6.2vw,88px);line-height:.99;letter-spacing:-.055em;font-weight:850;text-transform:none;text-shadow:0 4px 24px rgba(0,0,0,.45)}
+.gate-tagline{max-width:520px;margin:20px 0 0;padding:0;border:0;color:#e8f2ff;font-size:clamp(15px,1.5vw,20px);font-weight:650;line-height:1.5;letter-spacing:.12em;text-transform:uppercase}
+.gate-accent{width:88px;height:4px;margin:22px 0 0;background:#4d9de8;border-radius:8px;box-shadow:0 0 18px rgba(75,157,232,.65)}
+.gate-slogan{margin:20px 0 0;color:#fff;font-size:clamp(17px,1.65vw,22px);font-style:italic;font-weight:550;line-height:1.5;text-shadow:0 2px 12px rgba(0,0,0,.4)}
+.gate-features{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;max-width:700px;margin-top:42px}
+.gate-feature{min-height:84px;padding:13px 10px;display:flex;align-items:center;gap:10px;border:1px solid rgba(201,225,250,.23);border-radius:12px;background:rgba(8,35,67,.48);backdrop-filter:blur(8px);color:#fff}
+.gate-feature span{font-size:23px;color:#9dcfff;line-height:1}
+.gate-feature b{font-size:12px;line-height:1.35;font-weight:700}
+.gbox{position:relative;z-index:1;width:100%;max-width:none;justify-self:stretch;min-height:100%;padding:clamp(38px,5vw,76px) clamp(28px,5vw,76px) 92px;display:flex;flex-direction:column;justify-content:center;gap:20px;text-align:left;color:#172b48;background:#f7f9fc;border:0;border-radius:0;box-shadow:-20px 0 60px rgba(0,0,0,.16)}
+.gate-heading{display:flex;flex-direction:column;align-items:center;text-align:center;gap:7px;margin-bottom:3px}
+.gate-panel-mark{width:48px;height:48px;display:grid;place-items:center;border-radius:13px;background:#e7f0fa;color:#12365f;font-size:17px;font-weight:900;letter-spacing:-.06em;border:1px solid #cbdcf0}
+.gate-heading h2{margin:8px 0 0;color:#102b4e;font-size:clamp(26px,2.4vw,34px);font-weight:850;letter-spacing:-.04em;line-height:1.05}
+.gate-heading p{margin:5px 0 0;color:#64748b;font-size:12px;font-weight:750;letter-spacing:.12em;text-transform:uppercase}
+.gate-status{display:flex;align-items:center;gap:10px;padding:12px 15px;border-radius:9px;background:#102f55;color:#fff;font-size:13px;font-weight:750}
+.gate-status i{width:9px;height:9px;border-radius:50%;background:#35d07f;box-shadow:0 0 10px #35d07f}
+.gate-status em{height:18px;width:1px;background:rgba(255,255,255,.28);margin-left:auto}
+.gate-status small{font-size:12px;color:#d2e1f3;font-weight:650}
+#g1,#g2,#g3{display:flex;flex-direction:column;gap:12px}
+.gbox label{display:flex;flex-direction:column;align-items:stretch;gap:7px;color:#344a66;font-size:13px;font-weight:750;text-align:left}
+.gbox input{width:100%;min-height:54px;padding:13px 15px;border:1px solid #c7d5e6;border-radius:10px;background:#fff;color:#172b48;font-size:16px}
+.gbox input::placeholder{color:#8492a5;opacity:1}
+.gbox input:focus{outline:0;border-color:#347fd0;box-shadow:0 0 0 3px rgba(52,127,208,.15)}
+.gbox button{width:100%;min-height:50px;padding:12px 16px;border:1px solid #c9d6e5;border-radius:10px;background:#fff;color:#24415f;font-size:15px;font-weight:750}
+.gbox button:hover{background:#edf4fc;border-color:#9db7d5}
+.gbox button.p{background:#12365f;border-color:#12365f;color:#fff;font-size:16px;letter-spacing:.01em;box-shadow:0 5px 14px rgba(16,47,85,.18)}
+.gbox button.p:hover{background:#194675}
+#g1{flex-direction:column}
+#g1 button{min-height:52px}
+.gate-authorized{text-align:center;color:#77869a;font-size:12px;font-weight:650;margin-top:3px}
+.gate-theme-toggle{position:fixed;z-index:5;top:20px;right:22px;display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid #d7e1ed;border-radius:999px;background:rgba(255,255,255,.94);color:#183653;font-size:13px;font-weight:750;box-shadow:0 4px 18px rgba(0,0,0,.12)}
+.gate-theme-toggle .theme-sun{font-size:17px}.gate-theme-toggle .theme-moon{font-size:17px;color:#71839a}.gate-theme-toggle .theme-auto{padding-left:5px;border-left:1px solid #d7e1ed}
+.gate-foot{position:fixed;z-index:4;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0;padding:17px clamp(24px,5vw,72px) calc(17px + env(safe-area-inset-bottom,0px));color:#fff;font-size:13px;font-weight:600;letter-spacing:.02em;background:linear-gradient(90deg,rgba(4,20,42,.82),rgba(4,20,42,.62));border-top:1px solid rgba(180,211,245,.22)}
+.gate-foot:before,.gate-foot:after{display:none}.gate-foot b{font-weight:900;letter-spacing:.12em;color:#b9d8f7}.gate-foot strong{font-size:13px;font-weight:650;font-style:italic;color:#e4effb}
+:root[data-theme="dark"] #gate .gbox{background:#111f30;color:#e9f1fa}
+:root[data-theme="dark"] #gate .gate-heading h2{color:#f2f7fd}
+:root[data-theme="dark"] #gate .gate-heading p,:root[data-theme="dark"] #gate .gate-authorized{color:#a9bbd0}
+:root[data-theme="dark"] #gate .gate-panel-mark{background:#1b3552;color:#e6f2ff;border-color:#35516f}
+:root[data-theme="dark"] #gate .gate-status{background:#07182b}
+:root[data-theme="dark"] #gate .gbox label{color:#c4d4e6}
+:root[data-theme="dark"] #gate .gbox input{background:#192b40;color:#f4f8fc;border-color:#3b526b}
+:root[data-theme="dark"] #gate .gbox button:not(.p){background:#1b2d42;color:#e8f1fb;border-color:#405873}
+:root[data-theme="dark"] #gate .gate-theme-toggle{background:#13263b;color:#eaf3ff;border-color:#3d5875}
+:root[data-theme="dark"] #gate .gate-theme-toggle .theme-auto{border-color:#405873}
+@media(max-width:850px){
+ #gate{overflow:auto}
+ .gate-shell{grid-template-columns:1fr;min-height:100%;padding-bottom:65px}
+ #gate:before{inset:0;background:linear-gradient(180deg,rgba(3,17,38,.55),rgba(3,17,38,.68)),url("./pioneer1-rig-background.jpg") center/cover no-repeat}
+ .gate-brand{min-height:390px;padding:82px 24px 28px;justify-content:center;text-align:center;align-items:center}
+ .gate-brand-copy{margin:auto}
+ .gate-brand h1{font-size:clamp(42px,10vw,64px)}
+ .gate-tagline{font-size:12px;letter-spacing:.1em}
+ .gate-slogan{font-size:16px}
+ .gate-features{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:25px}
+ .gate-feature{min-height:68px;flex-direction:column;justify-content:center;gap:5px;padding:8px 4px;text-align:center}
+ .gate-feature span{font-size:19px}.gate-feature b{font-size:10px}
+ .gbox{min-height:0;max-width:560px;justify-self:center;margin:0 auto 24px;padding:28px 24px 30px;border-radius:18px;box-shadow:0 14px 42px rgba(0,0,0,.24)}
+ .gate-theme-toggle{top:12px;right:12px;padding:7px 10px}
+ .gate-foot{position:relative;left:auto;right:auto;bottom:auto;flex-wrap:wrap;justify-content:center;text-align:center;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));gap:5px 18px}
+ .gate-foot span,.gate-foot strong{font-size:11px}
+}
+@media(max-width:420px){.gate-brand{min-height:360px;padding-left:16px;padding-right:16px}.gate-features{gap:4px}.gate-feature b{font-size:9px}.gbox{margin-left:12px;margin-right:12px;padding:24px 18px}}
+
 /* Item details open as a compact popup; photos swipe horizontally on touch screens */
 #det.item-detail-open{
   position:fixed!important;z-index:100;left:50%!important;top:50%!important;
@@ -485,31 +555,46 @@ body.view #det .viewmeta{
 
 </head><body class="locked">
 <div id="gate">
+  <button id="gate-theme-toggle" class="gate-theme-toggle" type="button" aria-label="Change appearance" title="Appearance: Auto"><span class="theme-sun">☼</span><span class="theme-moon">☾</span><span class="theme-auto">Auto</span></button>
   <div class="gate-shell">
-    <div class="gate-brand">
-      <h1>PIONEER 1</h1>
-      <p class="gate-tagline">WAREHOUSE INVENTORY MANAGEMENT</p>
-    </div>
-    <div class="gbox">
-      <div class="gate-heading">
-        <h2>Sign in to continue</h2>
-        <p>Secure access to the Pioneer 1 inventory</p>
+    <section class="gate-brand" aria-label="Pioneer 1 Warehouse">
+      <div class="gate-brand-copy">
+        <div class="gate-kicker">RIG SITE</div>
+        <h1>Pioneer 1<br>Warehouse</h1>
+        <p class="gate-tagline">Rig Site Warehouse Inventory</p>
+        <div class="gate-accent"></div>
+        <p class="gate-slogan">Efficient Inventory.<br>Smooth Operations.</p>
       </div>
+      <div class="gate-features">
+        <div class="gate-feature"><span>▣</span><b>Track<br>Inventory</b></div>
+        <div class="gate-feature"><span>▥</span><b>Scan<br>Barcodes</b></div>
+        <div class="gate-feature"><span>▤</span><b>View<br>Reports</b></div>
+        <div class="gate-feature"><span>⬡</span><b>Secure<br>Access</b></div>
+      </div>
+    </section>
+    <section class="gbox" aria-label="Sign in">
+      <div class="gate-heading">
+        <div class="gate-panel-mark">P1</div>
+        <h2>Pioneer 1<br>Warehouse</h2>
+        <p>— Inventory Management System —</p>
+      </div>
+      <div class="gate-status"><i></i><span>Connected</span><em></em><small id="gate-version-label">v2026.12.18.8</small></div>
       <div id="g1"><button class="p" id="gm">Administrator</button><button id="gv">View Only</button></div>
       <div id="g2" hidden>
-        <label>Email or Username <input id="gem" type="email" placeholder="Email or Username" autocomplete="username"></label>
+        <label>Username or Email <input id="gem" type="text" placeholder="Username or Email" autocomplete="username"></label>
         <label>Password <input id="gp" type="password" placeholder="Password" autocomplete="current-password"></label>
         <p id="ge" class="out" role="alert"></p>
-        <button class="p" id="gok">Login</button><button id="gb">Back</button>
+        <button class="p" id="gok">Login&nbsp; →</button><button id="gb">Back</button>
       </div>
       <div id="g3" hidden>
         <label>Password <input id="gvp" type="password" placeholder="Password" autocomplete="off"></label>
         <p id="gve" class="out" role="alert"></p>
-        <button class="p" id="gvok">Login</button><button id="gvb">Back</button>
+        <button class="p" id="gvok">Login&nbsp; →</button><button id="gvb">Back</button>
       </div>
-    </div>
+      <div class="gate-authorized">ⓘ &nbsp; Authorized Personnel Only</div>
+    </section>
   </div>
-  <p class="gate-foot">Built by JNL</p>
+  <footer class="gate-foot"><span>▣ &nbsp; Powered by <b>JNL</b></span><strong>Together, We Keep Operations Moving</strong></footer>
 </div>
 <header>
 <img id="lg" class="logo" alt="PIONEER 1">
@@ -2290,7 +2375,15 @@ async function reauth(){
   setInterval(()=>{reauth();if(role==="master"&&DB){if(pend())queueSync();pushCfg()}},30000);
 })();
 render();
-const APP_VERSION="2026.12.18.7";
+
+(function setupGateAppearance(){
+ const b=document.getElementById("gate-theme-toggle");if(!b)return;
+ const modes=["auto","light","dark"];let mode=localStorage.getItem("pioneer-gate-theme")||"auto";
+ function apply(){if(mode==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.setAttribute("data-theme",mode);b.title="Appearance: "+mode[0].toUpperCase()+mode.slice(1);b.setAttribute("aria-label",b.title);b.querySelector(".theme-auto").textContent=mode==="auto"?"Auto":mode[0].toUpperCase()+mode.slice(1);}
+ b.addEventListener("click",()=>{mode=modes[(modes.indexOf(mode)+1)%modes.length];localStorage.setItem("pioneer-gate-theme",mode);apply();});apply();
+})();
+
+const APP_VERSION="2026.12.18.8";
 let updateDismissed=false,updateChecking=false;
 const GITHUB_RAW="https://raw.githubusercontent.com/lizardojnathaniel/my-inventory/main/";
 const LOCAL_HTML=location.protocol==="file:";
