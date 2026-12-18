@@ -518,6 +518,10 @@ body.view #det .viewmeta{
 #batch-qty-pad button{min-height:56px;border-radius:12px;font-size:23px;font-weight:650}
 #batch-qty-pad .qpad-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
 #batch-qty-pad .qpad-actions button{font-size:16px}
+
+#action-feedback{margin:10px 16px;padding:12px 14px;border:1px solid #b42318;border-left-width:5px;border-radius:9px;background:#fff0ef;color:#7a1711;font-weight:650;line-height:1.45;white-space:normal}
+#action-feedback[data-type="success"]{border-color:#16834a;background:#eaf8ef;color:#105b34}
+#action-feedback[hidden]{display:none}
 </style><link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="pioneer1-mark.svg?v=20261214">
 <link rel="apple-touch-icon" href="icon-192.png?v=6">
@@ -566,6 +570,7 @@ body.view #det .viewmeta{
 <button id="reqb" class="vo">Item request</button><button id="reqm" class="mo">Requests</button><button id="scanb">Scan</button><button id="fcb">Forecast</button><button id="tmb" class="mo">Manage tabs</button><button id="bwb" class="mo">Batch withdraw</button><button id="rpt">Date report</button><button id="csv">Export CSV</button><button id="exp" class="mo">Backup</button>
 <button id="imp">Restore</button><button id="xex">Export Excel</button><button id="ximp">Import Excel</button><input id="xfile" type="file" accept=".xlsx,.xls" hidden><button id="out">Log out</button><button id="desktop-update-button" type="button" hidden>Check for Updates</button><input id="file" type="file" accept=".json" hidden>
 </header>
+<div id="action-feedback" role="alert" aria-live="assertive" hidden></div>
 <nav id="tabs" role="tablist"></nav>
 <div id="app-update" hidden role="status" aria-live="polite"><div class="update-copy"><strong>Update available</strong><span>A newer version of the inventory is ready.</span></div><button id="update-later" type="button">Later</button><button id="update-now" class="p" type="button">Update now</button></div>
 <div id="nt" hidden role="status" style="padding:10px 16px;background:var(--ac2);display:flex;flex-wrap:wrap;gap:8px;align-items:center"><b id="ntt"></b><button id="ntv">View</button><button id="ntx">Dismiss</button></div>
@@ -716,6 +721,16 @@ document.addEventListener("click",e=>{
   window.selectInventoryItem(row.dataset.item);
 },true);
 
+/* Visible action feedback: validation errors must not be hidden in the connection tooltip. */
+let actionFeedbackTimer=null;
+function showActionFeedback(message,type="error"){
+  const box=$("action-feedback");if(!box)return;
+  box.textContent=String(message||"Something went wrong.");
+  box.dataset.type=type;box.hidden=false;
+  if(actionFeedbackTimer)clearTimeout(actionFeedbackTimer);
+  actionFeedbackTimer=setTimeout(()=>{box.hidden=true},10000);
+}
+
 /* Reliable HTML add-item handler: capture the button before other delegated handlers. */
 document.addEventListener("click",e=>{
   const btn=e.target instanceof Element ? e.target.closest('#list [data-act="add"]') : null;
@@ -723,24 +738,39 @@ document.addEventListener("click",e=>{
   e.preventDefault();
   e.stopImmediatePropagation();
   try{
-    if(role!=="master"||fileView){stat("Adding items is available only in the Administrator.");return}
+    if(role!=="master"||fileView){showActionFeedback("You are in View Only mode. Sign in as an Administrator to add items.");stat("Adding items is available only in the Administrator.");return}
     const get=id=>$(id);
     const name=(get("nn")?.value||"").trim();
     const newCat=cat===-1?Number(get("nc")?.value):cat;
-    if(!name){stat("Enter an item name first.");get("nn")?.focus();return}
-    if(!Number.isInteger(newCat)||newCat<0||newCat>=CATS.length||isDel(newCat)){stat("Choose a valid inventory tab.");get("nc")?.focus();return}
-    if(S.items.some(i=>i.cat===newCat&&String(i.name||"").trim().toLowerCase()===name.toLowerCase())){stat("An item with that name already exists in this tab.");get("nn")?.focus();return}
+    const normalize=value=>String(value||"").trim().normalize("NFKC").toLocaleLowerCase();
+    const partNumber=(get("np")?.value||"").trim();
     const barcode=(get("nb")?.value||"").trim();
-    if(barcode&&S.items.some(i=>String(i.bc||"").trim().toLowerCase()===barcode.toLowerCase())){stat("That barcode is already assigned to another item.");get("nb")?.focus();return}
-    const opening=Math.max(0,Math.floor(Number(get("no")?.value)||0));
+    const openingRaw=(get("no")?.value||"").trim();
+    const opening=openingRaw===""?0:Number(openingRaw);
     const date=get("nd")?.value||today();
+    const fail=(message,field)=>{showActionFeedback(message,"error");stat(message);if(field){field.focus();if(field.select)field.select()}};
+    if(!name){fail("Item name is required. Please enter a name.",get("nn"));return}
+    if(!Number.isInteger(newCat)||newCat<0||newCat>=CATS.length||isDel(newCat)){fail("Please choose a valid main tab.",get("nc"));return}
+    if(!Number.isFinite(opening)||!Number.isInteger(opening)||opening<0){fail("Opening stock must be a whole number greater than or equal to 0.",get("no"));return}
+    if(!date){fail("Please choose the item's date added.",get("nd"));return}
+    const collision=S.items.find(i=>{
+      if(+i.cat!==newCat||normalize(i.name)!==normalize(name))return false;
+      return normalize(i.pn)===normalize(partNumber);
+    });
+    if(collision){
+      const message=partNumber
+        ?"An item with this same name and part number already exists in this tab. Open the existing item, or enter a different part number."
+        :"An item with this name and no part number already exists in this tab. Enter its correct part number if it is a different item, or open the existing item.";
+      fail(message,get("nn"));return;
+    }
+    if(barcode&&S.items.some(i=>normalize(i.bc)===normalize(barcode))){fail("This barcode is already assigned to another item. Use a different barcode or open the existing item.",get("nb"));return}
     const currentSection=newCat===cat&&sub!=="ALL"&&sub!=="NONE"?sub:"";
     const currentSubTab=currentSection&&sub2!=="ALL"&&sub2!=="NONE"?sub2:"";
-    const item={id:uid(),cat:newCat,name,brand:(get("nbrand")?.value||"").trim(),jde:(get("njde")?.value||"").trim(),unit:(get("nu")?.value||"").trim()||"pcs",pn:(get("np")?.value||"").trim(),loc:(get("nl")?.value||"").trim(),bc:barcode,sub:currentSection,sub2:currentSubTab,tx:[]};
+    const item={id:uid(),cat:newCat,name,brand:(get("nbrand")?.value||"").trim(),jde:(get("njde")?.value||"").trim(),unit:(get("nu")?.value||"").trim()||"pcs",pn:partNumber,loc:(get("nl")?.value||"").trim(),bc:barcode,sub:currentSection,sub2:currentSubTab,tx:[]};
     if(opening>0)item.tx.push({id:uid(),type:"IN",q:opening,d:date,w:"",n:"Opening stock"});
     S.items.push(item);sel=item.id;cat=newCat;sub="ALL";sub2="ALL";armed=null;
-    save();render();stat("Item added: "+name);
-  }catch(err){console.error("Add item failed",err);stat("Could not add item. Please check the item details and try again.");}
+    save();render();showActionFeedback("Item added successfully: "+name,"success");stat("Item added: "+name);
+  }catch(err){console.error("Add item failed",err);showActionFeedback("Could not add item: "+(err&&err.message?err.message:"Unknown error")+". Check the fields and try again.","error");stat("Could not add the item.");}
 },true);
 
 /* Reliable stock-entry save handler for the HTML item-details panel. */
