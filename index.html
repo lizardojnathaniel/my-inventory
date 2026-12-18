@@ -471,6 +471,100 @@ body.view #det .viewmeta{
 #print-preview-modal .pp-title{font-weight:750;margin-right:8px}
 @media(max-width:600px){#print-preview-modal{padding:6px;gap:6px}#print-preview-toolbar{gap:6px;padding:8px}#print-preview-toolbar label{font-size:12px}#print-preview-toolbar select{max-width:110px;min-height:34px}#print-preview-toolbar button{padding:7px 9px}}
 @media print{#print-preview-modal{display:none!important}}
+
+/* Pioneer 1 Warehouse complete workspace redesign — preserves existing inventory controls and data */
+body{background:#f2f5f9;color:#17283d}
+#workspace-sidebar{position:fixed;z-index:20;left:0;top:0;bottom:0;width:238px;display:flex;flex-direction:column;gap:22px;padding:22px 15px;background:#102b50;color:#fff;box-shadow:4px 0 18px rgba(16,43,80,.10)}
+#workspace-sidebar .ws-brand{display:flex;align-items:center;gap:11px;padding:2px 8px 18px;border-bottom:1px solid #ffffff25}
+#workspace-sidebar .ws-mark{width:38px;height:38px;flex:0 0 38px;border-radius:11px;background:#fff;color:#102b50;display:grid;place-items:center;font-weight:900;font-size:20px}
+#workspace-sidebar .ws-brand strong{display:block;font-size:14px;letter-spacing:.2px}
+#workspace-sidebar .ws-brand small{color:#b9cbe0;font-size:11px}
+#workspace-sidebar .ws-label{font-size:10px;letter-spacing:1.4px;color:#9fb4cc;padding:0 10px;margin-bottom:5px}
+#workspace-sidebar .ws-nav{display:grid;gap:5px}
+#workspace-sidebar button{background:transparent;color:#d8e4f1;text-align:left;padding:11px 12px;border-radius:9px;display:flex;gap:12px;align-items:center;width:100%;min-height:42px;border:0;font-size:13px;font-weight:600}
+#workspace-sidebar button:hover,#workspace-sidebar button.active{background:#ffffff19;color:#fff}
+#workspace-sidebar .ws-ico{width:18px;text-align:center;font-size:16px}
+#workspace-sidebar .ws-bottom{margin-top:auto;border-top:1px solid #ffffff25;padding:15px 9px 0;color:#b9cbe0;font-size:12px}
+#workspace-sidebar .ws-online{display:flex;align-items:center;gap:8px;margin-bottom:7px;color:#c9f0dc;font-weight:700}
+#workspace-sidebar .ws-online:before{content:"";width:8px;height:8px;border-radius:50%;background:#39c58a;box-shadow:0 0 0 4px #39c58a22}
+body:not(.locked) header{margin-left:238px;width:calc(100% - 238px);min-height:72px;padding:12px 26px;background:#fff;border-bottom:1px solid #e5ebf2;box-shadow:0 2px 12px rgba(20,45,75,.04);position:sticky;top:0;z-index:10}
+body:not(.locked) header h1{font-size:0;flex:0 0 auto}
+body:not(.locked) header h1:after{content:"Pioneer 1 Warehouse";font-size:18px;font-weight:800;color:#17375d;letter-spacing:-.3px}
+body:not(.locked) header .logo{display:none}
+body:not(.locked) header #q{order:2;flex:1 1 300px;max-width:520px;min-height:44px;border-radius:10px;background:#f8fafc;border-color:#dfe7f0;padding:11px 14px}
+body:not(.locked) header #st{order:3;margin-left:auto}
+body:not(.locked) header button:not(#out):not(#desktop-update-button),body:not(.locked) header input[type=file]{display:none!important}
+body:not(.locked) header #out{order:4;background:#f1f5f9;color:#30465e;border:1px solid #e1e8f0;border-radius:9px;min-height:40px}
+body:not(.locked) #tabs{margin-left:238px;padding:10px 24px;background:#183d68;border:0;box-shadow:0 3px 10px rgba(15,35,62,.1)}
+body:not(.locked) #tabs .tab{padding:10px 13px;border-radius:8px;background:transparent;border:1px solid transparent;color:#d8e4f1;font-size:13px;font-weight:650}
+body:not(.locked) #tabs .tab.on{background:#fff;color:#17375d;border-color:#fff}
+#workspace-overview{margin:0 0 0 238px;padding:25px 26px 4px;max-width:1700px}
+#workspace-overview .ws-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:20px}
+#workspace-overview .ws-eyebrow{font-size:11px;color:#718096;letter-spacing:1.2px;font-weight:800}
+#workspace-overview h1{font-size:25px;margin:4px 0 3px;letter-spacing:-.5px;color:#17283d}
+#workspace-overview .ws-sub{color:#718096}
+#workspace-overview .ws-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
+#workspace-overview .ws-stat{background:#fff;border:1px solid #e5ebf2;border-radius:13px;padding:16px;box-shadow:0 8px 28px rgba(20,45,75,.055);min-width:0}
+#workspace-overview .ws-stat-top{display:flex;justify-content:space-between;align-items:center;color:#718096;font-size:12px}
+#workspace-overview .ws-stat-icon{width:31px;height:31px;border-radius:9px;background:#edf3fa;color:#17375d;display:grid;place-items:center;font-size:16px}
+#workspace-overview .ws-stat strong{display:block;font-size:26px;margin-top:8px;letter-spacing:-.5px;color:#17283d;font-variant-numeric:tabular-nums}
+#workspace-overview .ws-stat small{color:#718096}
+#workspace-overview .ws-quick{display:flex;align-items:center;gap:9px;flex-wrap:wrap;background:#fff;border:1px solid #e5ebf2;border-radius:13px;padding:13px 15px;box-shadow:0 8px 28px rgba(20,45,75,.04);margin-bottom:15px}
+#workspace-overview .ws-quick strong{margin-right:auto;color:#243b55}
+#workspace-overview .ws-quick button{border:1px solid #dce5ef;border-radius:9px;background:#f8fafc;color:#29415f;padding:10px 13px;font-weight:700;min-height:42px}
+#workspace-overview .ws-quick button:hover{background:#edf4ff;border-color:#a9bfd9}
+body:not(.locked) #mn,body:not(.locked) #rm,body:not(.locked) #bm,body:not(.locked) #tm,body:not(.locked) #fm,body:not(.locked) #qm{margin-left:238px;width:calc(100% - 238px);max-width:none;padding:16px 26px 30px;gap:16px}
+body:not(.locked) #mn section,body:not(.locked) #rm section,body:not(.locked) #bm section,body:not(.locked) #tm section,body:not(.locked) #fm section,body:not(.locked) #qm section{background:#fff;border:1px solid #e1e8f1;border-radius:13px;padding:18px;box-shadow:0 5px 20px rgba(28,55,88,.055);min-width:0}
+body:not(.locked) #mn section h2,body:not(.locked) main section h2{font-size:18px;font-weight:750;letter-spacing:-.025em;color:#17283d}
+body:not(.locked) #mn .row{gap:9px}
+body:not(.locked) #mn input,body:not(.locked) #mn select,body:not(.locked) main input,body:not(.locked) main select{border-radius:8px;border-color:#d6e0ec;background:#fbfcfe;padding:9px 11px}
+body:not(.locked) #mn button,body:not(.locked) main button{border-radius:8px;font-weight:650}
+body:not(.locked) #mn button.p,body:not(.locked) main button.p{background:#1769d2;border-color:#1769d2;color:#fff}
+body:not(.locked) #mn .scroll,body:not(.locked) main .scroll{border:1px solid #e4eaf2;border-radius:9px}
+body:not(.locked) #mn table,body:not(.locked) main table{border-collapse:separate;border-spacing:0}
+body:not(.locked) #mn th,body:not(.locked) main th{background:#f6f8fc;color:#46576d;font-size:11px;text-transform:uppercase;letter-spacing:.055em;font-weight:750}
+body:not(.locked) #mn th,body:not(.locked) #mn td,body:not(.locked) main th,body:not(.locked) main td{padding:11px 10px;border-bottom:1px solid #e9eef5}
+body:not(.locked) #mn tr.it:hover,body:not(.locked) #mn tr.sel{background:#edf4ff}
+body:not(.locked) #action-feedback,body:not(.locked) #app-update,body:not(.locked) #nt,body:not(.locked) #ib,body:not(.locked) #fb{margin-left:238px}
+@media(max-width:900px){
+ #workspace-sidebar{width:76px;padding:18px 10px}
+ #workspace-sidebar .ws-brand{justify-content:center;padding:0 0 17px}
+ #workspace-sidebar .ws-brand div:last-child,#workspace-sidebar .ws-label,#workspace-sidebar .ws-nav button span:not(.ws-ico),#workspace-sidebar .ws-bottom{display:none}
+ #workspace-sidebar .ws-nav button{justify-content:center;padding:12px 5px;min-height:46px}
+ body:not(.locked) header,body:not(.locked) #tabs{margin-left:76px;width:calc(100% - 76px)}
+ #workspace-overview{margin-left:76px;padding:20px 16px 4px}
+ #workspace-overview .ws-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body:not(.locked) #mn,body:not(.locked) #rm,body:not(.locked) #bm,body:not(.locked) #tm,body:not(.locked) #fm,body:not(.locked) #qm{margin-left:76px;width:calc(100% - 76px);padding:14px 16px 26px}
+}
+@media(max-width:560px){
+ #workspace-sidebar{left:0;right:0;top:auto;bottom:0;width:auto;height:66px;z-index:30;display:flex;flex-direction:row;align-items:center;justify-content:space-around;gap:4px;padding:6px 7px calc(6px + env(safe-area-inset-bottom,0px));overflow-x:auto;box-shadow:0 -5px 22px rgba(16,43,80,.16)}
+ #workspace-sidebar .ws-brand,#workspace-sidebar>div:not(.ws-nav){display:none}
+ #workspace-sidebar .ws-nav{display:flex;flex:1;justify-content:space-around;gap:4px;min-width:0}
+ #workspace-sidebar .ws-nav button{width:auto;min-width:48px;flex:1;min-height:48px;justify-content:center;padding:7px 4px;border-radius:9px}
+ #workspace-sidebar .ws-nav button .ws-ico{font-size:19px}
+ body:not(.locked){padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))}
+ body:not(.locked) header{margin-left:0;width:100%;position:sticky;top:0;padding:11px 12px;gap:8px;min-height:62px}
+ body:not(.locked) header h1{display:none}
+ body:not(.locked) header #q{order:1;flex:1 1 auto;max-width:none;min-height:44px;font-size:16px}
+ body:not(.locked) header #st{order:2;margin:0;font-size:0;min-width:10px}
+ body:not(.locked) header #st .connection-dot{width:10px;height:10px}
+ body:not(.locked) header #out{order:3;min-height:40px;padding:7px 9px;font-size:12px}
+ body:not(.locked) #tabs{margin-left:0;width:100%;padding:8px 10px;position:sticky;top:62px;z-index:8}
+ #workspace-overview{margin:0;padding:17px 12px 2px}
+ #workspace-overview .ws-heading{align-items:center;margin-bottom:15px}
+ #workspace-overview h1{font-size:21px}
+ #workspace-overview .ws-stats{gap:9px}
+ #workspace-overview .ws-stat{padding:12px}
+ #workspace-overview .ws-stat strong{font-size:22px}
+ #workspace-overview .ws-quick{gap:7px;padding:11px}
+ #workspace-overview .ws-quick strong{width:100%}
+ #workspace-overview .ws-quick button{flex:1 1 calc(50% - 7px);font-size:13px}
+ body:not(.locked) #mn,body:not(.locked) #rm,body:not(.locked) #bm,body:not(.locked) #tm,body:not(.locked) #fm,body:not(.locked) #qm{margin-left:0;width:100%;padding:12px;gap:12px}
+ body:not(.locked) #mn{grid-template-columns:minmax(0,1fr)}
+ body:not(.locked) #mn section,body:not(.locked) main section{padding:14px;border-radius:11px}
+ body:not(.locked) #action-feedback,body:not(.locked) #app-update,body:not(.locked) #nt,body:not(.locked) #ib,body:not(.locked) #fb{margin-left:0}
+}
+
 </style><link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="pioneer1-mark.svg?v=20261214">
 <link rel="apple-touch-icon" href="icon-192.png?v=6">
@@ -511,6 +605,21 @@ body.view #det .viewmeta{
   </div>
   <p class="gate-foot">Built by JNL</p>
 </div>
+<aside id="workspace-sidebar" aria-label="Main navigation">
+ <div class="ws-brand"><div class="ws-mark">N</div><div><strong>PIONEER 1</strong><small>WAREHOUSE INVENTORY</small></div></div>
+ <div><div class="ws-label">WORKSPACE</div><nav class="ws-nav">
+  <button class="active" type="button" data-workspace="overview"><span class="ws-ico">▦</span><span>Overview</span></button>
+  <button type="button" data-workspace="inventory"><span class="ws-ico">▤</span><span>Inventory</span></button>
+  <button type="button" data-workspace="requests"><span class="ws-ico">⇄</span><span>Requests</span></button>
+  <button type="button" data-workspace="scanner"><span class="ws-ico">▥</span><span>Barcode Scanner</span></button>
+  <button type="button" data-workspace="batch"><span class="ws-ico">↧</span><span>Batch Withdraw</span></button>
+  <button type="button" data-workspace="forecast"><span class="ws-ico">⌁</span><span>Forecast</span></button>
+  <button type="button" data-workspace="reports"><span class="ws-ico">▧</span><span>Reports</span></button>
+  <button type="button" data-workspace="tabs"><span class="ws-ico">☷</span><span>Manage Tabs</span></button>
+  <button type="button" data-workspace="backup"><span class="ws-ico">⇧</span><span>Backup / Restore</span></button>
+ </nav></div>
+ <div class="ws-bottom"><div class="ws-online">System status</div>Pioneer 1 Warehouse<br>Rig Site Inventory</div>
+</aside>
 <header>
 <img id="lg" class="logo" alt="PIONEER 1">
 <h1>Rig Site Warehouse Inventory</h1>
@@ -525,6 +634,16 @@ body.view #det .viewmeta{
 <div id="nt" hidden role="status" style="padding:10px 16px;background:var(--ac2);display:flex;flex-wrap:wrap;gap:8px;align-items:center"><b id="ntt"></b><button id="ntv">View</button><button id="ntx">Dismiss</button></div>
 <div id="ib" hidden style="padding:10px 16px;background:var(--ac2)"><p id="ibt" style="margin:0 0 8px"></p><div class="row" style="margin:0"><button class="p" id="ibr">Replace all data</button><button id="iba">Add new items only</button><button id="ibc">Cancel</button></div></div>
 <div id="fb" hidden style="padding:8px 16px;background:var(--ac2);display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span id="fbt"></span><button id="fbx">Back to live data</button><button id="fbd">Delete saved copy</button></div>
+<section id="workspace-overview" aria-label="Inventory overview">
+ <div class="ws-heading"><div><div class="ws-eyebrow">WAREHOUSE / OVERVIEW</div><h1>Inventory Overview</h1><div class="ws-sub">A clear view of your warehouse stock and activity.</div></div><button type="button" class="p" id="ws-add-item">＋ Add Item</button></div>
+ <div class="ws-stats">
+  <div class="ws-stat"><div class="ws-stat-top"><span>Total Items</span><span class="ws-stat-icon">▤</span></div><strong id="ws-total-items">0</strong><small>Registered inventory items</small></div>
+  <div class="ws-stat"><div class="ws-stat-top"><span>Total Stock</span><span class="ws-stat-icon">▣</span></div><strong id="ws-total-stock">0</strong><small>Combined quantity on hand</small></div>
+  <div class="ws-stat"><div class="ws-stat-top"><span>Out of Stock</span><span class="ws-stat-icon">◌</span></div><strong id="ws-out-stock">0</strong><small>Items with zero balance</small></div>
+  <div class="ws-stat"><div class="ws-stat-top"><span>Pending Requests</span><span class="ws-stat-icon">⇄</span></div><strong id="ws-pending-requests">0</strong><small>Awaiting action</small></div>
+ </div>
+ <div class="ws-quick"><strong>Quick Actions</strong><button type="button" data-ws-action="scanner">▥ Scan Barcode</button><button type="button" data-ws-action="inventory">＋ Stock In / Out</button><button type="button" data-ws-action="batch">↧ Batch Withdraw</button><button type="button" data-ws-action="reports">▧ Generate Report</button></div>
+</section>
 <main id="mn"><section id="list"></section><section id="det"></section></main>
 <main id="rm" hidden><section id="rep" style="grid-column:1/-1"></section></main>
 <main id="bm" hidden><section id="bt" style="grid-column:1/-1"></section></main>
@@ -654,7 +773,7 @@ function tabBar(){
 
 function render(){
   $("tabs").innerHTML=tabBar();
-  renderList();renderDet();
+  renderList();renderDet();renderWorkspaceOverview();
 }
 
 /* Direct row activation avoids delegated-click conflicts in embedded desktop windows. */
@@ -1439,6 +1558,7 @@ let bv=false,bl=[],bh={w:"",d:today(),n:""},bq="",bmsg="";
 let tv=false,fv=false,qv=false;
 function showView(v){
   rv=v==="rep";bv=v==="batch";tv=v==="tabs";fv=v==="fc";qv=v==="req";
+  const ov=$("workspace-overview");if(ov)ov.hidden=true;
   $("mn").hidden=v!=="inv";$("rm").hidden=!rv;$("bm").hidden=!bv;$("tm").hidden=!tv;$("fm").hidden=!fv;$("qm").hidden=!qv;
   $("tabs").hidden=v!=="inv";$("q").hidden=v!=="inv";
   $("rpt").textContent=rv?"Back to inventory":"Date report";
@@ -2290,7 +2410,7 @@ async function reauth(){
   setInterval(()=>{reauth();if(role==="master"&&DB){if(pend())queueSync();pushCfg()}},30000);
 })();
 render();
-const APP_VERSION="2026.12.18.4";
+const APP_VERSION="2026.12.18.6";
 let updateDismissed=false,updateChecking=false;
 const GITHUB_RAW="https://raw.githubusercontent.com/lizardojnathaniel/my-inventory/main/";
 const LOCAL_HTML=location.protocol==="file:";
@@ -2417,4 +2537,35 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkAppUp
   });
   updater.getState().then(show).catch((error) => show({state:"error",message:error.message || String(error)}));
 })();
+
+/* Live dashboard figures and navigation for the redesigned workspace. */
+function renderWorkspaceOverview(){
+ const el=id=>document.getElementById(id);
+ const total=(S.items||[]).length;
+ const stock=(S.items||[]).reduce((n,item)=>n+Math.max(0,Number(bal(item))||0),0);
+ const out=(S.items||[]).filter(item=>Number(bal(item))<=0).length;
+ const pending=(typeof REQ!=="undefined"&&Array.isArray(REQ))?REQ.filter(r=>["pending","preparing","ready"].includes(String(r.status||"").toLowerCase())).length:0;
+ if(el("ws-total-items"))el("ws-total-items").textContent=total.toLocaleString();
+ if(el("ws-total-stock"))el("ws-total-stock").textContent=stock.toLocaleString();
+ if(el("ws-out-stock"))el("ws-out-stock").textContent=out.toLocaleString();
+ if(el("ws-pending-requests"))el("ws-pending-requests").textContent=pending.toLocaleString();
+}
+(function(){
+ const side=document.getElementById("workspace-sidebar");if(!side)return;
+ function active(key){side.querySelectorAll("[data-workspace]").forEach(b=>b.classList.toggle("active",b.dataset.workspace===key));}
+ function navigate(key){
+  const overview=document.getElementById("workspace-overview");
+  if(key==="overview"){showView("inv");if(overview)overview.hidden=false;active(key);window.scrollTo({top:0,behavior:"smooth"});return}
+  if(overview)overview.hidden=true;
+  if(key==="inventory"){showView("inv");active(key);window.scrollTo({top:0,behavior:"smooth"});return}
+  const map={requests:"reqm",scanner:"scanb",batch:"bwb",forecast:"fcb",reports:"rpt",tabs:"tmb",backup:"imp"};
+  const target=document.getElementById(map[key]);if(target)target.click();
+  active(key);
+ }
+ side.addEventListener("click",e=>{const b=e.target.closest("[data-workspace]");if(b)navigate(b.dataset.workspace)});
+ document.addEventListener("click",e=>{const b=e.target.closest("[data-ws-action]");if(!b)return;navigate(b.dataset.wsAction)});
+ const add=document.getElementById("ws-add-item");if(add)add.addEventListener("click",()=>{navigate("inventory");setTimeout(()=>{const b=document.querySelector('#list [data-act="add"]');if(b)b.scrollIntoView({behavior:"smooth",block:"center"});},60)});
+ const search=document.getElementById("q");if(search)search.addEventListener("input",()=>{if(document.getElementById("workspace-overview")&&!document.getElementById("workspace-overview").hidden)navigate("inventory")});
+})();
+
 </script></body></html>
