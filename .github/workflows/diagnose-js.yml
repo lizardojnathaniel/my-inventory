@@ -38,3 +38,5 @@ jobs:
 # rerun after fixing script extractor
 
 # validate latest login fix
+
+# confirm all inline scripts parse after login repair
