@@ -381,7 +381,8 @@ body.view #det .viewmeta{
 #g1{flex-direction:row}
 #g1 button{flex:1;min-height:54px}
 .gate-foot{position:absolute;z-index:2;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;gap:16px;margin:0;padding:18px 20px calc(18px + env(safe-area-inset-bottom,0px));color:#fff;font-size:14px;font-weight:650;letter-spacing:.03em;background:linear-gradient(90deg,rgba(5,23,48,.78),rgba(5,23,48,.42));border-top:1px solid rgba(180,211,245,.28)}
-.gate-foot:before,.gate-foot:after{content:"";height:1px;max-width:150px;flex:1;background:rgba(205,227,255,.55)}
+.gate-powered{display:inline-flex;align-items:center;gap:9px}.jn-mark{display:inline-block;width:47px;height:32px;vertical-align:middle;overflow:visible}
+ .gate-foot:before,.gate-foot:after{content:"";height:1px;max-width:150px;flex:1;background:rgba(205,227,255,.55)}
 .gate-foot img{display:none!important}
 .gbox p[role="alert"]{margin:0;font-size:13px}
 @media(max-width:800px){
@@ -631,7 +632,7 @@ body.view #det .viewmeta{
       <div class="gate-authorized">ⓘ &nbsp; Authorized Personnel Only</div>
     </section>
   </div>
-  <footer class="gate-foot"><span>▣ &nbsp; Powered by <b>JNL</b></span><strong>Together, We Keep Operations Moving</strong></footer>
+  <footer class="gate-foot"><span class="gate-powered">Powered by <svg class="jn-mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 170" role="img" aria-label="JN logo"><path fill="#142b4a" d="M4 18H54V42H38V119Q38 150 9 150H0V124H10Q14 124 14 116V42H4Z"/><path fill="#142b4a" d="M72 19H114L181 132H245V167H173L107 78V167H72Z"/><path fill="#43A5E8" d="M175 19H211V120H175Z"/></svg></span><strong>Together, We Keep Operations Moving</strong></footer>
 </div>
 <header>
 <img id="lg" class="logo" alt="PIONEER 1">
