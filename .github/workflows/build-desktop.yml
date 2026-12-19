@@ -46,7 +46,7 @@ jobs:
           const fs = require('fs');
           const vm = require('vm');
           const html = fs.readFileSync('index.html', 'utf8');
-const parts = html.split('<script').slice(1);
+          const parts = html.split('<script').slice(1);
           let failed = false;
           parts.forEach((part, i) => {
             const gt = part.indexOf('>');
