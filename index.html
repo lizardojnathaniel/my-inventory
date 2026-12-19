@@ -1706,6 +1706,18 @@ function openMobilePrint(targetId,title){
   #list th:nth-child(6),#list td:nth-child(6){width:12%}
   #det{position:static!important;top:auto!important;grid-column:1/-1!important;width:100%;max-height:none!important;overflow:visible!important}
 }
+
+/* Phone browsing: keep item name and available quantity visible together without horizontal scrolling. */
+@media(max-width:600px){
+  #list .scroll{width:100%;max-width:100%;overflow-x:hidden!important;overflow-y:visible}
+  #list table{width:100%!important;min-width:0!important;max-width:100%;table-layout:fixed!important}
+  #list th:first-child,#list td:first-child{width:74%;white-space:normal;overflow-wrap:anywhere}
+  #list th:last-child,#list td:last-child{width:26%;white-space:nowrap;text-align:right;padding-left:4px;padding-right:8px}
+  #list td:first-child{line-height:1.35}
+  #list td:first-child .mu{display:block;white-space:normal;overflow-wrap:anywhere}
+  #list th,#list td{font-size:14px;padding:10px 7px}
+  #list td:last-child{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+}
 </style></head><body><main class="print-content'+(targetId==="list"?" print-stock-list":"")+'">'+content+'</main></body></html>';
     frame.srcdoc=doc;
   };
