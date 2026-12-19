@@ -905,7 +905,7 @@ function syncDashboard(){
   if(!table)return;
   const head=table.querySelector("thead tr");
   if(head&&head.cells.length===2){
-    head.innerHTML="<th>Item</th><th>Part no.</th><th>Location</th><th class='n'>Qty</th><th>Status</th><th>Tab</th>";
+    head.innerHTML="<th>Item</th><th>Part no.</th><th>Location</th><th class='n'>Qty</th><th>Status</th><th>END USE</th>";
   }
   table.querySelectorAll("tbody tr[data-item]").forEach(row=>{
     if(row.cells.length!==2)return;
@@ -1474,9 +1474,9 @@ async function readWorkbook(buf){
 }
 $("xex").onclick=()=>{
   const items=[...S.items].sort((a,b)=>a.cat-b.cat||a.name.localeCompare(b.name));
-  const I=[["Tab","Section","Item","Brand","JDE No.","Part No.","Location","Unit","Current Stock"]];
+  const I=[["END USE","Section","Item","Brand","JDE No.","Part No.","Location","Unit","Current Stock"]];
   items.forEach(i=>I.push([CATS[i.cat]||"",i.sub||"",i.name,i.brand||"",i.jde||"",i.pn||"",i.loc||"",i.unit||"pcs",bal(i)]));
-  const T=[["Tab","Section","Item","Part No.","Date","Type","Qty","Unit","Name","Remarks"]];
+  const T=[["END USE","Section","Item","Part No.","Date","Type","Qty","Unit","Name","Remarks"]];
   items.forEach(i=>[...(i.tx||[])].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0).forEach(t=>T.push([CATS[i.cat]||"",i.sub||"",i.name,i.pn||"",t.d,t.type==="IN"?"Stock in":"Stock out",t.q,i.unit||"pcs",t.w||"",t.n||""])));
   saveAs(makeXlsx([["Items",I,[22,20,36,22,14,20,22,12,16],"items"],["Transactions",T,[22,20,36,20,14,14,10,12,22,36],"transactions"]]),"Pioneer-1-Warehouse-Inventory.xlsx","rig-excel","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",".xlsx");
 };
@@ -1520,7 +1520,7 @@ $("xfile").onchange=async e=>{
     plan=await parseX(await f.arrayBuffer());
     plan.name=f.name;
     const neg=plan.items.filter(i=>bal(i)<0).length;
-    $("ibt").textContent="File: "+f.name+". Found "+plan.items.length+" items and "+plan.nTx+" entries."+(plan.errors?" Skipped "+plan.errors+" rows with a missing or unknown tab, item, date, type or quantity.":"")+(neg?" Warning: "+neg+" items have more stock out than stock in.":"")+(role==="master"?" Replace all data deletes everything currently in the inventory first.":" This only changes what you see on this screen. The shared inventory is not changed.");
+    $("ibt").textContent="File: "+f.name+". Found "+plan.items.length+" items and "+plan.nTx+" entries."+(plan.errors?" Skipped "+plan.errors+" rows with a missing or unknown END USE, item, date, type or quantity.":"")+(neg?" Warning: "+neg+" items have more stock out than stock in.":"")+(role==="master"?" Replace all data deletes everything currently in the inventory first.":" This only changes what you see on this screen. The shared inventory is not changed.");
     $("ib").hidden=false;
   }catch(err){plan=null;stat(err&&err.message?err.message:"That file could not be read.")}
 };
@@ -1684,10 +1684,10 @@ function renderRep(){
   <p class="pronly">From ${rf} to ${rt}${rk!=="ALL"?", "+(rk==="IN"?"stock in only":"stock out only"):""}${!rsel.length&&rc!=="ALL"?", tab: "+esc(CATS[+rc]):""}${!rsel.length&&rs!=="ALL"?", section: "+esc(rs==="NONE"?"Others":rs):""}${rsel.length?", items: "+rsel.map(id=>{const x=find(id);return x?esc(x.name):""}).join(", "):""}${!rsel.length&&rq?", item: "+esc(rq):""}</p>
   <div class="row"><label>From <input id="rf" type="date" value="${rf}"></label><label>To <input id="rt" type="date" value="${rt}"></label>
   <select id="rk" aria-label="Type"><option value="ALL">All transactions</option><option value="IN">Stock in only</option><option value="OUT">Stock out only</option></select>
-  <select id="rc" aria-label="Tab"><option value="ALL">All tabs</option>${CATS.map((c,i)=>isDel(i)?"":`<option value="${i}">${esc(c)}</option>`).join("")}</select>${reportSections.length?`<select id="rs" aria-label="Section"><option value="ALL">All sections</option>${reportSections.map(s=>`<option>${esc(s)}</option>`).join("")}<option value="NONE">Others</option></select>`:""}<input id="rq" type="search" placeholder="Item names, separated by commas" value="${esc(rq)}" aria-label="Filter by item name">
+  <select id="rc" aria-label="END USE"><option value="ALL">All END USES</option>${CATS.map((c,i)=>isDel(i)?"":`<option value="${i}">${esc(c)}</option>`).join("")}</select>${reportSections.length?`<select id="rs" aria-label="Section"><option value="ALL">All sections</option>${reportSections.map(s=>`<option>${esc(s)}</option>`).join("")}<option value="NONE">Others</option></select>`:""}<input id="rq" type="search" placeholder="Item names, separated by commas" value="${esc(rq)}" aria-label="Filter by item name">
   <button id="rcsv">Export CSV</button><button id="rprint">Print</button></div>
   ${pickHtml()}<p class="mu">${r.length} transactions: ${ni} stock in, ${no} stock out. Set both dates the same for a single day.</p>
-  ${r.length?`<div class="scroll"><table><thead><tr><th>Date</th><th>Tab</th><th>Item</th><th>Type</th><th class="n">Qty</th><th>Name</th><th>Remarks</th><th class="n">Remaining</th></tr></thead><tbody>${r.map(t=>`<tr><td>${esc(t.d)}</td><td>${esc(t.c)}</td><td>${esc(t.i)}${t.p?` <span class="mu">P/N ${esc(t.p)}</span>`:""}${t.l?` <span class="mu">Loc: ${esc(t.l)}</span>`:""}</td><td class="${t.type==="IN"?"in":"out"}">${t.type==="IN"?"Stock in":"Stock out"}</td><td class="n">${t.q}</td><td>${esc(t.w)}</td><td>${esc(t.n)}</td><td class="n">${t.b} <span class="mu">${esc(t.u)}</span></td></tr>`).join("")}</tbody></table></div>`:`<p class="mu">No transactions on these dates. Try a different date or range.</p>`}`;
+  ${r.length?`<div class="scroll"><table><thead><tr><th>Date</th><th>END USE</th><th>Item</th><th>Type</th><th class="n">Qty</th><th>Name</th><th>Remarks</th><th class="n">Remaining</th></tr></thead><tbody>${r.map(t=>`<tr><td>${esc(t.d)}</td><td>${esc(t.c)}</td><td>${esc(t.i)}${t.p?` <span class="mu">P/N ${esc(t.p)}</span>`:""}${t.l?` <span class="mu">Loc: ${esc(t.l)}</span>`:""}</td><td class="${t.type==="IN"?"in":"out"}">${t.type==="IN"?"Stock in":"Stock out"}</td><td class="n">${t.q}</td><td>${esc(t.w)}</td><td>${esc(t.n)}</td><td class="n">${t.b} <span class="mu">${esc(t.u)}</span></td></tr>`).join("")}</tbody></table></div>`:`<p class="mu">No transactions on these dates. Try a different date or range.</p>`}`;
   $("rk").value=rk;
   $("rf").onchange=e=>{rf=e.target.value||rf;if(rt<rf)rt=rf;renderRep()};
   $("rt").onchange=e=>{rt=e.target.value||rt;if(rt<rf)rf=rt;renderRep()};
@@ -1702,7 +1702,7 @@ function renderRep(){
   $("rprint").onclick=()=>openMobilePrint("rep","Pioneer 1 - Transaction Report");
   $("rcsv").onclick=()=>{
     const c=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';
-    const L=[["Date","Tab","Item","Part No","Location","Type","Qty","Name","Remarks","Remaining"].map(c).join(",")];
+    const L=[["Date","END USE","Item","Part No","Location","Type","Qty","Name","Remarks","Remaining"].map(c).join(",")];
     repRows().forEach(t=>L.push([t.d,t.c,t.i,t.p,t.l,t.type,t.q,t.w,t.n,t.b].map(c).join(",")));
     dl("transactions-"+rf+"_to_"+rt+".csv",L.join("\n"),"text/csv")};
 }
@@ -1715,7 +1715,7 @@ function showView(v){
   $("tabs").hidden=v!=="inv";$("q").hidden=v!=="inv";
   $("rpt").textContent=rv?"Back to inventory":"Date report";
   $("bwb").textContent=bv?"Back to inventory":"Batch withdraw";
-  $("tmb").textContent=tv?"Back to inventory":"Manage tabs";
+  $("tmb").textContent=tv?"Back to inventory":"Manage END USES";
   $("fcb").textContent=fv?"Back to inventory":"Forecast";
   if(bv&&!bl.length){bh.d=today();bmsg=""}
   if(typeof reqBadge==="function")reqBadge();
@@ -1846,9 +1846,9 @@ function cfgListen(){
 let tmMsg="",tmArm="",tmUndo="";
 const dupName=(arr,n,skip)=>arr.some((x,i)=>x!=null&&i!==skip&&String(x).toLowerCase()===n.toLowerCase());
 const liveCats=()=>CATS.map((c,i)=>isDel(i)?null:c);
-function addTab(n){n=n.trim();if(!n)return"Enter a tab name.";if(dupName(liveCats(),n,-1))return"A tab with that name already exists.";CATS.push(n);CAT_ORDER.push(CATS.length-1);cfgSave();return""}
+function addTab(n){n=n.trim();if(!n)return"Enter an END USE name.";if(dupName(liveCats(),n,-1))return"An END USE with that name already exists.";CATS.push(n);CAT_ORDER.push(CATS.length-1);cfgSave();return""}
 function moveTab(i,delta){const live=orderedCatIndexes().filter(k=>!isDel(k)),p=live.indexOf(i),to=p+delta;if(p<0||to<0||to>=live.length)return;[live[p],live[to]]=[live[to],live[p]];let at=0;CAT_ORDER=CAT_ORDER.map(k=>isDel(k)?k:live[at++]);cfgSave();}
-function renameTab(i,n){n=n.trim();if(!n)return"Enter a tab name.";if(dupName(liveCats(),n,i))return"A tab with that name already exists.";CATS[i]=n;cfgSave();return""}
+function renameTab(i,n){n=n.trim();if(!n)return"Enter an END USE name.";if(dupName(liveCats(),n,i))return"An END USE with that name already exists.";CATS[i]=n;cfgSave();return""}
 function addSub(i,n){n=n.trim();if(!n)return"Enter a section name.";const L=SUBS[i]||[];if(dupName(L,n,-1))return"That section already exists in this tab.";SUBS[i]=alphaNames([...L,n]);sub="ALL";sub2="ALL";cfgSave();return""}
 function addSub2(i,p,n){n=n.trim();if(!n)return"Enter a sub-tab name.";const L=SUB2S[i]&&SUB2S[i][p]||[];if(dupName(L,n,-1))return"That sub-tab already exists in this section.";if(!SUB2S[i])SUB2S[i]={};SUB2S[i][p]=alphaNames([...L,n]);sub=p;sub2="ALL";cfgSave();return""}
 function renameSub2(i,p,j,n){n=n.trim();if(!n)return"Enter a sub-tab name.";const L=SUB2S[i]&&SUB2S[i][p]||[];if(dupName(L,n,j))return"That sub-tab already exists in this section.";const old=L[j];L[j]=n;SUB2S[i][p]=alphaNames(L);S.items.forEach(x=>{if(x.cat===i&&x.sub===p&&x.sub2===old)x.sub2=n;if(Array.isArray(x.assignments))x.assignments.forEach(a=>{if(+a.cat===i&&String(a.sub||"")===p&&String(a.sub2||"")===old)a.sub2=n})});cfgSave();save();return""}
@@ -1894,16 +1894,16 @@ function purgeEntry(id){const k=TRASH.findIndex(t=>t.id===id);if(k>=0){TRASH.spl
 function renderTabsMgr(){
   const cnt=i=>S.items.filter(x=>assignedToTab(x,i)).length;
   const live=CATS.map((c,i)=>i).filter(i=>!isDel(i));
-  $("tmx").innerHTML=`<h2>Manage tabs</h2>
+  $("tmx").innerHTML=`<h2>Manage END USES</h2>
   <p class="mu">Add, rename or delete tabs and sections. Anything you delete goes to the recycle bin at the bottom, where you can restore it with its items.</p>
   <div class="row"><input id="tnew" placeholder="New tab name" aria-label="New tab name"><button class="p" data-tadd="1">Add tab</button></div>
   <p class="out" role="alert">${esc(tmMsg)}</p>
   ${tmUndo&&TRASH.some(t=>t.id===tmUndo)?`<p class="in" role="status">Deleted. <button data-trest="${tmUndo}">Undo</button></p>`:""}
-  ${orderedCatIndexes().filter(i=>!isDel(i)).map((i,orderPos,ordered)=>`<div class="card" style="margin-bottom:10px"><div class="row" style="margin:0 0 6px"><input id="tn${i}" value="${esc(CATS[i])}" aria-label="Tab name"><button data-tup="${i}"${orderPos===0?" disabled":""} aria-label="Move ${esc(CATS[i])} up">↑</button><button data-tdown="${i}"${orderPos===ordered.length-1?" disabled":""} aria-label="Move ${esc(CATS[i])} down">↓</button><button data-trn="${i}">Rename</button><button data-tdel="${i}">${tmArm==="t"+i?"Click again to delete ("+cnt(i)+" items)":"Delete tab"}</button></div><span class="mu">${cnt(i)} items</span>
+  ${orderedCatIndexes().filter(i=>!isDel(i)).map((i,orderPos,ordered)=>`<div class="card" style="margin-bottom:10px"><div class="row" style="margin:0 0 6px"><input id="tn${i}" value="${esc(CATS[i])}" aria-label="END USE name"><button data-tup="${i}"${orderPos===0?" disabled":""} aria-label="Move ${esc(CATS[i])} up">↑</button><button data-tdown="${i}"${orderPos===ordered.length-1?" disabled":""} aria-label="Move ${esc(CATS[i])} down">↓</button><button data-trn="${i}">Rename</button><button data-tdel="${i}">${tmArm==="t"+i?"Click again to delete ("+cnt(i)+" items)":"Delete END USE"}</button></div><span class="mu">${cnt(i)} items</span>
   ${(SUBS[i]||[]).map((x,j)=>`<div style="margin:8px 0 0;padding:9px;border-left:3px solid var(--ac2)"><div class="row" style="margin:0"><input id="sr${i}_${j}" value="${esc(x)}" aria-label="Section name"><button data-srn="${i}_${j}">Rename</button><button data-sdel="${i}_${j}">${tmArm==="s"+i+"_"+j?"Click again to delete ("+S.items.filter(y=>y.cat===i&&y.sub===x).length+" items)":"Delete"}</button></div>${(SUB2S[i]&&SUB2S[i][x]||[]).map((z,k)=>`<div class="row" style="margin:6px 0 0 14px"><input id="s2r${i}_${j}_${k}" value="${esc(z)}" aria-label="Sub-tab name"><button data-s2rn="${i}_${j}_${k}">Rename</button><button data-s2del="${i}_${j}_${k}">${tmArm==="s2"+i+"_"+j+"_"+k?"Click again to delete":"Delete"}</button></div>`).join("")}<div class="row" style="margin:6px 0 0 14px"><input id="s2n${i}_${j}" placeholder="New sub-tab under ${esc(x)}" aria-label="New sub-tab name"><button data-s2add="${i}_${j}">Add sub-tab</button></div></div>`).join("")}
   <div class="row" style="margin:8px 0 0"><input id="sn${i}" placeholder="New section name" aria-label="New section name"><button data-sadd="${i}">Add section</button></div></div>`).join("")}
   <h3>Recycle bin (${TRASH.length})</h3>
-  ${TRASH.length?`<div class="scroll"><table><tbody>${[...TRASH].reverse().map(t=>`<tr><td>${t.type==="tab"?"Tab":"Section"} <b>${esc(t.name)}</b>${t.type==="sub"?` <span class="mu">in ${esc(CATS[t.cat]||"")}</span>`:""}<br><span class="mu">${(t.type==="tab"?(t.items||[]).length:(t.ids||[]).length)} items, deleted ${esc((t.at||"").slice(0,10))}</span></td><td><button data-trest="${t.id}">Restore</button> <button data-tpurge="${t.id}">${tmArm==="p"+t.id?"Click again":"Delete forever"}</button></td></tr>`).join("")}</tbody></table></div><div class="row" style="margin-top:8px"><button data-tempty="1">${tmArm==="empty"?"Click again to empty the bin":"Empty recycle bin"}</button></div>`:`<p class="mu">Nothing deleted.</p>`}`;
+  ${TRASH.length?`<div class="scroll"><table><tbody>${[...TRASH].reverse().map(t=>`<tr><td>${t.type==="tab"?"END USE":"Section"} <b>${esc(t.name)}</b>${t.type==="sub"?` <span class="mu">in ${esc(CATS[t.cat]||"")}</span>`:""}<br><span class="mu">${(t.type==="tab"?(t.items||[]).length:(t.ids||[]).length)} items, deleted ${esc((t.at||"").slice(0,10))}</span></td><td><button data-trest="${t.id}">Restore</button> <button data-tpurge="${t.id}">${tmArm==="p"+t.id?"Click again":"Delete forever"}</button></td></tr>`).join("")}</tbody></table></div><div class="row" style="margin-top:8px"><button data-tempty="1">${tmArm==="empty"?"Click again to empty the bin":"Empty recycle bin"}</button></div>`:`<p class="mu">Nothing deleted.</p>`}`;
 }
 document.addEventListener("click",e=>{
   const t=e.target.closest("[data-tadd],[data-trn],[data-tdel],[data-tup],[data-tdown],[data-sadd],[data-srn],[data-sdel],[data-s2add],[data-s2rn],[data-s2del],[data-trest],[data-tpurge],[data-tempty]");
@@ -2027,7 +2027,7 @@ function reqViewerHtml(){
   <div class="row" style="margin-bottom:4px">${rqTabsHtml()}</div>
   ${rqSubsHtml()}
   <div class="row"><input id="rqs" type="search" placeholder="Or search by item name, part no. or location" value="${esc(rqSearch)}" aria-label="Search items"></div>
-  ${all===null?`<p class="mu">Pick a tab above to see its items, or type in the search box.</p>`:all.length?`<p class="mu">${all.length} item${all.length>1?"s":""} in stock${rqTab&&rqTab!=="ALL"?" in "+esc(CATS[+rqTab]||""):""}. Click Add to put an item in your request.</p><div class="scroll" style="max-height:320px;overflow:auto"><table><tbody>${hits.map(i=>`<tr><td>${esc(i.name)}<br><span class="mu">${reqMeta(i)}</span></td><td class="n">${bal(i)} ${esc(unitFor(bal(i),i.unit))}</td><td><button data-rqadd="${i.id}">Add</button></td></tr>`).join("")}</tbody></table></div>${all.length>hits.length?`<div class="row" style="margin-top:6px"><button data-rqmore="1">Show more (${all.length-hits.length} left)</button></div>`:""}`:`<p class="mu">No items in stock here.</p>`}
+  ${all===null?`<p class="mu">Pick an END USE above to see its items, or type in the search box.</p>`:all.length?`<p class="mu">${all.length} item${all.length>1?"s":""} in stock${rqTab&&rqTab!=="ALL"?" in "+esc(CATS[+rqTab]||""):""}. Click Add to put an item in your request.</p><div class="scroll" style="max-height:320px;overflow:auto"><table><tbody>${hits.map(i=>`<tr><td>${esc(i.name)}<br><span class="mu">${reqMeta(i)}</span></td><td class="n">${bal(i)} ${esc(unitFor(bal(i),i.unit))}</td><td><button data-rqadd="${i.id}">Add</button></td></tr>`).join("")}</tbody></table></div>${all.length>hits.length?`<div class="row" style="margin-top:6px"><button data-rqmore="1">Show more (${all.length-hits.length} left)</button></div>`:""}`:`<p class="mu">No items in stock here.</p>`}
   <h3>Items in your request (${ls.length})</h3>
   ${ls.length?`<div class="scroll"><table><thead><tr><th>Item</th><th class="n">In stock</th><th class="n">Qty</th><th></th></tr></thead><tbody>${ls.map(({l,i})=>`<tr><td>${esc(i.name)}<br><span class="mu">${reqMeta(i)}</span></td><td class="n">${bal(i)} ${esc(unitFor(bal(i),i.unit))}</td><td class="n"><input type="number" min="1" max="${bal(i)}" value="${l.q}" data-rqq="${i.id}" style="width:80px" aria-label="Quantity"></td><td><button class="x" data-rqrm="${i.id}" aria-label="Remove">\u2715</button></td></tr>`).join("")}</tbody></table></div>`:`<p class="mu">No items yet. Pick a tab or search above, then click Add.</p>`}
   <p class="${rqCls}" role="status">${esc(rqMsg)}</p>
@@ -2166,13 +2166,13 @@ function renderFc(){
   <h2>Stock forecast</h2>
   <p class="pronly">As of ${today()}. Based on withdrawals in the last ${fcWin} months.</p>
   <div class="row noprint"><label>Based on the last <select id="fcw">${[3,6,12].map(n=>`<option value="${n}"${n===fcWin?" selected":""}>${n} months</option>`).join("")}</select></label>
-  <label>Tab <select id="fct"><option value="ALL">All tabs</option>${CATS.map((c,i)=>isDel(i)?"":`<option value="${i}"${String(i)===fcTab?" selected":""}>${esc(c)}</option>`).join("")}</select></label>
+  <label>END USE <select id="fct"><option value="ALL">All END USES</option>${CATS.map((c,i)=>isDel(i)?"":`<option value="${i}"${String(i)===fcTab?" selected":""}>${esc(c)}</option>`).join("")}</select></label>
   <label>Running out within <select id="fcn">${[["ALL","Any time"],["1","1 month"],["3","3 months"],["6","6 months"]].map(([v,l])=>`<option value="${v}"${v===fcWithin?" selected":""}>${l}</option>`).join("")}</select></label>
   <button id="fcp">Print</button><button id="fcc">Export CSV</button></div>
   <h3>Out of stock (${r.zero.length})</h3>
-  ${r.zero.length?`<div class="scroll"><table><thead><tr><th>Item</th><th>Tab</th><th>Last withdrawal</th></tr></thead><tbody>${r.zero.map(z=>`<tr><td>${nm(z.i)}</td><td>${tb(z.i)}</td><td>${esc(z.last||"None")}</td></tr>`).join("")}</tbody></table></div>`:`<p class="mu">No items are out of stock.</p>`}
+  ${r.zero.length?`<div class="scroll"><table><thead><tr><th>Item</th><th>END USE</th><th>Last withdrawal</th></tr></thead><tbody>${r.zero.map(z=>`<tr><td>${nm(z.i)}</td><td>${tb(z.i)}</td><td>${esc(z.last||"None")}</td></tr>`).join("")}</tbody></table></div>`:`<p class="mu">No items are out of stock.</p>`}
   <h3>Forecast for items in stock (${r.fc.length})</h3>
-  ${r.fc.length?`<div class="scroll"><table><thead><tr><th>Item</th><th>Tab</th><th class="n">In stock</th><th class="n">Withdrawn in last ${fcWin} months</th><th class="n">Avg withdrawn per month</th><th class="n">Months / Days left</th><th>Tentative depletion date</th></tr></thead><tbody>${r.fc.map(x=>`<tr><td>${nm(x.i)}</td><td>${tb(x.i)}</td><td class="n">${x.stock} ${esc(unitFor(x.stock,x.i.unit))}</td><td class="n">${x.total} ${esc(unitFor(x.total,x.i.unit))}</td><td class="n">${f1(x.perMonth)}${x.short?"*":""}</td><td class="n">${mdLeft(x.left)}</td><td>${esc(x.dep)}</td></tr>`).join("")}</tbody></table></div>`:`<p class="mu">No items to forecast for these filters.</p>`}
+  ${r.fc.length?`<div class="scroll"><table><thead><tr><th>Item</th><th>END USE</th><th class="n">In stock</th><th class="n">Withdrawn in last ${fcWin} months</th><th class="n">Avg withdrawn per month</th><th class="n">Months / Days left</th><th>Tentative depletion date</th></tr></thead><tbody>${r.fc.map(x=>`<tr><td>${nm(x.i)}</td><td>${tb(x.i)}</td><td class="n">${x.stock} ${esc(unitFor(x.stock,x.i.unit))}</td><td class="n">${x.total} ${esc(unitFor(x.total,x.i.unit))}</td><td class="n">${f1(x.perMonth)}${x.short?"*":""}</td><td class="n">${mdLeft(x.left)}</td><td>${esc(x.dep)}</td></tr>`).join("")}</tbody></table></div>`:`<p class="mu">No items to forecast for these filters.</p>`}
   ${r.none.length?`<h3>No withdrawals in this period (${r.none.length})</h3><p class="mu">These items have stock but no withdrawals in the last ${fcWin} months, so no date can be estimated.</p><div class="scroll"><table><tbody>${r.none.map(i=>`<tr><td>${nm(i)}</td><td>${tb(i)}</td><td class="n">${bal(i)} ${esc(unitFor(bal(i),i.unit))}</td></tr>`).join("")}</tbody></table></div>`:""}
   ${r.fc.some(x=>x.short)?`<p class="mu">* This item has less than ${fcWin} months of history, so its average is spread over the full ${fcWin} months and may be lower than its real rate.</p>`:""}
   <p class="mu">How it works: average per month = total withdrawn in the last ${fcWin} months (from ${esc(r.sd)} to today) divided by ${fcWin}. Remaining time is shown as whole months plus remaining days (using 30.4375 days per month). The depletion date is today plus the estimated remaining days. It does not know about future orders or changes in workload.</p>`;
@@ -2182,7 +2182,7 @@ function renderFc(){
   $("fcp").onclick=()=>openMobilePrint("ft","Pioneer 1 - Stock Forecast");
   $("fcc").onclick=()=>{
     const c=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';
-    const L=[["Status","Item","Part No","Location","Tab","In stock","Unit","Withdrawn in period","Avg withdrawn per month","Months / Days left","Tentative depletion date","Last withdrawal"].map(c).join(",")];
+    const L=[["Status","Item","Part No","Location","END USE","In stock","Unit","Withdrawn in period","Avg withdrawn per month","Months / Days left","Tentative depletion date","Last withdrawal"].map(c).join(",")];
     const base=(i)=>[i.name,i.brand||"",i.jde||"",i.pn||"",i.loc||"",(CATS[i.cat]||"")+(i.sub?" / "+i.sub:"")];
     r.zero.forEach(z=>L.push(["Out of stock",...base(z.i),0,z.i.unit,"","","","",z.last].map(c).join(",")));
     r.fc.forEach(x=>L.push(["Forecast",...base(x.i),x.stock,x.i.unit,x.total,f1(x.perMonth),mdLeft(x.left),x.dep,""].map(c).join(",")));
