@@ -34,3 +34,5 @@ jobs:
           NODE
 
 # rerun syntax check
+
+# rerun after fixing script extractor
