@@ -930,13 +930,7 @@ render=function(){renderWithDashboard();syncDashboard()};
 window.selectInventoryItem=function(id){
   const item=find(String(id));
   if(!item)return;
-  /* Global search results navigate to the item's primary assigned tab and section. */
-  const destination=itemAssignments(item)[0]||{cat:-1,sub:"",sub2:""};
-  cat=Number.isInteger(Number(destination.cat))?Number(destination.cat):-1;
-  sub=destination.sub||"ALL";
-  sub2=destination.sub2||"ALL";
-  q="";
-  if($("q"))$("q").value="";
+  /* Browsing/selecting an item must not change the user's current tab or section. */
   sel=item.id;
   detailExpanded=false;
   armed=null;
@@ -1226,7 +1220,7 @@ function renderList(){
 function renderDet(){
   const i=find(sel);
   $("det").classList.toggle("item-detail-open",!!i&&detailExpanded&&(cat===-1||assignedToTab(i,cat)));
-  if(!i||(cat!==-1&&!assignedToTab(i,cat))){$("det").innerHTML=`<h2>Item history</h2><p class="mu">Click an item to see its stock in, stock out and who withdrew it.</p>`;return}
+  if(!i){$("det").innerHTML=`<h2>Item history</h2><p class="mu">Click an item to see its stock in, stock out and who withdrew it.</p>`;return}
   if(!detailExpanded){
     const recent=[...(i.tx||[])].sort((a,b)=>String(b.d||"").localeCompare(String(a.d||""))).slice(0,2);
     const txHtml=recent.length?`<div class="history-preview-list">${recent.map(t=>`<div class="history-preview-row"><span class="history-preview-type ${t.type==="IN"?"in":"out"}">${t.type==="IN"?"Stock in":"Stock out"}</span><strong>${t.type==="IN"?"+":"−"}${esc(t.q)} ${esc(unitFor(t.q,i.unit))}</strong><span class="mu">${esc(t.d||"—")}</span>${t.w?`<span class="mu">${esc(t.w)}</span>`:""}</div>`).join("")}</div>`:`<p class="mu">No transactions recorded for this item yet.</p>`;
