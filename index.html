@@ -927,7 +927,7 @@ function syncDashboard(){
     if(row.cells.length!==2)return;
     const item=find(row.dataset.item);if(!item)return;
     const qty=bal(item);
-    const state=itemStockState(item);const status=state==="out"?[item.availabilityStatus||"Out of stock","out"]:state==="low"?["Low stock","low"]:["In stock","good"];
+    const state=itemStockState(item);const status=state==="out"?(hasAvailableEquivalent(item)?["Equivalent available","good"]:[item.availabilityStatus||"Out of stock","out"]):state==="low"?["Low stock","low"]:["In stock","good"];
     const cell=(value,cls)=>{const td=document.createElement("td");if(cls)td.className=cls;td.textContent=value||"—";return td};
     const part=cell(item.pn||"—"),loc=cell(item.loc||"—");
     const qtyCell=row.cells[1];qtyCell.classList.add("n");
