@@ -549,7 +549,7 @@ body.view #det .viewmeta{
  color-scheme:light;
 }
 body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:#F4F6F8;color:#0F172A}
-header{background:#0F172A;color:#fff;border:0;box-shadow:0 2px 12px rgba(15,23,42,.12)}
+header{position:sticky;top:0;z-index:40;background:#0F172A;color:#fff;border:0;box-shadow:0 2px 12px rgba(15,23,42,.12)}
 header h1{color:#fff}
 header #st{color:#CBD5E1}
 header #st.connection-status.connected{color:#22C55E}
@@ -629,7 +629,8 @@ button:hover{background:#F8FAFC;border-color:#94A3B8}
 :root[data-theme="dark"] #list tr.it:hover,:root[data-theme="dark"] #list tr.sel{background:#1A3150}
 @media(max-width:1050px){#mn{grid-template-columns:minmax(0,1fr) 280px}#dashboard-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:800px){
- #tabs{position:sticky;top:0;left:auto;bottom:auto;width:auto;flex-direction:row;align-items:center;
+ /* On narrow screens the category strip stays in normal flow below the sticky top bar. */
+ #tabs{position:relative;top:auto;left:auto;bottom:auto;width:auto;flex-direction:row;align-items:center;
   overflow-x:auto;overflow-y:hidden;padding:8px 10px;background:#0F172A}
  #tabs .tab{width:auto;flex:0 0 auto;min-height:42px;white-space:nowrap}
  #mn,#rm,#bm,#tm,#fm,#qm{margin:0;width:100%;padding:12px 10px;grid-template-columns:1fr}
