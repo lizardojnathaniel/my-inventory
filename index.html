@@ -86,7 +86,7 @@ tr.it:hover,tr.sel{background:var(--ac2)}
 }
 body{background:var(--bg);color:var(--tx);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.005em}
 header{
-  position:relative;z-index:5;display:flex;align-items:center;gap:9px;
+  position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:9px;
   padding:14px clamp(14px,2.4vw,34px);background:#142b4a;color:#fff;
   border:0;box-shadow:0 3px 14px rgba(15,35,62,.16)
 }
@@ -97,7 +97,7 @@ header #q{flex:1 1 230px;max-width:360px;background:#fff;color:#17263b;border:1p
 header button{background:#203e63;border:1px solid #426080;color:#f5f9ff;border-radius:8px;padding:8px 11px;font-size:13px;font-weight:600;white-space:nowrap;transition:background .15s,border-color .15s,transform .15s}
 header button:hover{background:#2d527d;border-color:#6f91b5;transform:translateY(-1px)}
 header button.p{background:#2678e5;border-color:#2678e5;color:#fff}
-#tabs{position:sticky;top:0;z-index:4;display:flex;gap:5px;overflow-x:auto;padding:9px clamp(14px,2.4vw,34px);background:#1b385c;border:0;box-shadow:0 3px 10px rgba(15,35,62,.12);scrollbar-width:thin}
+#tabs{position:sticky;top:74px;z-index:20;display:flex;gap:5px;overflow-x:auto;padding:9px clamp(14px,2.4vw,34px);background:#1b385c;border:0;box-shadow:0 3px 10px rgba(15,35,62,.12);scrollbar-width:thin}
 #tabs .tab{padding:10px 13px;background:transparent;border:1px solid transparent;border-radius:8px;color:#d3e1f1;font-size:13px;font-weight:600}
 #tabs .tab:hover{background:#294b72;color:#fff}
 #tabs .tab.on{background:#fff;color:#17375d;border-color:#fff;margin:0}
@@ -892,7 +892,7 @@ function syncDashboard(){
   let k=$("dashboard-kpis");
   if(!k){k=document.createElement("section");k.id="dashboard-kpis";k.setAttribute("aria-label","Inventory summary");main.insertBefore(k,list);}
   const total=S.items.length;
-  const low=S.items.filter(i=>bal(i)>0&&bal(i)<=2).length;
+  const low=S.items.filter(i=>itemStockState(i)==="low").length;
   const empty=S.items.filter(i=>bal(i)<=0).length;
   const pending=(REQ||[]).filter(r=>["pending","preparing","ready"].includes(String(r.status||"").toLowerCase())).length;
   k.innerHTML=[
@@ -900,7 +900,7 @@ function syncDashboard(){
     ["Low stock",low,"low"],
     ["Out of stock",empty,"out"],
     ["Pending requests",pending,""]
-  ].map(([label,value,kind])=>'<div class="mock-kpi"><span>'+label+'</span><strong class="'+kind+'">'+value+'</strong></div>').join("");
+  ].map(([label,value,kind])=>'<button type="button" class="mock-kpi" data-kpi="'+(kind||"all")+'" aria-pressed="'+(dashboardFilter===(kind||"all")?'true':'false')+'"><span>'+label+'</span><strong class="'+kind+'">'+value+'</strong></button>').join("");
   const table=list.querySelector("table");
   if(!table)return;
   const head=table.querySelector("thead tr");
@@ -911,7 +911,7 @@ function syncDashboard(){
     if(row.cells.length!==2)return;
     const item=find(row.dataset.item);if(!item)return;
     const qty=bal(item);
-    const status=qty<=0?["Out of stock","out"]:qty<=2?["Low stock","low"]:["In stock","good"];
+    const state=itemStockState(item);const status=state==="out"?[item.availabilityStatus||"Out of stock","out"]:state==="low"?["Low stock","low"]:["In stock","good"];
     const cell=(value,cls)=>{const td=document.createElement("td");if(cls)td.className=cls;td.textContent=value||"—";return td};
     const part=cell(item.pn||"—"),loc=cell(item.loc||"—");
     const qtyCell=row.cells[1];qtyCell.classList.add("n");
@@ -923,9 +923,14 @@ function syncDashboard(){
     if(!row.matches("tr[data-item]")&&row.cells.length===1)row.cells[0].colSpan=6;
   });
 }
+let dashboardFilter="";
+const itemTrigger=i=>{const n=Number(i&&i.triggerQty);return Number.isInteger(n)&&n>=0?n:2};
+const itemStockState=i=>{const n=bal(i);return n<=0?"out":n<=itemTrigger(i)?"low":"good"};
 const renderWithDashboard=render;
 render=function(){renderWithDashboard();syncDashboard()};
 
+
+document.addEventListener("click",e=>{const k=e.target instanceof Element?e.target.closest("#dashboard-kpis [data-kpi], #list [data-kpi]"):null;if(!k)return;const v=k.dataset.kpi;dashboardFilter=v==="clear"?"":(v==="low"||v==="out"?v:"");render();},true);
 
 /* Direct row activation avoids delegated-click conflicts in embedded desktop windows. */
 window.selectInventoryItem=function(id){
@@ -1141,7 +1146,7 @@ document.addEventListener("click",e=>{
 /* Core inventory interactions: shared by the browser and Electron desktop app. */
 document.addEventListener("click",e=>{
   const tab=e.target.closest("#tabs [data-tab]");
-  if(tab){cat=Number(tab.dataset.tab);sub="ALL";sub2="ALL";armed=null;render();return}
+  if(tab){cat=Number(tab.dataset.tab);sub="ALL";sub2="ALL";dashboardFilter="";armed=null;render();return}
   const sectionTab=e.target.closest("#list [data-sub]");
   if(sectionTab){sub=sectionTab.dataset.sub;sub2="ALL";sel=null;armed=null;render();return}
   const nestedTab=e.target.closest("#list [data-sub2]");
@@ -1151,7 +1156,16 @@ document.addEventListener("click",e=>{
   const act=action.dataset.act;
   if(act==="sprint"){openMobilePrint("list","Pioneer 1 - Stock List");return}
   if(act==="hprint"){openMobilePrint("det","Pioneer 1 - Item History");return}
-  if(act==="showfullhistory"){detailExpanded=true;renderDet();return}
+  if(act==="savestocksettings"){
+     if(role!=="master"||fileView){stat("Only an Administrator can change stock status and trigger quantity.");return}
+     const item=find(sel);if(!item)return;
+     const raw=$("triggerQty")?.value;const trigger=Number(raw);
+     if(raw===""||!Number.isInteger(trigger)||trigger<0){stat("Enter a whole-number trigger quantity of zero or higher.");$("triggerQty")?.focus();return}
+     item.triggerQty=trigger;
+     if(bal(item)<=0)item.availabilityStatus=$("availabilityStatus")?.value||"";
+     save();render();stat("Stock status and low-stock trigger saved for "+item.name+".");return;
+   }
+   if(act==="showfullhistory"){detailExpanded=true;renderDet();return}
   if(act==="dtl"){dv=!dv;renderDet();stat(dv?"More item details shown.":"More item details hidden.");return}
   if(act==="mkbc"){mkBarcodes();return}
   if(act==="plabels"){printLabels(shown);return}
@@ -1196,6 +1210,8 @@ document.addEventListener("keydown",e=>{
 function renderList(){
   const searchWords=String(q||"").toLowerCase().trim().split(/[\\s,]+/).filter(Boolean);
   const items=S.items.filter(x=>{
+    if(dashboardFilter==="low"&&itemStockState(x)!=="low")return false;
+    if(dashboardFilter==="out"&&itemStockState(x)!=="out")return false;
     const belongs=cat===-1||assignedToTab(x,cat);
     if(!searchWords.length&&!belongs)return false;
     if(!searchWords.length&&cat!==-1){
@@ -1211,7 +1227,7 @@ function renderList(){
   }).sort(cmpItems);
   shown=items;
   $("list").innerHTML=`<img class="logo pronly" src="${LOGO}" alt="PIONEER 1">
-  <h2>${cat===-1?"All Items (A to Z)":esc(CATS[cat])}</h2>
+  <h2>${dashboardFilter==="low"?"Low Stock Items":dashboardFilter==="out"?"Out of Stock Items":cat===-1?"All Items (A to Z)":esc(CATS[cat])}</h2>${dashboardFilter?'<p class="mu">Filtered from the inventory summary. <button type="button" data-kpi="clear">Clear filter</button></p>':""}
   ${SUBS[cat]?subBar():""}
   <p class="pronly">Stock list as of ${today()}${SUBS[cat]&&sub!=="ALL"?", "+esc(sub==="NONE"?"Others":sub):""}</p>
   <div class="row noprint"><button data-act="sprint">Print stock list</button><button data-act="scsv">Export stock CSV</button><button class="mo" data-act="mkbc">Make barcodes</button><button class="mo" data-act="plabels">Print labels</button><label>Sort <select id="srt"><option value="def"${sortBy==="def"?" selected":""}>Default</option><option value="name"${sortBy==="name"?" selected":""}>Name (A-Z)</option><option value="loc"${sortBy==="loc"?" selected":""}>Location</option><option value="stock"${sortBy==="stock"?" selected":""}>Stock (low to high)</option></select></label></div>
@@ -1225,7 +1241,8 @@ function renderDet(){
   if(!detailExpanded){
     const recent=[...(i.tx||[])].sort((a,b)=>String(b.d||"").localeCompare(String(a.d||""))).slice(0,2);
     const txHtml=recent.length?`<div class="history-preview-list">${recent.map(t=>`<div class="history-preview-row"><span class="history-preview-type ${t.type==="IN"?"in":"out"}">${t.type==="IN"?"Stock in":"Stock out"}</span><strong>${t.type==="IN"?"+":"−"}${esc(t.q)} ${esc(unitFor(t.q,i.unit))}</strong><span class="mu">${esc(t.d||"—")}</span>${t.w?`<span class="mu">${esc(t.w)}</span>`:""}</div>`).join("")}</div>`:`<p class="mu">No transactions recorded for this item yet.</p>`;
-    $("det").innerHTML=`<h2>${esc(i.name)}</h2><p class="mu">${[i.pn?"P/N "+i.pn:"",i.loc?"Location: "+i.loc:"",i.brand?"Brand: "+i.brand:""].filter(Boolean).map(esc).join(" · ")||"Item overview"}</p><div class="big">${bal(i)} <span class="mu" style="font-size:15px;font-weight:400">${esc(unitFor(bal(i),i.unit))} in stock</span></div><h3 style="margin:18px 0 8px">Recent activity</h3>${txHtml}<button type="button" class="p" data-act="showfullhistory" style="width:100%;margin-top:16px">Show Full History</button>`;
+    $("det").innerHTML=`<h2>${esc(i.name)}</h2><p class="mu">${[i.pn?"P/N "+i.pn:"",i.loc?"Location: "+i.loc:"",i.brand?"Brand: "+i.brand:""].filter(Boolean).map(esc).join(" · ")||"Item overview"}</p><div class="big">${bal(i)} <span class="mu" style="font-size:15px;font-weight:400">${esc(unitFor(bal(i),i.unit))} in stock</span></div>
+   <div class="noprint mo" style="margin:12px 0;padding:12px;border:1px solid var(--bd);border-radius:10px"><h3 style="margin:0 0 8px">Stock status and alert</h3>${bal(i)<=0?'<label style="margin-bottom:8px">Zero-stock status <select id="availabilityStatus"><option value=""'+(!i.availabilityStatus?' selected':'')+'>Out of stock</option><option value="FMR Submitted"'+(i.availabilityStatus==='FMR Submitted'?' selected':'')+'>FMR Submitted</option><option value="Available in Drilling Yard"'+(i.availabilityStatus==='Available in Drilling Yard'?' selected':'')+'>Available in Drilling Yard</option></select></label>':''}<label>Low-stock trigger quantity <input id="triggerQty" type="number" min="0" step="1" value="${itemTrigger(i)}" style="width:110px"></label><button type="button" class="p" data-act="savestocksettings" style="margin-top:8px">Save status / trigger</button><p class="mu" style="margin:6px 0 0">Low stock is flagged when the balance is at or below this quantity. Zero-stock status does not add stock to the balance.</p></div><h3 style="margin:18px 0 8px">Recent activity</h3>${txHtml}<button type="button" class="p" data-act="showfullhistory" style="width:100%;margin-top:16px">Show Full History</button>`;
     return;
   }
   let run=0;
