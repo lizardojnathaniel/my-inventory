@@ -909,7 +909,7 @@ function syncDashboard(){
   if(!k){k=document.createElement("section");k.id="dashboard-kpis";k.setAttribute("aria-label","Inventory summary");main.insertBefore(k,list);}
   const total=S.items.length;
   const low=S.items.filter(i=>itemStockState(i)==="low").length;
-  const empty=S.items.filter(i=>bal(i)<=0).length;
+  const empty=S.items.filter(itemIsUncoveredOut).length;
   const pending=(REQ||[]).filter(r=>["pending","preparing","ready"].includes(String(r.status||"").toLowerCase())).length;
   k.innerHTML=[
     ["Total items",total,""],
@@ -941,6 +941,8 @@ function syncDashboard(){
 }
 let dashboardFilter="";
 const itemTrigger=i=>{const n=Number(i&&i.triggerQty);return Number.isInteger(n)&&n>=0?n:2};
+const hasAvailableEquivalent=i=>equivalentItems(i).some(x=>bal(x)>0);
+const itemIsUncoveredOut=i=>bal(i)<=0&&!hasAvailableEquivalent(i);
 const itemStockState=i=>{const n=bal(i);return n<=0?"out":n<=itemTrigger(i)?"low":"good"};
 const renderWithDashboard=render;
 render=function(){renderWithDashboard();syncDashboard()};
@@ -1227,7 +1229,7 @@ function renderList(){
   const searchWords=String(q||"").toLowerCase().trim().split(/[\\s,]+/).filter(Boolean);
   const items=S.items.filter(x=>{
     if(dashboardFilter==="low"&&itemStockState(x)!=="low")return false;
-    if(dashboardFilter==="out"&&itemStockState(x)!=="out")return false;
+    if(dashboardFilter==="out"&&!itemIsUncoveredOut(x))return false;
     const belongs=!!dashboardFilter||(cat===-1||assignedToTab(x,cat));
     if(!searchWords.length&&!belongs)return false;
     if(!dashboardFilter&&!searchWords.length&&cat!==-1){
@@ -2181,7 +2183,7 @@ function fcCalc(){
   const zero=[],fc=[],none=[];
   S.items.filter(i=>fcTab==="ALL"||assignedToTab(i,+fcTab)).forEach(i=>{
     const stock=bal(i);
-    if(stock<=0){zero.push({i,last:i.tx.filter(t=>t.type==="OUT").map(t=>t.d).sort().pop()||""});return}
+    if(stock<=0){if(!hasAvailableEquivalent(i))zero.push({i,last:i.tx.filter(t=>t.type==="OUT").map(t=>t.d).sort().pop()||""});return}
     const outs=i.tx.filter(t=>t.type==="OUT"&&t.d>=sd&&t.d<=t0);
     if(!outs.length){none.push(i);return}
     const total=outs.reduce((a,t)=>a+t.q,0),perMonth=total/fcWin;
