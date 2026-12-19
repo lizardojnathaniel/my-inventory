@@ -585,7 +585,7 @@ header #q{background:#fff;color:#0F172A;border-color:#CBD5E1}
 #dashboard-kpis{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;padding:0;border:0;background:transparent;box-shadow:none}
 .mock-kpi{min-width:0;display:flex;flex-direction:column;gap:6px;padding:18px;background:#fff;border:1px solid #E2E8F0;border-radius:16px}
 #dashboard-kpis .mock-kpi{width:100%;text-align:left;font:inherit;cursor:pointer;transition:transform .15s,box-shadow .15s}#dashboard-kpis .mock-kpi:hover{transform:translateY(-1px);box-shadow:0 5px 16px rgba(15,35,62,.12)}#dashboard-kpis .mock-kpi[aria-pressed="true"]{border-color:#1769d2;box-shadow:0 0 0 2px rgba(23,105,210,.15)}
-.mock-kpi span{font-size:13px;color:#475569;font-weight:600}
+.mock-kpi span{font-size:13px;color:#475569;font-weight:600}.kpi-breakdown{display:block;margin-top:5px;color:#64748B;font-size:11px;line-height:1.45;font-weight:600}
 .mock-kpi strong{font-size:30px;line-height:1.15;color:#0F172A;font-weight:750;font-variant-numeric:tabular-nums}
 .mock-kpi strong.low{color:#92400E}.mock-kpi strong.out{color:#991B1B}
 #list,#det,#rep,#bt,#tmx,#ft,#qx{background:#fff;border:1px solid #E2E8F0;border-radius:16px;padding:20px;box-shadow:0 4px 18px rgba(15,23,42,.045);min-width:0}
@@ -911,14 +911,17 @@ function syncDashboard(){
   if(!k){k=document.createElement("section");k.id="dashboard-kpis";k.setAttribute("aria-label","Inventory summary");main.insertBefore(k,list);}
   const total=S.items.length;
   const low=S.items.filter(i=>itemStockState(i)==="low").length;
-  const empty=S.items.filter(itemIsUncoveredOut).length;
+  const outItems=S.items.filter(itemIsUncoveredOut);
+  const empty=outItems.length;
+  const fmrCount=outItems.filter(i=>i.availabilityStatus==="FMR Submitted").length;
+  const yardCount=outItems.filter(i=>i.availabilityStatus==="Available in Drilling Yard").length;
   const pending=(REQ||[]).filter(r=>["pending","preparing","ready"].includes(String(r.status||"").toLowerCase())).length;
   k.innerHTML=[
-    ["Total items",total,""],
-    ["Low stock",low,"low"],
-    ["Out of stock",empty,"out"],
-    ["Pending requests",pending,""]
-  ].map(([label,value,kind])=>'<button type="button" class="mock-kpi" data-kpi="'+(kind||"all")+'" aria-pressed="'+(dashboardFilter===(kind||"all")?'true':'false')+'"><span>'+label+'</span><strong class="'+kind+'">'+value+'</strong></button>').join("");
+    ["Total items",total,"",""],
+    ["Low stock",low,"low",""],
+    ["Out of stock",empty,"out",'<small class="kpi-breakdown">FMR Submitted: '+fmrCount+' · Available in Drilling Yard: '+yardCount+'</small>'],
+    ["Pending requests",pending,"",""]
+  ].map(([label,value,kind,extra])=>'<button type="button" class="mock-kpi" data-kpi="'+(kind||"all")+'" aria-pressed="'+(dashboardFilter===(kind||"all")?'true':'false')+'"><span>'+label+'</span><strong class="'+kind+'">'+value+'</strong>'+(extra||"")+'</button>').join("");
   const table=list.querySelector("table");
   if(!table)return;
   const head=table.querySelector("thead tr");
@@ -1835,6 +1838,9 @@ let sortBy="name";
 try{sortBy=localStorage.getItem("rig-inv-sort")||"name";if(sortBy==="def")sortBy="name"}catch(e){}
 const locKey=i=>(i.loc||"").trim().toLowerCase();
 function cmpItems(a,b){
+  // Keep zero-stock items grouped by their saved availability status.
+  const rank=i=>bal(i)>0?0:({"":1,"Out of stock":1,"Available in Drilling Yard":2,"FMR Submitted":3}[String(i.availabilityStatus||"")]??1);
+  const ra=rank(a),rb=rank(b);if(ra!==rb)return ra-rb;
   if(sortBy==="loc"){const la=locKey(a),lb=locKey(b);if(!la!==!lb)return la?-1:1;const c=la.localeCompare(lb,undefined,{numeric:true});return c||a.name.localeCompare(b.name)}
   if(sortBy==="stock")return bal(a)-bal(b)||a.name.localeCompare(b.name);
   if(sortBy==="name"||cat===-1||sortBy==="def")return a.name.localeCompare(b.name,undefined,{sensitivity:"base",numeric:true});
