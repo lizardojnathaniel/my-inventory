@@ -1225,7 +1225,7 @@ function renderList(){
 }
 function renderDet(){
   const i=find(sel);
-  $("det").classList.toggle("item-detail-open",!!i&&(cat===-1||assignedToTab(i,cat)));
+  $("det").classList.toggle("item-detail-open",!!i&&detailExpanded&&(cat===-1||assignedToTab(i,cat)));
   if(!i||(cat!==-1&&!assignedToTab(i,cat))){$("det").innerHTML=`<h2>Item history</h2><p class="mu">Click an item to see its stock in, stock out and who withdrew it.</p>`;return}
   if(!detailExpanded){
     const recent=[...(i.tx||[])].sort((a,b)=>String(b.d||"").localeCompare(String(a.d||""))).slice(0,2);
