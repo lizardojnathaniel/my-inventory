@@ -40,6 +40,7 @@ body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-appl
 header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px 16px;background:var(--sf);border-bottom:1px solid var(--bd)}
 h1{font-size:20px;margin:0;flex:1 1 auto}
 #st.connection-status{display:inline-flex;align-items:center;gap:7px;flex:0 0 auto;margin:0 6px;color:#facc15;font-size:13px;font-weight:750;white-space:nowrap}
+#st.connection-status{cursor:pointer;user-select:none}#st.connection-status:focus-visible{outline:2px solid #93C5FD;outline-offset:3px;border-radius:6px}#st.connection-status:hover{filter:brightness(1.18)}
 #st .connection-dot{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:currentColor;box-shadow:0 0 9px currentColor}
 #st.connection-status.connected{color:#22c55e}
 #st.connection-status.connecting{color:#facc15}
@@ -2599,11 +2600,39 @@ async function reauth(){
   if(!role||!AUTH||AUTH.currentUser||!navigator.onLine||!pwMem)return;
   try{await AUTH.signInWithEmailAndPassword(role==="master"?pwMem.em:VIEWER_EMAIL,pwMem.pw);listen()}catch(e){}
 }
+let reconnecting=false;
+async function retryConnection(){
+  if(reconnecting)return;
+  reconnecting=true;
+  const el=$("st");if(el)el.setAttribute("aria-busy","true");
+  stat("Connecting to shared data...");
+  try{
+    if(!navigator.onLine)throw new Error("Your PC reports that it is offline. Check Wi-Fi or Ethernet, then click here again.");
+    if(!window.firebase||!DB)throw new Error("Firebase is not available yet. Close and reopen the app when internet is available.");
+    if(!AUTH||!AUTH.currentUser){
+      if(!pwMem)throw new Error("Your online session has expired. Sign out and sign in again when connected.");
+      await tmo(reauth(),12000);
+    }
+    if(AUTH&&!AUTH.currentUser)throw new Error("Could not restore your online sign-in. Please sign out and sign in again.");
+    await tmo(DB.collection("items").limit(1).get({source:"server"}),15000);
+    if(!unsub)listen();
+    if(role==="master"){queueSync();pushCfg()}
+    stat(role==="master"&&pend()?"Shared: connected. Changes waiting to upload.":"Shared: connected");
+  }catch(e){
+    stat(e&&e.message?e.message:"Could not reconnect. Please try again.");
+  }finally{
+    reconnecting=false;
+    if(el)el.removeAttribute("aria-busy");
+  }
+}
+
 (async()=>{
   if(!window.firebase){stat("Saved on this device only. Online sync could not load. Open the app once with internet.");return}
   try{firebase.initializeApp(FBCFG);DB=firebase.firestore();DB.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){stat("Could not start online sync.");return}
   try{AUTH=firebase.auth()}catch(e){AUTH=null}
-  window.addEventListener("online",()=>{stat("Connecting to shared data...");reauth().then(()=>{queueSync();pushCfg()})});
+  const statusEl=$("st");
+  if(statusEl){statusEl.setAttribute("role","button");statusEl.setAttribute("tabindex","0");statusEl.setAttribute("title","Click to retry the connection");statusEl.addEventListener("click",retryConnection);statusEl.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();retryConnection()}});}
+  window.addEventListener("online",()=>{stat("Connecting to shared data...");retryConnection()});
   window.addEventListener("offline",()=>stat("Offline: device has no internet connection."));
   setInterval(()=>{reauth();if(role==="master"&&DB){if(pend())queueSync();pushCfg()}},30000);
 })();
