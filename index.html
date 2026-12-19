@@ -1688,9 +1688,9 @@ function cfgSave(){try{localStorage.setItem("rig-inv-cfg",JSON.stringify(cfgObj(
 function cfgListen(){
   if(typeof reqStart==="function")reqStart();
   if(cfgUnsub||!DB)return;
-  cfgUnsub=DB.collection("meta").onSnapshot(snap=>{
-    if(snap.metadata&&snap.metadata.fromCache)return;
-    const d=snap.docs.find(x=>x.id==="config");if(!d)return;
+  // Read only the single config document instead of every document in meta.
+  cfgUnsub=DB.collection("meta").doc("config").onSnapshot(d=>{
+    if(!d.exists||d.metadata&&d.metadata.fromCache)return;
     let dirty="";try{dirty=localStorage.getItem("rig-inv-cfgdirty")}catch(e){}
     if(role==="master"&&dirty==="1")return;
     applyCfg(d.data());
@@ -2431,7 +2431,7 @@ render();
  if(gate)gate.addEventListener("click",cycle);if(main)main.addEventListener("click",cycle);apply();
 })();
 
-const APP_VERSION="2026.12.19.3";;
+const APP_VERSION="2026.12.19.4";;
 let updateDismissed=false,updateChecking=false;
 const GITHUB_RAW="https://raw.githubusercontent.com/lizardojnathaniel/my-inventory/main/";
 const LOCAL_HTML=location.protocol==="file:";
