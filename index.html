@@ -137,6 +137,7 @@ td.n,th.n{font-variant-numeric:tabular-nums}
  main{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
 }
 @media(max-width:800px){
+ #tabs{top:120px}
  header{padding:12px;gap:8px}
  header h1{font-size:18px;flex-basis:calc(100% - 65px)}
  header #st{order:3}
@@ -1246,7 +1247,7 @@ function renderDet(){
     const recent=[...(i.tx||[])].sort((a,b)=>String(b.d||"").localeCompare(String(a.d||""))).slice(0,2);
     const txHtml=recent.length?`<div class="history-preview-list">${recent.map(t=>`<div class="history-preview-row"><span class="history-preview-type ${t.type==="IN"?"in":"out"}">${t.type==="IN"?"Stock in":"Stock out"}</span><strong>${t.type==="IN"?"+":"−"}${esc(t.q)} ${esc(unitFor(t.q,i.unit))}</strong><span class="mu">${esc(t.d||"—")}</span>${t.w?`<span class="mu">${esc(t.w)}</span>`:""}</div>`).join("")}</div>`:`<p class="mu">No transactions recorded for this item yet.</p>`;
     $("det").innerHTML=`<h2>${esc(i.name)}</h2><p class="mu">${[i.pn?"P/N "+i.pn:"",i.loc?"Location: "+i.loc:"",i.brand?"Brand: "+i.brand:""].filter(Boolean).map(esc).join(" · ")||"Item overview"}</p><div class="big">${bal(i)} <span class="mu" style="font-size:15px;font-weight:400">${esc(unitFor(bal(i),i.unit))} in stock</span></div>
-   ${stockControlsHtml(i)}<h3 style="margin:18px 0 8px">Recent activity</h3>${txHtml}${stockControlsHtml(i)}<button type="button" class="p" data-act="showfullhistory" style="width:100%;margin-top:16px">Show Full History</button>`;
+   ${stockControlsHtml(i)}<h3 style="margin:18px 0 8px">Recent activity</h3>${txHtml}<button type="button" class="p" data-act="showfullhistory" style="width:100%;margin-top:16px">Show Full History</button>`;
     return;
   }
   let run=0;
