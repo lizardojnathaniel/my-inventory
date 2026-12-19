@@ -212,29 +212,27 @@ td.n,th.n{font-variant-numeric:tabular-nums}
 }
 .photo-add-btn{min-height:44px;padding:10px 18px;font-weight:700}
 
-/* iPhone contrast correction: keep inventory surfaces light and all text dark */
-:root[data-theme="dark"]{
-  color-scheme:light!important;
-  --bg:#f3f6fb!important;--sf:#ffffff!important;--tx:#17263b!important;
-  --mu:#34465d!important;--bd:#dce4ef!important;
-  --ac:#1769d2!important;--ac2:#eaf2ff!important;
-}
+/* Preserve high-contrast mobile styling in light mode; allow dark mode when selected. */
 @media(max-width:600px){
-  body{background:#f3f6fb!important;color:#17263b!important}
-  #mn section,#rm section,#bm section,#tm section,#fm section,#qm section{
-    background:#fff!important;color:#17263b!important;border-color:#dce4ef!important;
-  }
-  #list, #det, #rep, #bt, #tmx, #ft, #qx{color:#17263b!important}
-  .mu,p.mu,span.mu,td .mu,label{color:#34465d!important;opacity:1!important}
-  th{background:#f1f5fa!important;color:#24364d!important}
-  td{color:#17263b!important}
-  tr.it{background:#fff!important}
-  tr.it:hover,tr.sel{background:#eaf2ff!important}
-  #srt{background:#fff!important;color:#17263b!important;border-color:#aebed0!important}
-  #srt option{background:#fff!important;color:#17263b!important}
-  input,select{background:#fff!important;color:#17263b!important;border-color:#aebed0!important}
-  input::placeholder{color:#64748b!important;opacity:1!important}
+:root:not([data-theme="dark"]) body{background:#f3f6fb!important;color:#17263b!important}
+:root:not([data-theme="dark"]) #mn section,:root:not([data-theme="dark"]) #rm section,:root:not([data-theme="dark"]) #bm section,:root:not([data-theme="dark"]) #tm section,:root:not([data-theme="dark"]) #fm section,:root:not([data-theme="dark"]) #qm section{background:#fff!important;color:#17263b!important;border-color:#dce4ef!important}
+:root:not([data-theme="dark"]) #list,:root:not([data-theme="dark"]) #det,:root:not([data-theme="dark"]) #rep,:root:not([data-theme="dark"]) #bt,:root:not([data-theme="dark"]) #tmx,:root:not([data-theme="dark"]) #ft,:root:not([data-theme="dark"]) #qx{color:#17263b!important}
+:root:not([data-theme="dark"]) .mu,:root:not([data-theme="dark"]) p.mu,:root:not([data-theme="dark"]) span.mu,:root:not([data-theme="dark"]) td .mu,:root:not([data-theme="dark"]) label{color:#34465d!important;opacity:1!important}
+:root:not([data-theme="dark"]) th{background:#f1f5fa!important;color:#24364d!important}
+:root:not([data-theme="dark"]) td{color:#17263b!important}
+:root:not([data-theme="dark"]) tr.it{background:#fff!important}
+:root:not([data-theme="dark"]) tr.it:hover,:root:not([data-theme="dark"]) tr.sel{background:#eaf2ff!important}
+:root:not([data-theme="dark"]) #srt,:root:not([data-theme="dark"]) #srt option,:root:not([data-theme="dark"]) input,:root:not([data-theme="dark"]) select{background:#fff!important;color:#17263b!important;border-color:#aebed0!important}
+:root:not([data-theme="dark"]) input::placeholder{color:#64748b!important;opacity:1!important}
 }
+:root[data-theme="dark"] body{background:var(--bg);color:var(--tx)}
+:root[data-theme="dark"] #mn section,:root[data-theme="dark"] #rm section,:root[data-theme="dark"] #bm section,:root[data-theme="dark"] #tm section,:root[data-theme="dark"] #fm section,:root[data-theme="dark"] #qm section{background:var(--sf);color:var(--tx);border-color:var(--bd)}
+:root[data-theme="dark"] th{background:#202d38!important;color:#e8edf0!important}
+:root[data-theme="dark"] td,:root[data-theme="dark"] tr.it{background:var(--sf);color:var(--tx)}
+:root[data-theme="dark"] tr.it:hover,:root[data-theme="dark"] tr.sel{background:#263b4d!important}
+:root[data-theme="dark"] input,:root[data-theme="dark"] select,:root[data-theme="dark"] textarea{background:#17232d!important;color:#e8edf0!important;border-color:#40515f!important}
+:root[data-theme="dark"] input::placeholder,:root[data-theme="dark"] textarea::placeholder{color:#9aaab6!important}
+:root[data-theme="dark"] .mu,:root[data-theme="dark"] label{color:#aab8c3!important}
 
 /* iPhone: clear section headings and easy-to-scan stock history */
 @media(max-width:600px){
@@ -381,7 +379,8 @@ body.view #det .viewmeta{
 #g1{flex-direction:row}
 #g1 button{flex:1;min-height:54px}
 .gate-foot{position:absolute;z-index:2;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;gap:16px;margin:0;padding:18px 20px calc(18px + env(safe-area-inset-bottom,0px));color:#fff;font-size:14px;font-weight:650;letter-spacing:.03em;background:linear-gradient(90deg,rgba(5,23,48,.78),rgba(5,23,48,.42));border-top:1px solid rgba(180,211,245,.28)}
-.gate-powered{display:inline-flex;align-items:center;gap:9px}.jn-mark{display:inline-block;width:47px;height:32px;vertical-align:middle;overflow:visible}
+.inv-theme-toggle{display:inline-flex;align-items:center;gap:6px;padding:8px 11px;border:1px solid var(--bd);border-radius:9px;background:var(--sf);color:var(--tx);font-size:13px;font-weight:700;white-space:nowrap}.inv-theme-toggle:hover{border-color:var(--ac)}:root[data-theme="dark"] .inv-theme-toggle{background:#1b2a36;border-color:#40515f;color:#e8edf0}
+ .gate-powered{display:inline-flex;align-items:center;gap:9px}.jn-mark{display:inline-block;width:47px;height:32px;vertical-align:middle;overflow:visible}
  .gate-foot:before,.gate-foot:after{content:"";height:1px;max-width:150px;flex:1;background:rgba(205,227,255,.55)}
 .gate-foot img{display:none!important}
 .gbox p[role="alert"]{margin:0;font-size:13px}
@@ -640,7 +639,7 @@ body.view #det .viewmeta{
 <span id="st" class="mu" role="status"></span>
 <input id="q" type="search" placeholder="Search by item name, part number, JDE number, or brand" aria-label="Search items">
 <button id="reqb" class="vo">Item request</button><button id="reqm" class="mo">Requests</button><button id="scanb">Scan</button><button id="fcb">Forecast</button><button id="tmb" class="mo">Manage tabs</button><button id="bwb" class="mo">Batch withdraw</button><button id="rpt">Date report</button><button id="csv">Export CSV</button><button id="exp" class="mo">Backup</button>
-<button id="imp">Restore</button><button id="xex">Export Excel</button><button id="ximp">Import Excel</button><input id="xfile" type="file" accept=".xlsx,.xls" hidden><button id="out">Log out</button><button id="desktop-update-button" type="button" hidden>Check for Updates</button><input id="file" type="file" accept=".json" hidden>
+<button id="imp">Restore</button><button id="xex">Export Excel</button><button id="ximp">Import Excel</button><input id="xfile" type="file" accept=".xlsx,.xls" hidden><button id="inv-theme-toggle" type="button" class="inv-theme-toggle" aria-label="Change inventory appearance" title="Appearance: Auto">☾ <span>Auto</span></button><button id="out">Log out</button><button id="desktop-update-button" type="button" hidden>Check for Updates</button><input id="file" type="file" accept=".json" hidden>
 </header>
 <div id="action-feedback" role="alert" aria-live="assertive" hidden></div>
 <nav id="tabs" role="tablist"></nav>
@@ -2414,11 +2413,17 @@ async function reauth(){
 })();
 render();
 
-(function setupGateAppearance(){
- const b=document.getElementById("gate-theme-toggle");if(!b)return;
+(function setupInventoryAppearance(){
+ const gate=document.getElementById("gate-theme-toggle"),main=document.getElementById("inv-theme-toggle");
  const modes=["auto","light","dark"];let mode=localStorage.getItem("pioneer-gate-theme")||"auto";
- function apply(){if(mode==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.setAttribute("data-theme",mode);b.title="Appearance: "+mode[0].toUpperCase()+mode.slice(1);b.setAttribute("aria-label",b.title);b.querySelector(".theme-auto").textContent=mode==="auto"?"Auto":mode[0].toUpperCase()+mode.slice(1);}
- b.addEventListener("click",()=>{mode=modes[(modes.indexOf(mode)+1)%modes.length];localStorage.setItem("pioneer-gate-theme",mode);apply();});apply();
+ function apply(){
+  if(mode==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.setAttribute("data-theme",mode);
+  const label="Appearance: "+mode[0].toUpperCase()+mode.slice(1);
+  if(gate){gate.title=label;gate.setAttribute("aria-label",label);const t=gate.querySelector(".theme-auto");if(t)t.textContent=mode==="auto"?"Auto":mode[0].toUpperCase()+mode.slice(1);}
+  if(main){main.title=label;main.setAttribute("aria-label",label);main.querySelector("span").textContent=mode==="auto"?"Auto":mode[0].toUpperCase()+mode.slice(1);main.firstChild.textContent=mode==="dark"?"☀ ":"☾ ";}
+ }
+ function cycle(){mode=modes[(modes.indexOf(mode)+1)%modes.length];localStorage.setItem("pioneer-gate-theme",mode);apply();}
+ if(gate)gate.addEventListener("click",cycle);if(main)main.addEventListener("click",cycle);apply();
 })();
 
 const APP_VERSION="2026.12.18.8";
