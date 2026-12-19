@@ -18,11 +18,16 @@ jobs:
           const fs = require('fs');
           const vm = require('vm');
           const html = fs.readFileSync('index.html', 'utf8');
-          const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+const parts = html.split('<script').slice(1);
           let failed = false;
-          scripts.forEach((m, i) => {
-            if (/\\bsrc\\s*=/.test(m[1])) return;
-            try { new vm.Script(m[2], { filename: 'inline-script-' + i }); console.log('OK script', i); }
+          parts.forEach((part, i) => {
+            const gt = part.indexOf('>');
+            const end = part.indexOf('</script>');
+            if (gt < 0 || end < 0) return;
+            const attrs = part.slice(0, gt);
+            if (attrs.includes('src=')) return;
+            const source = part.slice(gt + 1, end);
+            try { new vm.Script(source, { filename: 'inline-script-' + i }); console.log('OK script', i); }
             catch (e) { failed = true; console.error(e.stack); }
           });
           if (failed) process.exit(1);
