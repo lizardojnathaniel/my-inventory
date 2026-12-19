@@ -36,3 +36,5 @@ jobs:
 # rerun syntax check
 
 # rerun after fixing script extractor
+
+# validate latest login fix
