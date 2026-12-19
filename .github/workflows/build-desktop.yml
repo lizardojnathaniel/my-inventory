@@ -39,6 +39,21 @@ jobs:
           $version = node -p "require('./package.json').version"
           "version=$version" >> $env:GITHUB_OUTPUT
 
+      - name: Validate inline inventory JavaScript
+        shell: pwsh
+        run: |
+          @'
+          const fs = require('fs');
+          const vm = require('vm');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+          for (let i = 0; i < scripts.length; i++) {
+            if (/\\bsrc\\s*=/.test(scripts[i][1])) continue;
+            try { new vm.Script(scripts[i][2], { filename: 'index.html:inline-script-' + i }); }
+            catch (error) { console.error(error.stack); process.exitCode = 1; }
+          }
+          '@ | node
+
       - name: Build Windows installer
         run: npx electron-builder --win nsis --x64 --publish never
 
