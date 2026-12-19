@@ -1,0 +1,29 @@
+name: Diagnose inventory JavaScript
+on:
+  push:
+    paths:
+      - ".github/workflows/diagnose-js.yml"
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Parse every inline script and report exact syntax location
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const vm = require('vm');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+          let failed = false;
+          scripts.forEach((m, i) => {
+            if (/\\bsrc\\s*=/.test(m[1])) return;
+            try { new vm.Script(m[2], { filename: 'inline-script-' + i }); console.log('OK script', i); }
+            catch (e) { failed = true; console.error(e.stack); }
+          });
+          if (failed) process.exit(1);
+          NODE
