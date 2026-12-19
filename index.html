@@ -551,8 +551,10 @@ body.view #det .viewmeta{
 body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:#F4F6F8;color:#0F172A}
 header{position:sticky;top:0;z-index:40;background:#0F172A;color:#fff;border:0;box-shadow:0 2px 12px rgba(15,23,42,.12)}
 :root{--inventory-header-height:120px}
-#tabs{top:var(--inventory-header-height)!important}
-#det{position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow-y:auto;overscroll-behavior:contain}
+@media(min-width:801px){
+ #tabs{top:var(--inventory-header-height)!important}
+ #det{position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow-y:auto;overscroll-behavior:contain}
+}
 header h1{color:#fff}
 header #st{color:#CBD5E1}
 header #st.connection-status.connected{color:#22C55E}
