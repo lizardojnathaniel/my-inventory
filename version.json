@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.19.3",
+  "version": "2026.12.18.8",
   "updated_at": "2026-12-19",
-  "notes": "Added a shared appearance toggle to the main inventory with Auto, Light, and Dark modes."
+  "notes": "Automatically synchronized with the HTML app version."
 }
