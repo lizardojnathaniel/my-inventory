@@ -1214,9 +1214,9 @@ function renderList(){
   const items=S.items.filter(x=>{
     if(dashboardFilter==="low"&&itemStockState(x)!=="low")return false;
     if(dashboardFilter==="out"&&itemStockState(x)!=="out")return false;
-    const belongs=cat===-1||assignedToTab(x,cat);
+    const belongs=!!dashboardFilter||(cat===-1||assignedToTab(x,cat));
     if(!searchWords.length&&!belongs)return false;
-    if(!searchWords.length&&cat!==-1){
+    if(!dashboardFilter&&!searchWords.length&&cat!==-1){
       if(sub==="NONE"){if(!itemAssignments(x).some(a=>a.cat===cat&&!a.sub))return false;}
       else if(sub!=="ALL"){
         if(!assignedToSection(x,cat,sub))return false;
