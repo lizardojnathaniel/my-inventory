@@ -1702,7 +1702,13 @@ function openMobilePrint(targetId,title){
       '.print-stock-list th,.print-stock-list td{font-size:9pt;padding:4px 5px;line-height:1.25;overflow-wrap:anywhere}'+
       '.print-stock-list tr{break-inside:avoid;page-break-inside:avoid}'+
       '.print-stock-list .logo{height:32px;margin-bottom:8px}'+
-      '.transaction-report-table{width:100%!important;table-layout:fixed!important;border-collapse:collapse!important;font-family:Arial,sans-serif!important;font-size:9pt!important}'+\n      '.transaction-report-table th,.transaction-report-table td{font-family:Arial,sans-serif!important;font-size:9pt!important;line-height:1.25!important;padding:5px 6px!important;vertical-align:top!important;text-align:left!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important}'+\n      '.transaction-report-table th{font-weight:700!important;text-transform:none!important;letter-spacing:0!important;background:#eee!important;color:#000!important}'+\n      '.transaction-report-table th.n,.transaction-report-table td.n{text-align:right!important;font-variant-numeric:tabular-nums!important}'+\n      '.transaction-report-table td:nth-child(4){white-space:nowrap!important}'+\n      '.transaction-report-table tr{break-inside:avoid!important;page-break-inside:avoid!important}'+\n      '*{-webkit-print-color-adjust:exact;print-color-adjust:exact}';
+      '.transaction-report-table{width:100%!important;table-layout:fixed!important;border-collapse:collapse!important;font-family:Arial,sans-serif!important;font-size:9pt!important}'+
+      '.transaction-report-table th,.transaction-report-table td{font-family:Arial,sans-serif!important;font-size:9pt!important;line-height:1.25!important;padding:5px 6px!important;vertical-align:top!important;text-align:left!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important}'+
+      '.transaction-report-table th{font-weight:700!important;text-transform:none!important;letter-spacing:0!important;background:#eee!important;color:#000!important}'+
+      '.transaction-report-table th.n,.transaction-report-table td.n{text-align:right!important;font-variant-numeric:tabular-nums!important}'+
+      '.transaction-report-table td:nth-child(4){white-space:nowrap!important}'+
+      '.transaction-report-table tr{break-inside:avoid!important;page-break-inside:avoid!important}'+
+      '*{-webkit-print-color-adjust:exact;print-color-adjust:exact}';
     const doc='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="'+esc(base)+'"><title>'+esc(title)+'</title><style>'+styles+'\n'+pageCss+'</style></head><body><main class="print-content'+(targetId==="list"?" print-stock-list":"")+'">'+content+'</main></body></html>';
     frame.srcdoc=doc;
   };
