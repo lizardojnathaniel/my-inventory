@@ -841,7 +841,7 @@ let CAT_ORDER=CATS.map((_,i)=>i);
 const orderedCatIndexes=()=>{const seen=new Set();return [...CAT_ORDER,...CATS.map((_,i)=>i)].filter(i=>{if(!Number.isInteger(i)||i<0||i>=CATS.length||seen.has(i))return false;seen.add(i);return true})};
 const alphaNames=a=>[...a].sort((x,y)=>String(x).localeCompare(String(y),undefined,{sensitivity:"base"}));
 const K="rig-inv-v1";
-let S={items:[]},cat=-1,sel=null,q="",armed=null;
+let S={items:[]},cat=-1,sel=null,q="",armed=null,detailExpanded=false;
 try{const r=localStorage.getItem(K);if(r)S=JSON.parse(r)}catch(e){}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}queueSync()};
 const $=id=>document.getElementById(id);
@@ -938,6 +938,7 @@ window.selectInventoryItem=function(id){
   q="";
   if($("q"))$("q").value="";
   sel=item.id;
+  detailExpanded=false;
   armed=null;
   render();
 };
@@ -1155,6 +1156,7 @@ document.addEventListener("click",e=>{
   const act=action.dataset.act;
   if(act==="sprint"){openMobilePrint("list","Pioneer 1 - Stock List");return}
   if(act==="hprint"){openMobilePrint("det","Pioneer 1 - Item History");return}
+  if(act==="showfullhistory"){detailExpanded=true;renderDet();return}
   if(act==="dtl"){dv=!dv;renderDet();stat(dv?"More item details shown.":"More item details hidden.");return}
   if(act==="mkbc"){mkBarcodes();return}
   if(act==="plabels"){printLabels(shown);return}
@@ -1188,7 +1190,7 @@ document.addEventListener("click",e=>{
     S.items.forEach(x=>{if(Array.isArray(x.equivalents))x.equivalents=x.equivalents.filter(y=>y!==id)});
     sel=null;armed=null;save();render();stat("Deleted item: "+name);return;
   }
-  if(act==="closedetail"){sel=null;armed=null;render();return}
+  if(act==="closedetail"){sel=null;detailExpanded=false;armed=null;render();return}
 });
 document.addEventListener("keydown",e=>{
   if((e.key==="Enter"||e.key===" ")&&e.target.matches("#list [data-item]")){
@@ -1225,6 +1227,12 @@ function renderDet(){
   const i=find(sel);
   $("det").classList.toggle("item-detail-open",!!i&&(cat===-1||assignedToTab(i,cat)));
   if(!i||(cat!==-1&&!assignedToTab(i,cat))){$("det").innerHTML=`<h2>Item history</h2><p class="mu">Click an item to see its stock in, stock out and who withdrew it.</p>`;return}
+  if(!detailExpanded){
+    const recent=[...(i.tx||[])].sort((a,b)=>String(b.d||"").localeCompare(String(a.d||""))).slice(0,2);
+    const txHtml=recent.length?`<div class="history-preview-list">${recent.map(t=>`<div class="history-preview-row"><span class="history-preview-type ${t.type==="IN"?"in":"out"}">${t.type==="IN"?"Stock in":"Stock out"}</span><strong>${t.type==="IN"?"+":"−"}${esc(t.q)} ${esc(unitFor(t.q,i.unit))}</strong><span class="mu">${esc(t.d||"—")}</span>${t.w?`<span class="mu">${esc(t.w)}</span>`:""}</div>`).join("")}</div>`:`<p class="mu">No transactions recorded for this item yet.</p>`;
+    $("det").innerHTML=`<h2>${esc(i.name)}</h2><p class="mu">${[i.pn?"P/N "+i.pn:"",i.loc?"Location: "+i.loc:"",i.brand?"Brand: "+i.brand:""].filter(Boolean).map(esc).join(" · ")||"Item overview"}</p><div class="big">${bal(i)} <span class="mu" style="font-size:15px;font-weight:400">${esc(unitFor(bal(i),i.unit))} in stock</span></div><h3 style="margin:18px 0 8px">Recent activity</h3>${txHtml}<button type="button" class="p" data-act="showfullhistory" style="width:100%;margin-top:16px">Show Full History</button>`;
+    return;
+  }
   let run=0;
   const rows=[...i.tx].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0).map(t=>{run+=t.type==="IN"?t.q:-t.q;return{...t,b:run}}).filter(t=>(!hf||t.d>=hf)&&(!ht||t.d<=ht)).reverse();
   $("det").innerHTML=`<img class="logo pronly" src="${LOGO}" alt="PIONEER 1">
