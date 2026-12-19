@@ -1690,7 +1690,23 @@ function openMobilePrint(targetId,title){
       '.print-stock-list tr{break-inside:avoid;page-break-inside:avoid}'+
       '.print-stock-list .logo{height:32px;margin-bottom:8px}'+
       '*{-webkit-print-color-adjust:exact;print-color-adjust:exact}';
-    const doc='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="'+esc(base)+'"><title>'+esc(title)+'</title><style>'+styles+'\n'+pageCss+'</style></head><body><main class="print-content'+(targetId==="list"?" print-stock-list":"")+'">'+content+'</main></body></html>';
+    const doc='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="'+esc(base)+'"><title>'+esc(title)+'</title><style>'+styles+'\n'+pageCss+'
+/* PC browsing: restore the wider, easy-to-scan item list instead of squeezing it beside history. */
+@media(min-width:801px){
+  #mn{grid-template-columns:minmax(0,1fr)!important;align-items:start!important}
+  #list{grid-column:1/-1!important;width:100%;min-width:0}
+  #list .scroll{overflow-x:auto}
+  #list table{width:100%;min-width:0;table-layout:fixed}
+  #list th,#list td{overflow-wrap:anywhere}
+  #list th:nth-child(1),#list td:nth-child(1){width:30%}
+  #list th:nth-child(2),#list td:nth-child(2){width:17%}
+  #list th:nth-child(3),#list td:nth-child(3){width:16%}
+  #list th:nth-child(4),#list td:nth-child(4){width:9%;white-space:nowrap}
+  #list th:nth-child(5),#list td:nth-child(5){width:16%}
+  #list th:nth-child(6),#list td:nth-child(6){width:12%}
+  #det{position:static!important;top:auto!important;grid-column:1/-1!important;width:100%;max-height:none!important;overflow:visible!important}
+}
+</style></head><body><main class="print-content'+(targetId==="list"?" print-stock-list":"")+'">'+content+'</main></body></html>';
     frame.srcdoc=doc;
   };
   buildPreview();
