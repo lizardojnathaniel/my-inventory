@@ -553,7 +553,9 @@ header{position:sticky;top:0;z-index:40;background:#0F172A;color:#fff;border:0;b
 :root{--inventory-header-height:120px}
 @media(min-width:801px){
  #tabs{top:var(--inventory-header-height)!important}
- #det{position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow-y:auto;overscroll-behavior:contain}
+ /* Keep the complete right-side item/history panel with the page scroll.
+    Let the panel grow naturally instead of creating a separate inner scrollbar. */
+ #det{position:sticky;top:calc(var(--inventory-header-height) + 16px);align-self:start;max-height:none;overflow:visible;overscroll-behavior:auto}
 }
 header h1{color:#fff}
 header #st{color:#CBD5E1}
