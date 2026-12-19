@@ -27,3 +27,5 @@ jobs:
           });
           if (failed) process.exit(1);
           NODE
+
+# rerun syntax check
