@@ -1720,7 +1720,7 @@ function openMobilePrint(targetId,title){
       '.transaction-report-table td:nth-child(4){white-space:nowrap!important}'+
       '.transaction-report-table tr{break-inside:avoid!important;page-break-inside:avoid!important}'+
       '*{-webkit-print-color-adjust:exact;print-color-adjust:exact}';
-    const doc='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="'+esc(base)+'"><title>'+esc(title)+'</title><style>'+styles+'\n'+pageCss+'</style></head><body><main class="print-content'+(targetId==="list"?" print-stock-list":"")+'">+previewContent+'</main></body></html>';
+    const doc='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="'+esc(base)+'"><title>'+esc(title)+'</title><style>'+styles+'\n'+pageCss+'</style></head><body><main class="print-content'+(targetId==="list"?" print-stock-list":"")+'">'+previewContent+'</main></body></html>';
     frame.srcdoc=doc;
   };
   buildPreview();
