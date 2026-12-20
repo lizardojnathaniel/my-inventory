@@ -953,6 +953,10 @@ function syncDashboard(){
   ].map(([label,value,kind,extra])=>'<button type="button" class="mock-kpi" data-kpi="'+(kind||"all")+'" aria-pressed="'+(dashboardFilter===(kind||"all")?'true':'false')+'"><span>'+label+'</span><strong class="'+kind+'">'+value+'</strong>'+(extra||"")+'</button>').join("");
   const table=list.querySelector("table");
   if(!table)return;
+  // On phones, retain the compact two-column item/quantity table. The item cell
+  // already contains part number, location and END USE metadata; adding desktop
+  // columns here causes the narrow mobile table to overlap.
+  if(window.matchMedia&&window.matchMedia("(max-width:600px)").matches)return;
   const head=table.querySelector("thead tr");
   if(head&&head.cells.length===2){
     head.innerHTML="<th>Item</th><th>Part no.</th><th>Location</th><th class='n'>Qty</th><th>Status</th><th>END USE</th>";
