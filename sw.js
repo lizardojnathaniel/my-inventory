@@ -1,4 +1,4 @@
-const V="rig-site-warehouse-v106";
+const V="rig-site-warehouse-v107";
 const CORE=["./","index.html","version.json","manifest.webmanifest","pioneer1-mark.svg","pioneer1-logo.svg","pioneer1-rig-background.jpg","icon-192.png","icon-512.png"];
 const EXT=["https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js","https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js","https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js","https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"];
 self.addEventListener("install",event=>{
