@@ -923,9 +923,18 @@ function syncDashboard(){
   if(!main||!list)return;
   let k=$("dashboard-kpis");
   if(!k){k=document.createElement("section");k.id="dashboard-kpis";k.setAttribute("aria-label","Inventory summary");main.insertBefore(k,list);}
-  const total=S.items.length;
-  const low=S.items.filter(i=>itemStockState(i)==="low").length;
-  const outItems=S.items.filter(itemIsUncoveredOut);
+  const scopedItems=S.items.filter(i=>{
+    if(cat!==-1&&!assignedToTab(i,cat))return false;
+    if(cat!==-1){
+      if(sub==="NONE"&&!itemAssignments(i).some(a=>a.cat===cat&&!a.sub))return false;
+      if(sub!=="ALL"&&sub!=="NONE"&&!assignedToSection(i,cat,sub))return false;
+      if(sub2!=="ALL"&&sub!=="ALL"&&!assignedToSub2(i,cat,sub,sub2==="NONE"?"":sub2))return false;
+    }
+    return true;
+  });
+  const total=scopedItems.length;
+  const low=scopedItems.filter(i=>itemStockState(i)==="low").length;
+  const outItems=scopedItems.filter(itemIsUncoveredOut);
   const empty=outItems.length;
   const fmrCount=outItems.filter(i=>i.availabilityStatus==="FMR Submitted").length;
   const yardCount=outItems.filter(i=>i.availabilityStatus==="Available in Drilling Yard").length;
@@ -1249,9 +1258,9 @@ function renderList(){
   const items=S.items.filter(x=>{
     if(dashboardFilter==="low"&&itemStockState(x)!=="low")return false;
     if(dashboardFilter==="out"&&!itemIsUncoveredOut(x))return false;
-    const belongs=!!dashboardFilter||(cat===-1||assignedToTab(x,cat));
+    const belongs=(cat===-1||assignedToTab(x,cat));
     if(!searchWords.length&&!belongs)return false;
-    if(!dashboardFilter&&!searchWords.length&&cat!==-1){
+    if(!searchWords.length&&cat!==-1){
       if(sub==="NONE"){if(!itemAssignments(x).some(a=>a.cat===cat&&!a.sub))return false;}
       else if(sub!=="ALL"){
         if(!assignedToSection(x,cat,sub))return false;
@@ -1282,6 +1291,7 @@ function renderDet(){
     const recent=[...(i.tx||[])].sort((a,b)=>String(b.d||"").localeCompare(String(a.d||""))).slice(0,2);
     const txHtml=recent.length?`<div class="history-preview-list">${recent.map(t=>`<div class="history-preview-row"><span class="history-preview-type ${t.type==="IN"?"in":"out"}">${t.type==="IN"?"Stock in":"Stock out"}</span><strong>${t.type==="IN"?"+":"−"}${esc(t.q)} ${esc(unitFor(t.q,i.unit))}</strong><span class="mu">${esc(t.d||"—")}</span>${t.w?`<span class="mu">${esc(t.w)}</span>`:""}</div>`).join("")}</div>`:`<p class="mu">No transactions recorded for this item yet.</p>`;
     $("det").innerHTML=`<h2>${esc(i.name)}</h2><p class="mu">${[i.pn?"P/N "+i.pn:"",i.loc?"Location: "+i.loc:"",i.brand?"Brand: "+i.brand:""].filter(Boolean).map(esc).join(" · ")||"Item overview"}</p><div class="big">${bal(i)} <span class="mu" style="font-size:15px;font-weight:400">${esc(unitFor(bal(i),i.unit))} in stock</span></div>
+   <div class="noprint mo quick-stock-entry" style="margin:12px 0;padding:12px;border:1px solid var(--bd);border-radius:10px"><h3 style="margin:0 0 8px">Quick stock movement</h3><div class="row" style="gap:7px;align-items:end"><label style="flex:1 1 100px">Action<select id="tt" aria-label="Stock movement type"><option value="OUT">Quick withdraw</option><option value="IN">Stock in</option></select></label><label style="flex:1 1 75px">Quantity<input id="tq" type="number" min="1" step="1" placeholder="Qty" aria-label="Quantity"></label></div><div class="row" style="gap:7px"><label style="flex:1 1 120px">Date<input id="td" type="date" value="${today()}" aria-label="Transaction date"></label><label style="flex:1 1 120px">Name<input id="tw" placeholder="Withdrawn by / Received from" aria-label="Name"></label></div><label style="display:block;margin-top:7px">Remarks<input id="tn" placeholder="Rig, job, PO…" aria-label="Remarks"></label><button type="button" class="p" data-act="tx" style="width:100%;margin-top:9px">Save stock movement</button><p id="err" class="out" role="alert"></p></div>
    ${stockControlsHtml(i)}<h3 style="margin:18px 0 8px">Recent activity</h3>${txHtml}<button type="button" class="p" data-act="showfullhistory" style="width:100%;margin-top:16px">Show Full History</button>`;
     return;
   }
