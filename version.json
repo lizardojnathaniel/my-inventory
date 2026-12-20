@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.20.1",
-  "updated_at": "2026-12-19",
-  "notes": "Firestore config listener now reads only the config document; offline cache enabled."
+  "version": "2026.12.19.4",
+  "updated_at": "2026-12-20",
+  "notes": "Automatically synchronized with the HTML app version."
 }
