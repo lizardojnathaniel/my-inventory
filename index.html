@@ -651,6 +651,8 @@ button:hover{background:#F8FAFC;border-color:#94A3B8}
 @media(max-width:420px){#dashboard-kpis{gap:8px}.mock-kpi{padding:12px}.mock-kpi strong{font-size:24px}}
 
 
+/* Keep the optional quick-stock form truly hidden even when other panel styles set div display. */
+#det #quickStockForm[hidden]{display:none!important}
 /* Mobile item list: show item identity and stock quantity together within phone width. */
 @media screen and (max-width:600px){
   #mn #list .scroll{display:block!important;width:100%!important;max-width:100%!important;overflow-x:hidden!important}
@@ -999,13 +1001,24 @@ window.selectInventoryItem=function(id){
   render();
 };
 
-/* Capture item-row clicks before other handlers; mark the event because render() replaces the clicked row. */
+/* A single tap selects an item for the side panel; a quick second tap opens its full history. */
+let lastItemTap={id:null,at:0};
 document.addEventListener("click",e=>{
   const row=e.target instanceof Element ? e.target.closest("#list tr[data-item]") : null;
   if(!row)return;
   e.__inventoryRowClick=true;
   e.preventDefault();
-  window.selectInventoryItem(row.dataset.item);
+  const id=String(row.dataset.item||"");
+  const now=Date.now();
+  const doubleTap=lastItemTap.id===id&&(now-lastItemTap.at)<=550;
+  lastItemTap={id,at:doubleTap?0:now};
+  window.selectInventoryItem(id);
+  if(doubleTap){
+    detailExpanded=true;
+    renderDet();
+    stat("Full stock history opened.");
+    lastItemTap={id:null,at:0};
+  }
 },true);
 
 /* Visible action feedback: validation errors must not be hidden in the connection tooltip. */
@@ -1326,7 +1339,7 @@ function renderDet(){
        <button type="button" class="p" data-act="tx" style="width:100%;margin-top:9px">Save stock movement</button><p id="err" class="out" role="alert"></p>
      </div>
    </div>
-   ${stockControlsHtml(i)}<h3 style="margin:18px 0 8px">Recent activity</h3>${txHtml}<button type="button" class="p" data-act="showfullhistory" style="width:100%;margin-top:16px">Show Full History</button>`;
+   ${stockControlsHtml(i)}<h3 style="margin:18px 0 8px">Recent activity</h3>${txHtml}<p class="mu" style="margin-top:14px">Double-tap this item in the list to view its full stock history.</p>`;
     return;
   }
   let run=0;
