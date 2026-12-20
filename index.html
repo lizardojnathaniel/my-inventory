@@ -1073,6 +1073,21 @@ document.addEventListener("click",e=>{
   }catch(err){console.error("Add item failed",err);showActionFeedback("Could not add item: "+(err&&err.message?err.message:"Unknown error")+". Check the fields and try again.","error");stat("Could not add the item.");}
 },true);
 
+/* Optional quick stock movement panel: closed until the user explicitly opens it. */
+document.addEventListener("click",e=>{
+  const openBtn=e.target instanceof Element ? e.target.closest('#det [data-act="togglequickstock"]') : null;
+  const closeBtn=e.target instanceof Element ? e.target.closest('#det [data-act="closequickstock"]') : null;
+  if(!openBtn&&!closeBtn)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  const panel=$("quickStockForm");
+  const trigger=document.querySelector('#det [data-act="togglequickstock"]');
+  if(!panel||!trigger)return;
+  const shouldOpen=!!openBtn;
+  panel.hidden=!shouldOpen;
+  trigger.setAttribute("aria-expanded",shouldOpen?"true":"false");
+  if(shouldOpen)setTimeout(()=> $("tq")?.focus(),0);
+},true);
+
 /* Reliable stock-entry save handler for the HTML item-details panel. */
 document.addEventListener("click",e=>{
   const btn=e.target instanceof Element ? e.target.closest('#det [data-act="tx"]') : null;
@@ -1297,7 +1312,16 @@ function renderDet(){
     const recent=[...(i.tx||[])].sort((a,b)=>String(b.d||"").localeCompare(String(a.d||""))).slice(0,2);
     const txHtml=recent.length?`<div class="history-preview-list">${recent.map(t=>`<div class="history-preview-row"><span class="history-preview-type ${t.type==="IN"?"in":"out"}">${t.type==="IN"?"Stock in":"Stock out"}</span><strong>${t.type==="IN"?"+":"−"}${esc(t.q)} ${esc(unitFor(t.q,i.unit))}</strong><span class="mu">${esc(t.d||"—")}</span>${t.w?`<span class="mu">${esc(t.w)}</span>`:""}</div>`).join("")}</div>`:`<p class="mu">No transactions recorded for this item yet.</p>`;
     $("det").innerHTML=`<h2>${esc(i.name)}</h2><p class="mu">${[i.pn?"P/N "+i.pn:"",i.loc?"Location: "+i.loc:"",i.brand?"Brand: "+i.brand:""].filter(Boolean).map(esc).join(" · ")||"Item overview"}</p><div class="big">${bal(i)} <span class="mu" style="font-size:15px;font-weight:400">${esc(unitFor(bal(i),i.unit))} in stock</span></div>
-   <div class="noprint mo quick-stock-entry" style="margin:12px 0;padding:12px;border:1px solid var(--bd);border-radius:10px"><h3 style="margin:0 0 8px">Quick stock movement</h3><div class="row" style="gap:7px;align-items:end"><label style="flex:1 1 100px">Action<select id="tt" aria-label="Stock movement type"><option value="OUT">Quick withdraw</option><option value="IN">Stock in</option></select></label><label style="flex:1 1 75px">Quantity<input id="tq" type="number" min="1" step="1" placeholder="Qty" aria-label="Quantity"></label></div><div class="row" style="gap:7px"><label style="flex:1 1 120px">Date<input id="td" type="date" value="${today()}" aria-label="Transaction date"></label><label style="flex:1 1 120px">Name<input id="tw" placeholder="Withdrawn by / Received from" aria-label="Name"></label></div><label style="display:block;margin-top:7px">Remarks<input id="tn" placeholder="Rig, job, PO…" aria-label="Remarks"></label><button type="button" class="p" data-act="tx" style="width:100%;margin-top:9px">Save stock movement</button><p id="err" class="out" role="alert"></p></div>
+   <div class="noprint mo quick-stock-entry" style="margin:12px 0">
+     <button type="button" class="p" data-act="togglequickstock" aria-expanded="false" aria-controls="quickStockForm" style="width:100%">＋ Quick Stock Movement</button>
+     <div id="quickStockForm" hidden style="margin-top:10px;padding:12px;border:1px solid var(--bd);border-radius:10px">
+       <div class="row" style="align-items:center;justify-content:space-between;margin-bottom:8px"><h3 style="margin:0">Quick stock movement</h3><button type="button" data-act="closequickstock" aria-label="Close quick stock movement">Close ×</button></div>
+       <div class="row" style="gap:7px;align-items:end"><label style="flex:1 1 100px">Action<select id="tt" aria-label="Stock movement type"><option value="OUT">Quick withdraw</option><option value="IN">Stock in</option></select></label><label style="flex:1 1 75px">Quantity<input id="tq" type="number" min="1" step="1" placeholder="Qty" aria-label="Quantity"></label></div>
+       <div class="row" style="gap:7px"><label style="flex:1 1 120px">Date<input id="td" type="date" value="${today()}" aria-label="Transaction date"></label><label style="flex:1 1 120px">Name<input id="tw" placeholder="Withdrawn by / Received from" aria-label="Name"></label></div>
+       <label style="display:block;margin-top:7px">Remarks<input id="tn" placeholder="Rig, job, PO…" aria-label="Remarks"></label>
+       <button type="button" class="p" data-act="tx" style="width:100%;margin-top:9px">Save stock movement</button><p id="err" class="out" role="alert"></p>
+     </div>
+   </div>
    ${stockControlsHtml(i)}<h3 style="margin:18px 0 8px">Recent activity</h3>${txHtml}<button type="button" class="p" data-act="showfullhistory" style="width:100%;margin-top:16px">Show Full History</button>`;
     return;
   }
