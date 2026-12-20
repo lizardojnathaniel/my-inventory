@@ -1899,10 +1899,16 @@ let sortBy="name";
 try{sortBy=localStorage.getItem("rig-inv-sort")||"name";if(sortBy==="def")sortBy="name"}catch(e){}
 const locKey=i=>(i.loc||"").trim().toLowerCase();
 function cmpItems(a,b){
-  // Keep zero-stock items grouped by their saved availability status.
+  // Location sorting keeps every item at the same normalized location together.
+  // Availability status is only a secondary sort within that location.
   const rank=i=>bal(i)>0?0:({"":1,"Out of stock":1,"Available in Drilling Yard":2,"FMR Submitted":3}[String(i.availabilityStatus||"")]??1);
+  if(sortBy==="loc"){
+    const la=locKey(a),lb=locKey(b);
+    if(la!==lb){if(!la!==!lb)return la?-1:1;return la.localeCompare(lb,undefined,{numeric:true})}
+    const ra=rank(a),rb=rank(b);if(ra!==rb)return ra-rb;
+    return a.name.localeCompare(b.name,undefined,{sensitivity:"base",numeric:true});
+  }
   const ra=rank(a),rb=rank(b);if(ra!==rb)return ra-rb;
-  if(sortBy==="loc"){const la=locKey(a),lb=locKey(b);if(!la!==!lb)return la?-1:1;const c=la.localeCompare(lb,undefined,{numeric:true});return c||a.name.localeCompare(b.name)}
   if(sortBy==="stock")return bal(a)-bal(b)||a.name.localeCompare(b.name);
   if(sortBy==="name"||cat===-1||sortBy==="def")return a.name.localeCompare(b.name,undefined,{sensitivity:"base",numeric:true});
   return 0;
