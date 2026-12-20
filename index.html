@@ -1004,7 +1004,7 @@ window.selectInventoryItem=function(id){
 /* A single tap selects an item for the side panel; a quick second tap opens its full history. */
 let lastItemTap={id:null,at:0};
 document.addEventListener("click",e=>{
-  const row=e.target instanceof Element ? e.target.closest("#list tr[data-item]") : null;
+  const row=e.target instanceof Element ? e.target.closest("tr[data-item]") : null;
   if(!row)return;
   e.__inventoryRowClick=true;
   e.preventDefault();
