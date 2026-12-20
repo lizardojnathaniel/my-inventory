@@ -1679,13 +1679,14 @@ function openMobilePrint(targetId,title){
   const source=$(targetId),modal=$("print-preview-modal"),frame=$("print-preview-frame");
   if(!source||!modal||!frame){stat("The print preview could not be opened.");return}
   const paper=$("pp-paper"),orientation=$("pp-orientation"),margin=$("pp-margin");
+  // Snapshot the opened report so changing print settings cannot pick up a re-rendered panel.
+  const previewContent=source.innerHTML;
   paper.value="A4";
   orientation.value=targetId==="list"?"portrait":"landscape";
   margin.value="10mm";
   const buildPreview=()=>{
     const styles=Array.from(document.querySelectorAll("style")).map(x=>x.textContent).join("\n");
     const base=document.querySelector("base")?.href||location.href;
-    const content=source.innerHTML;
     const pageCss='@page{size:'+paper.value+' '+orientation.value+';margin:'+margin.value+'}'+
       'html,body{background:#fff!important;color:#000!important;margin:0;padding:0;font-family:Arial,sans-serif}'+
       'body{padding:'+margin.value+'}'+
@@ -1709,7 +1710,7 @@ function openMobilePrint(targetId,title){
       '.transaction-report-table td:nth-child(4){white-space:nowrap!important}'+
       '.transaction-report-table tr{break-inside:avoid!important;page-break-inside:avoid!important}'+
       '*{-webkit-print-color-adjust:exact;print-color-adjust:exact}';
-    const doc='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="'+esc(base)+'"><title>'+esc(title)+'</title><style>'+styles+'\n'+pageCss+'</style></head><body><main class="print-content'+(targetId==="list"?" print-stock-list":"")+'">'+content+'</main></body></html>';
+    const doc='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="'+esc(base)+'"><title>'+esc(title)+'</title><style>'+styles+'\n'+pageCss+'</style></head><body><main class="print-content'+(targetId==="list"?" print-stock-list":"")+'">+previewContent+'</main></body></html>';
     frame.srcdoc=doc;
   };
   buildPreview();
