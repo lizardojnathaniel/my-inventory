@@ -923,7 +923,13 @@ function syncDashboard(){
   if(!main||!list)return;
   let k=$("dashboard-kpis");
   if(!k){k=document.createElement("section");k.id="dashboard-kpis";k.setAttribute("aria-label","Inventory summary");main.insertBefore(k,list);}
-  const scopedItems=S.items.filter(i=>{
+  // Dashboard counts use the latest server-confirmed Firestore snapshot for BOTH roles.
+  // This prevents a master's unsynced local copy from producing different KPI totals
+  // than the View Only account. Fall back to local items until the first server snapshot.
+  const dashboardItems=role&&Array.isArray(lastDocs)
+    ?lastDocs.map(d=>Object.assign({},d.data(),{id:d.id}))
+    :S.items;
+  const scopedItems=dashboardItems.filter(i=>{
     if(cat!==-1&&!assignedToTab(i,cat))return false;
     if(cat!==-1){
       if(sub==="NONE"&&!itemAssignments(i).some(a=>a.cat===cat&&!a.sub))return false;
@@ -2632,7 +2638,7 @@ async function reauth(){
 }
 let reconnecting=false;
 async function retryConnection(){
-  if(reconnecting)return;
+  if(!role||reconnecting)return;
   reconnecting=true;
   const el=$("st");if(el)el.setAttribute("aria-busy","true");
   stat("Connecting to shared data...");
@@ -2661,10 +2667,18 @@ async function retryConnection(){
   try{firebase.initializeApp(FBCFG);DB=firebase.firestore();DB.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){stat("Could not start online sync.");return}
   try{AUTH=firebase.auth()}catch(e){AUTH=null}
   const statusEl=$("st");
-  if(statusEl){statusEl.setAttribute("role","button");statusEl.setAttribute("tabindex","0");statusEl.setAttribute("title","Click to retry the connection");statusEl.addEventListener("click",retryConnection);statusEl.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();retryConnection()}});}
-  window.addEventListener("online",()=>{stat("Connecting to shared data...");retryConnection()});
+  if(statusEl){statusEl.removeAttribute("role");statusEl.removeAttribute("tabindex");statusEl.removeAttribute("title");}
+  // Firestore listeners reconnect automatically; this recovery loop also restores
+  // authentication/listeners after a dropped session without requiring a status click.
+  const autoReconnect=()=>{if(role&&navigator.onLine)retryConnection()};
+  window.addEventListener("online",autoReconnect);
   window.addEventListener("offline",()=>stat("Offline: device has no internet connection."));
-  setInterval(()=>{reauth();if(role==="master"&&DB){if(pend())queueSync();pushCfg()}},30000);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)autoReconnect()});
+  setInterval(()=>{
+    if(role&&navigator.onLine&&(!AUTH||!AUTH.currentUser||!unsub))autoReconnect();
+    reauth();
+    if(role==="master"&&DB){if(pend())queueSync();pushCfg()}
+  },15000);
 })();
 render();
 
