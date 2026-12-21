@@ -1716,13 +1716,16 @@ function detHtml(i,rows){
  rows.forEach(t=>{const m=t.d.slice(0,7);M[m]=M[m]||{i:0,o:0};M[m][t.type==="IN"?"i":"o"]+=t.q;if(t.type==="OUT"){D[t.d]=(D[t.d]||0)+t.q;if(t.w)W[t.w]=(W[t.w]||0)+t.q}});
  const ms=Object.keys(M).sort(),mx=Math.max(1,...ms.map(m=>M[m].o));
  const ds=rows.map(t=>t.d).sort(),a=ds[0],z=ds[ds.length-1];
- const span=(+z.slice(0,4)-+a.slice(0,4))*12+(+z.slice(5,7)-+a.slice(5,7))+1;
+  // Calculate average use from the first recorded transaction through today, not only months containing withdrawals.
+  const asOf=today(),startDate=new Date(a+"T00:00:00"),asOfDate=new Date(asOf+"T00:00:00");
+  const elapsedDays=Math.max(1,Math.floor((asOfDate-startDate)/86400000)+1),elapsedMonths=elapsedDays/30.4375;
+  const avgPerMonth=sum(outs)/elapsedMonths;
  const lab=m=>new Date(m+"-01T00:00:00").toLocaleString("en",{month:"short",year:"numeric"});
  const pd=Object.entries(D).sort((x,y)=>y[1]-x[1]||(x[0]<y[0]?-1:1))[0];
  const pm=ms.filter(m=>M[m].o>0).sort((x,y)=>M[y].o-M[x].o||(x<y?-1:1))[0];
  const wl=Object.entries(W).sort((x,y)=>y[1]-x[1]).slice(0,5);
  const card=(l,v,t)=>`<div class="card"><span class="mu">${l}</span><b>${v}</b><span class="mu">${t||""}</span></div>`;
- return `<h3>Details: ${esc(a)} to ${esc(z)}</h3><div class="cards">${card("Total withdrawn",sum(outs)+" "+u(sum(outs)),outs.length+" withdrawals")}${card("Total received",sum(ins)+" "+u(sum(ins)),ins.length+" entries")}${card("Average withdrawn per month",(sum(outs)/span).toFixed(1)+" "+u((sum(outs)/span).toFixed(1)),span+" month"+(span>1?"s":""))}${card("Peak day",pd?pd[1]+" "+u(pd[1]):"None",pd?esc(pd[0]):"No withdrawals")}${card("Peak month",pm?M[pm].o+" "+u(M[pm].o):"None",pm?lab(pm):"No withdrawals")}</div>
+ return `<h3>Details: ${esc(a)} to ${esc(asOf)}</h3><div class="cards">${card("Total withdrawn",sum(outs)+" "+u(sum(outs)),outs.length+" withdrawals")}${card("Total received",sum(ins)+" "+u(sum(ins)),ins.length+" entries")}${card("Average withdrawn per month",avgPerMonth.toFixed(1)+" "+u(avgPerMonth.toFixed(1)),elapsedDays+" days elapsed ("+elapsedMonths.toFixed(2)+" months)")}${card("Peak day",pd?pd[1]+" "+u(pd[1]):"None",pd?esc(pd[0]):"No withdrawals")}${card("Peak month",pm?M[pm].o+" "+u(M[pm].o):"None",pm?lab(pm):"No withdrawals")}</div>
  <div class="scroll"><table><thead><tr><th>Month</th><th class="n">Stock in</th><th class="n">Stock out</th><th></th></tr></thead><tbody>${ms.map(m=>`<tr><td>${lab(m)}</td><td class="n">${M[m].i}</td><td class="n">${M[m].o}</td><td style="width:35%"><span style="display:block;border-top:8px solid var(--out);width:${Math.round(M[m].o/mx*100)}%"></span></td></tr>`).join("")}</tbody></table></div>
  ${wl.length?`<h3>Top withdrawers</h3><div class="scroll"><table><thead><tr><th>Name</th><th class="n">Withdrawn</th></tr></thead><tbody>${wl.map(([n,q])=>`<tr><td>${esc(n)}</td><td class="n">${q} ${u(q)}</td></tr>`).join("")}</tbody></table></div>`:""}`}
 const terms=s=>s.toLowerCase().split(",").map(x=>x.trim()).filter(Boolean);
