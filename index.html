@@ -1926,14 +1926,21 @@ $("plnb").onclick=()=>{if(role==="master")showView(pview?"inv":"planner")};
 
 function plannerUsage(item){
   const tx=Array.isArray(item.tx)?item.tx:[];
-  const outs=tx.filter(t=>t&&t.type==="OUT"&&Number(t.q)>0&&/^\d{4}-\d{2}-\d{2}$/.test(String(t.d||"")));
-  if(!outs.length)return {monthly:0,days:0,total:0};
+  const allOuts=tx.filter(t=>t&&t.type==="OUT"&&Number(t.q)>0&&/^\d{4}-\d{2}-\d{2}$/.test(String(t.d||"")));
+  if(!allOuts.length)return {monthly:0,days:0,total:0,from:item.planFromDate||"",to:item.planToDate||""};
+  const from=String(item.planFromDate||"");
+  const to=String(item.planToDate||"");
+  const first=allOuts.map(t=>t.d).sort()[0];
+  const startDate=from||first;
+  const endDate=to||today();
+  if(startDate>endDate)return {monthly:0,days:0,total:0,from:from,to:to,invalid:true};
+  const outs=allOuts.filter(t=>(!from||t.d>=from)&&(!to||t.d<=to));
+  if(!outs.length)return {monthly:0,days:0,total:0,from:from,to:to};
   const total=outs.reduce((n,t)=>n+(Number(t.q)||0),0);
-  const first=outs.map(t=>t.d).sort()[0];
-  const start=new Date(first+"T00:00:00");
-  const end=new Date(today()+"T00:00:00");
+  const start=new Date(startDate+"T00:00:00");
+  const end=new Date(endDate+"T00:00:00");
   const days=Math.max(1,Math.floor((end-start)/86400000)+1);
-  return {monthly:Math.ceil(total/(days/30.4375)),days:days,total:total};
+  return {monthly:Math.ceil(total/(days/30.4375)),days:days,total:total,from:from,to:to};
 }
 function plannerCalc(item){
   const usage=plannerUsage(item);
@@ -1972,7 +1979,8 @@ function renderPlanner(){
     return '<article class="card" style="margin:10px 0;padding:14px"><div style="display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap"><div><b>'+esc(item.name)+'</b><div class="mu" style="font-size:13px">'+plannerMeta(item)+'</div></div><button type="button" data-plan-remove="'+esc(item.id)+'">Remove</button></div>'+
       '<div class="cards" style="margin-top:10px"><div class="card"><span class="mu">Rig Site stock</span><b>'+c.local+' '+esc(unitFor(c.local,item.unit))+'</b></div><div class="card"><span class="mu">Other warehouse available to transfer</span><b>'+c.other+' '+esc(unitFor(c.other,item.unit))+'</b></div><div class="card"><span class="mu">Average withdrawn / month</span><b>'+(c.usage.monthly?c.usage.monthly+" "+esc(unitFor(c.usage.monthly,item.unit)):"No history")+'</b></div><div class="card"><span class="mu">Total considered stock</span><b>'+c.available+' '+esc(unitFor(c.available,item.unit))+'</b></div></div>'+
       '<div class="row" style="align-items:end;margin-top:10px"><label style="flex:1 1 220px">Other warehouse quantity (optional)<input type="number" min="0" step="1" inputmode="numeric" data-plan-field="other" data-plan-id="'+esc(item.id)+'" value="'+(item.planOtherQty==null?"":esc(item.planOtherQty))+'" placeholder="Enter transferable qty"></label></div>'+
-      '<div class="card" style="margin-top:8px"><div class="mu">Estimated stock coverage</div><b>'+coverage+'</b><div class="mu" style="margin-top:8px">Estimated stock-out date</div><b style="font-size:20px">'+(c.when?plannerDate(c.when):"Cannot estimate yet")+'</b><div class="'+statusClass(c.status)+'" style="margin-top:5px;font-weight:700">'+esc(c.status)+'</div><div class="mu" style="font-size:12px;margin-top:5px">'+(c.when?"Projected date based on current stock and average withdrawals; actual usage may vary.":"Record stock-out history to calculate an estimate.")+'</div></div></article>';
+      '<div style="margin-top:10px"><div class="mu" style="font-size:13px;margin-bottom:6px">Consumption date range (optional)</div><div class="row" style="align-items:end"><label style="flex:1 1 160px">From<input type="date" data-plan-field="from" data-plan-id="'+esc(item.id)+'" value="'+esc(item.planFromDate||"")+'"></label><label style="flex:1 1 160px">To<input type="date" data-plan-field="to" data-plan-id="'+esc(item.id)+'" value="'+esc(item.planToDate||"")+'"></label></div><div class="mu" style="font-size:12px;margin-top:4px">Only stock-outs within this period are used to calculate average monthly consumption. Leave both blank to use all available history.</div></div>'+
+      '<div class="card" style="margin-top:8px"><div class="mu">Estimated stock coverage</div><b>'+coverage+'</b><div class="mu" style="margin-top:8px">Estimated stock-out date</div><b style="font-size:20px">'+(c.when?plannerDate(c.when):"Cannot estimate yet")+'</b><div class="'+statusClass(c.status)+'" style="margin-top:5px;font-weight:700">'+esc(c.status)+'</div><div class="mu" style="font-size:12px;margin-top:5px">'+(c.usage.invalid?"The From date must be on or before the To date.":c.when?"Projected date based on current stock and the selected consumption period; actual usage may vary.":(c.usage.from||c.usage.to)?"No stock-out history was found in the selected period.":"Record stock-out history to calculate an estimate.")+'</div></div></article>';
   }).join("");
   root.innerHTML='<h2>Stock Forecast &amp; Replenishment Planner</h2>'+
     '<p class="mu">Browse items and add them to your planning list. The planner estimates stock coverage and the projected stock-out date using average monthly withdrawals, current Rig Site stock, and optional transferable stock from another warehouse. It does not change actual stock balances or create transactions.</p>'+
@@ -1981,7 +1989,7 @@ function renderPlanner(){
     (hits.length?'<div class="scroll" style="max-height:340px;overflow:auto"><table><thead><tr><th>Item</th><th>END USE</th><th class="n">Rig Site stock</th><th></th></tr></thead><tbody>'+hits.slice(0,plannerMore).map(item=>'<tr><td><b>'+esc(item.name)+'</b><div class="mu" style="font-size:12px">'+(item.pn?"P/N "+esc(item.pn):"")+(item.jde?" · JDE "+esc(item.jde):"")+'</div></td><td>'+esc(CATS[Number(item.cat)]||"")+'</td><td class="n">'+bal(item)+' '+esc(unitFor(bal(item),item.unit))+'</td><td><button type="button" class="p" data-plan-add="'+esc(item.id)+'">Add to plan</button></td></tr>').join("")+'</tbody></table></div>'+(hits.length>plannerMore?'<div class="row" style="margin-top:8px"><button type="button" data-plan-more="1">Show more items</button></div>':""):'<p class="mu">No matching items found, or all matching items are already in your plan.</p>')+
     '<h3 style="margin-top:22px">Planning list ('+selected.length+')</h3>'+
     (selected.length?itemCards:'<p class="mu">No items added yet. Search or browse above, then choose Add to plan.</p>')+
-    '<p class="mu" style="font-size:12px;margin-top:14px">Calculation: monthly withdrawal is rounded up to a whole unit. The estimated stock-out date is based on total considered stock and average daily withdrawals. Other-warehouse quantities are planning inputs only and are not included in the actual inventory balance. This is a usage-based estimate, not a confirmed delivery or purchase date.</p>';
+    '<p class="mu" style="font-size:12px;margin-top:14px">Calculation: monthly withdrawal is rounded up to a whole unit. Optional From/To dates filter stock-out history for each item; the estimated stock-out date is based on total considered stock and the resulting average daily withdrawals. Other-warehouse quantities are planning inputs only and are not included in the actual inventory balance. This is a usage-based estimate, not a confirmed delivery or purchase date.</p>';
 }
 document.addEventListener("click",e=>{
   const add=e.target.closest("#pln [data-plan-add]");
@@ -1997,8 +2005,16 @@ document.addEventListener("change",e=>{
     if(role!=="master"||fileView){renderPlanner();return}
     const item=find(field.dataset.planId);if(!item)return;
     const raw=field.value.trim();
-    if(raw!==""&&(!Number.isInteger(Number(raw))||Number(raw)<0)){stat("Enter a whole number of zero or higher.");field.focus();return}
-    if(field.dataset.planField==="other")item.planOtherQty=raw===""?0:Number(raw);
+    if(field.dataset.planField==="other"){
+      if(raw!==""&&(!Number.isInteger(Number(raw))||Number(raw)<0)){stat("Enter a whole number of zero or higher.");field.focus();return}
+      item.planOtherQty=raw===""?0:Number(raw);
+    }else if(field.dataset.planField==="from"||field.dataset.planField==="to"){
+      const from=field.dataset.planField==="from"?raw:String(item.planFromDate||"");
+      const to=field.dataset.planField==="to"?raw:String(item.planToDate||"");
+      if(from&&to&&from>to){stat("The From date must be on or before the To date.");field.focus();return}
+      if(field.dataset.planField==="from")item.planFromDate=raw;
+      else item.planToDate=raw;
+    }
     save();renderPlanner();stat("Planning details saved for "+item.name+".");
     return;
   }
