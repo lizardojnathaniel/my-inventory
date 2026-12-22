@@ -2629,7 +2629,7 @@ async function uploadSelectedItemPhotos(input){
  try{
   for(let n=0;n<selected.length;n++){
    const file=selected[n];
-   if(!/^image\\/(jpeg|png|webp)$/i.test(file.type)){rejected.push(file.name+": use JPG, PNG, or WEBP.");continue}
+   if(!/^image\/(jpeg|png|webp)$/i.test(file.type)){rejected.push(file.name+": use JPG, PNG, or WEBP.");continue}
    if(file.size>10*1024*1024){rejected.push(file.name+": maximum file size is 10 MB.");continue}
    try{
     err("Uploading "+(n+1)+" of "+selected.length+": "+file.name);
