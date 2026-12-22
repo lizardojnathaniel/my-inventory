@@ -912,7 +912,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const bal=i=>i.tx.reduce((a,t)=>a+(t.type==="IN"?t.q:-t.q),0);
 const unitFor=(qty,unit)=>{const u=String(unit==null?"":unit);return Number(qty)===0||Number(qty)===1?u.replace(/s$/i,""):u};
-const today=()=>new Date().toISOString().slice(0,10);
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const uid=()=>Math.random().toString(36).slice(2,9);
 const find=id=>S.items.find(x=>x.id===id);
 // Equivalent links are treated as mutual: either item's saved link makes both sides equivalent.
