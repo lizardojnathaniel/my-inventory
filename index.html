@@ -1770,35 +1770,22 @@ function openMobilePrint(targetId,title){
   // Snapshot the opened report so changing print settings cannot pick up a re-rendered panel.
   let previewContent=source.innerHTML;
   if(targetId==="list"){
-    // Add the tab / sub-tab path to the printed copy only; keep the on-screen inventory unchanged.
+    // Put the selected inventory path in the report header, never in the table columns.
     const printRoot=document.createElement("div");
     printRoot.innerHTML=previewContent;
-    const table=printRoot.querySelector("table");
-    if(table){
-      const head=table.querySelector("thead tr");
-      if(head&&head.cells.length===2){
-        const th=document.createElement("th");th.textContent="Sub-tab";head.insertBefore(th,head.cells[1]);
-      }
-      table.querySelectorAll("tbody tr[data-item]").forEach(row=>{
-        const item=find(row.dataset.item);if(!item||!row.cells.length)return;
-        const assignments=itemAssignments(item);
-        const relevant=assignments.filter(a=>cat===-1||a.cat===cat);
-        const labels=[...new Set(relevant.map(a=>{
-          const parts=cat===-1?[CATS[a.cat],a.sub,a.sub2]:[a.sub,a.sub2];
-          return parts.filter(Boolean).join(" / ")||"Others";
-        }))];
-        const td=document.createElement("td");
-        td.textContent=labels.join("; ")||"Others";
-        row.insertBefore(td,row.cells[1]);
-      });
-      table.querySelectorAll("tbody tr:not([data-item])").forEach(row=>{
-        if(row.cells.length===1)row.cells[0].colSpan=3;
-      });
-    }
     const heading=printRoot.querySelector("h2");
-    if(heading&&cat!==-1){
-      const path=[CATS[cat],sub!=="ALL"?(sub==="NONE"?"Others":sub):"",sub2!=="ALL"?(sub2==="NONE"?"Others":sub2):""].filter(Boolean).join(" / ");
-      heading.textContent=(heading.textContent||"Stock List")+" — "+path;
+    if(heading){
+      const originalTitle=(heading.textContent||"").trim();
+      heading.textContent=originalTitle==="All Items (A to Z)"?"STOCK LIST":(originalTitle.toLowerCase().includes("stock")?originalTitle.toUpperCase():"STOCK LIST");
+      const pathParts=[
+        cat===-1?"ALL ITEMS":(CATS[cat]||""),
+        cat!==-1&&sub!=="ALL"?(sub==="NONE"?"Others":sub):"",
+        cat!==-1&&sub2!=="ALL"?(sub2==="NONE"?"Others":sub2):""
+      ].filter(Boolean);
+      const pathHeading=document.createElement("h3");
+      pathHeading.className="stock-list-path";
+      pathHeading.textContent=pathParts.join(" / ");
+      heading.insertAdjacentElement("afterend",pathHeading);
     }
     previewContent=printRoot.innerHTML;
   }
