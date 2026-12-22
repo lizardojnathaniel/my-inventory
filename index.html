@@ -1785,10 +1785,15 @@ function openMobilePrint(targetId,title){
       '.print-content th,.print-content td{font-size:10pt;padding:6px;border-bottom:1px solid #bbb;white-space:normal;overflow-wrap:anywhere}'+
       '.print-content h2{font-size:18pt;margin:0 0 10px}'+
       '.print-content .pronly{display:block!important}'+
-      '.print-stock-list table{width:100%;table-layout:fixed;border-collapse:collapse}'+
-      '.print-stock-list th:first-child,.print-stock-list td:first-child{width:82%}'+
-      '.print-stock-list th:last-child,.print-stock-list td:last-child{width:18%;white-space:nowrap;text-align:right}'+
-      '.print-stock-list th,.print-stock-list td{font-size:9pt;padding:4px 5px;line-height:1.25;overflow-wrap:anywhere}'+
+      '.print-stock-list table{width:100%!important;min-width:0!important;table-layout:fixed!important;border-collapse:collapse!important}'+
+      '.print-stock-list th,.print-stock-list td{box-sizing:border-box!important;font-family:Aptos,"Aptos Display","Segoe UI",Arial,sans-serif!important;font-size:9pt!important;line-height:1.25!important;padding:5px 6px!important;border:1px solid #b8c0c8!important;vertical-align:top!important;white-space:normal!important;word-break:normal!important;overflow-wrap:break-word!important}'+
+      '.print-stock-list th:nth-child(1),.print-stock-list td:nth-child(1){width:38%!important}'+
+      '.print-stock-list th:nth-child(2),.print-stock-list td:nth-child(2){width:12%!important}'+
+      '.print-stock-list th:nth-child(3),.print-stock-list td:nth-child(3){width:13%!important}'+
+      '.print-stock-list th:nth-child(4),.print-stock-list td:nth-child(4){width:8%!important;white-space:nowrap!important;text-align:right!important}'+
+      '.print-stock-list th:nth-child(5),.print-stock-list td:nth-child(5){width:15%!important;white-space:normal!important}'+
+      '.print-stock-list th:nth-child(6),.print-stock-list td:nth-child(6){width:14%!important}'+
+      '.print-stock-list th{font-weight:700!important;background:#e9eef3!important;color:#14202a!important}'+
       '.print-stock-list tr{break-inside:avoid;page-break-inside:avoid}'+
       '.print-stock-list .logo{height:32px;margin-bottom:8px}'+
       '.transaction-report-table{width:100%!important;min-width:0!important;table-layout:fixed!important;border-collapse:collapse!important;font-family:Aptos,"Aptos Display","Segoe UI",Arial,sans-serif!important;font-size:9pt!important}'+
