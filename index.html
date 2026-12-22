@@ -2558,20 +2558,57 @@ const hs=s=>{let x=5381;for(let i=0;i<s.length;i++)x=((x<<5)+x+s.charCodeAt(i))|
 const ck=o=>hs(canon(o));
 const SK="rig-inv-fbsynced",VL="rig-inv-viewlive",MK=K+"-shared";
 let DB=null,AUTH=null,dv=false,shown=[],synced={},chain=Promise.resolve();
+const CONFLICT_KEY=K+"-sync-conflicts";
+let conflicts={};
 try{synced=JSON.parse(localStorage.getItem(SK)||"{}")||{}}catch(e){synced={}}
+try{conflicts=JSON.parse(localStorage.getItem(CONFLICT_KEY)||"{}")||{}}catch(e){conflicts={}}
 const persistSynced=()=>{try{localStorage.setItem(SK,JSON.stringify(synced))}catch(e){}};
+const persistConflicts=()=>{try{localStorage.setItem(CONFLICT_KEY,JSON.stringify(conflicts))}catch(e){}};
+function renderConflictUI(){
+  let box=$("sync-conflicts");
+  if(!box){
+    const anchor=$("st");
+    if(!anchor||!anchor.parentNode)return;
+    box=document.createElement("section");box.id="sync-conflicts";box.setAttribute("role","region");box.setAttribute("aria-label","Sync conflicts");
+    box.style.cssText="display:none;position:relative;z-index:20;margin:8px 0;padding:12px;border:1px solid #b7791f;border-radius:10px;background:#fff8e8;color:#382600;font-size:14px;line-height:1.45;max-width:760px";
+    anchor.insertAdjacentElement("afterend",box);
+    box.addEventListener("click",e=>{
+      const btn=e.target.closest("button[data-conflict-choice]");
+      if(!btn)return;
+      const id=btn.dataset.itemId,choice=btn.dataset.conflictChoice,c=conflicts[id];
+      if(!c)return;
+      if(choice==="local"){
+        if(c.remote) synced[id]=ck(c.remote); else delete synced[id];
+      }else{
+        const at=S.items.findIndex(x=>x.id===id);
+        if(c.remote){if(at>=0)S.items[at]=c.remote;else S.items.push(c.remote);synced[id]=ck(c.remote)}
+        else{if(at>=0)S.items.splice(at,1);delete synced[id]}
+        try{localStorage.setItem(K,JSON.stringify(S))}catch(err){}
+      }
+      delete conflicts[id];persistConflicts();persistSynced();render();renderConflictUI();queueSync();
+    });
+  }
+  const ids=Object.keys(conflicts);
+  if(!ids.length){box.style.display="none";box.innerHTML="";return}
+  box.style.display="block";
+  box.innerHTML="<strong>Sync conflict detected — "+ids.length+" item(s) need review.</strong><p>Both devices changed the same record. Nothing in this conflict will be uploaded until you choose which version to keep.</p>"+ids.map(id=>{
+    const c=conflicts[id],local=c.local,remote=c.remote,name=(local&&local.name)||(remote&&remote.name)||id;
+    return '<div style="padding:9px 0;border-top:1px solid #dfc58d"><strong>'+esc(name)+'</strong><div>Choose the version to keep:</div><button type="button" data-conflict-choice="local" data-item-id="'+esc(id)+'">Keep this device</button> <button type="button" data-conflict-choice="remote" data-item-id="'+esc(id)+'">Keep shared version</button></div>';
+  }).join("");
+}
 function stat(m){
   const e=$("st");if(!e)return;
   const msg=String(m||"");
   let state=e.dataset.state||"connecting";
   if(/connecting/i.test(msg))state="connecting";
   else if(/connected|all changes saved/i.test(msg))state="connected";
-  else if(/offline|no connection|can't reach|error|\blocked\b|not allowed|waiting to sync|saved on this device only/i.test(msg))state="offline";
+  else if(/offline|no connection|can't reach|error|\\blocked\\b|not allowed|waiting to sync|saved on this device only/i.test(msg))state="offline";
   e.dataset.state=state;
   e.className="connection-status "+state;
   e.title=msg;
   e.setAttribute("aria-label",state==="connected"?"Connected":state==="connecting"?"Connecting":"Offline");
   e.innerHTML='<span class="connection-dot" aria-hidden="true"></span><span>'+ (state==="connected"?"Connected":state==="connecting"?"Connecting":"Offline") +'</span>';
+  renderConflictUI();
 }
 const CLOUDINARY_CLOUD="dg0tuchb";
 const CLOUDINARY_PRESET="jnl_inventory_unsigned";
@@ -2592,7 +2629,7 @@ async function uploadSelectedItemPhotos(input){
  try{
   for(let n=0;n<selected.length;n++){
    const file=selected[n];
-   if(!/^image\/(jpeg|png|webp)$/i.test(file.type)){rejected.push(file.name+": use JPG, PNG, or WEBP.");continue}
+   if(!/^image\\/(jpeg|png|webp)$/i.test(file.type)){rejected.push(file.name+": use JPG, PNG, or WEBP.");continue}
    if(file.size>10*1024*1024){rejected.push(file.name+": maximum file size is 10 MB.");continue}
    try{
     err("Uploading "+(n+1)+" of "+selected.length+": "+file.name);
@@ -2623,21 +2660,39 @@ document.addEventListener("change",e=>{
 function fbSignOut(){try{if(AUTH)AUTH.signOut()}catch(e){}}
 function tmo(p,ms){return Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej({code:"timeout"}),ms))])}
 function syncMsg(e){const c=e&&e.code||"";if(c==="permission-denied")return"Not allowed to save online. Log out and sign in again as master.";if(c==="timeout"||c==="unavailable"||c==="deadline-exceeded"||!navigator.onLine)return"Waiting to sync: no connection. Changes are saved on this device and will upload when you are online.";return"Could not save online ("+(c||"error")+"). Changes are kept on this device."}
-function pend(){const ids=new Set(S.items.map(i=>i.id));return S.items.some(i=>synced[i.id]!==ck(i))||Object.keys(synced).some(id=>!ids.has(id))}
+function pend(){const ids=new Set(S.items.map(i=>i.id));return S.items.some(i=>synced[i.id]!==ck(i))||Object.keys(synced).some(id=>!ids.has(id))||Object.keys(conflicts).length>0}
 function queueSync(){chain=chain.then(runSync).catch(()=>{})}
 async function runSync(){
   if(!DB||role!=="master")return;
   const cur={};S.items.forEach(i=>cur[i.id]=i);
-  const ups=Object.keys(cur).filter(id=>synced[id]!==ck(cur[id]));
-  const dels=Object.keys(synced).filter(id=>!(id in cur));
+  const ups=Object.keys(cur).filter(id=>synced[id]!==ck(cur[id])&&!conflicts[id]);
+  const dels=Object.keys(synced).filter(id=>!(id in cur)&&!conflicts[id]);
   if(!Object.keys(cur).length&&dels.length>1){stat("Safety stop: this device has no items, so nothing was deleted online. Use Restore or Import to load your data.");return}
   const ops=[...ups.map(id=>["s",id]),...dels.map(id=>["d",id])];
-  for(let i=0;i<ops.length;i+=400){
-    const part=ops.slice(i,i+400),prev={},b=DB.batch();
-    part.forEach(([t,id])=>{prev[id]=synced[id];const r=DB.collection("items").doc(id);if(t==="s"){b.set(r,JSON.parse(canon(cur[id])));synced[id]=ck(cur[id])}else b.delete(r)});
-    try{await tmo(b.commit(),20000);part.forEach(([t,id])=>{if(t==="d")delete synced[id]});persistSynced();stat("Shared: all changes saved")}
-    catch(e){part.forEach(([t,id])=>{if(t==="s"){if(prev[id]===undefined)delete synced[id];else synced[id]=prev[id]}});persistSynced();stat(syncMsg(e));return}
+  for(const [type,id] of ops){
+    if(conflicts[id])continue;
+    const expected=synced[id],local=type==="s"?JSON.parse(canon(cur[id])):null;
+    try{
+      const outcome=await tmo(DB.runTransaction(async tx=>{
+        const ref=DB.collection("items").doc(id),snap=await tx.get(ref);
+        const remote=snap.exists?Object.assign({},snap.data(),{id}):null;
+        const actual=remote?ck(remote):undefined;
+        if(actual!==expected)return {conflict:true,remote};
+        if(type==="s")tx.set(ref,local);else if(snap.exists)tx.delete(ref);
+        return {conflict:false};
+      }),20000);
+      if(outcome&&outcome.conflict){
+        conflicts[id]={local:type==="s"?local:null,remote:outcome.remote||null,detectedAt:new Date().toISOString()};
+        persistConflicts();
+        stat("Sync conflict detected. Review the highlighted item before syncing further.");
+        continue;
+      }
+      if(type==="s")synced[id]=ck(local);else delete synced[id];
+      persistSynced();
+    }catch(e){stat(syncMsg(e));return}
   }
+  if(Object.keys(conflicts).length)stat("Conflict review required. Other non-conflicting changes can sync safely.");
+  else stat("Shared: all changes saved");
 }
 function applyRemote(docs){
   const remote={},local={},next=[];
