@@ -693,6 +693,21 @@ button:hover{background:#F8FAFC;border-color:#94A3B8}
   #rep .transaction-report-table td:nth-child(1),#rep .transaction-report-table td:nth-child(4),#rep .transaction-report-table td:nth-child(5),#rep .transaction-report-table td:nth-child(8){white-space:nowrap!important}
   #rep .transaction-report-table td:nth-child(3),#rep .transaction-report-table td:nth-child(6),#rep .transaction-report-table td:nth-child(7){overflow-wrap:anywhere!important;word-break:normal!important}
 }
+
+/* Compact grouped navigation: keep frequent actions visible, tuck secondary tools into menus. */
+header .nav-menu{position:relative;flex:0 0 auto}
+header .nav-menu summary{list-style:none;cursor:pointer;white-space:nowrap;background:#203e63;border:1px solid #426080;color:#f5f9ff;border-radius:8px;padding:8px 11px;font-size:13px;font-weight:650}
+header .nav-menu summary::-webkit-details-marker{display:none}
+header .nav-menu[open] summary,header .nav-menu summary:hover{background:#2d527d;border-color:#6f91b5}
+header .nav-menu-panel{position:absolute;top:calc(100% + 7px);right:0;z-index:70;min-width:190px;display:flex;flex-direction:column;gap:5px;padding:8px;background:#fff;border:1px solid #d5dfeb;border-radius:11px;box-shadow:0 12px 30px rgba(15,35,62,.2)}
+header .nav-menu-panel button{width:100%;text-align:left;background:#fff;color:#203650;border-color:transparent;min-height:40px}
+header .nav-menu-panel button:hover{background:#edf4ff;border-color:#d8e6f7;transform:none}
+header .nav-menu-panel #desktop-update-button[hidden]{display:none!important}
+@media(max-width:800px){
+ header .nav-menu summary{font-size:13px;min-height:44px;padding:10px 11px}
+ header .nav-menu-panel{position:fixed;top:auto;right:10px;max-width:calc(100vw - 20px);max-height:65vh;overflow:auto}
+ header .nav-account{margin-left:auto}
+}
 </style><link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="pioneer1-mark.svg?v=20261214">
 <link rel="apple-touch-icon" href="icon-192.png?v=6">
@@ -796,8 +811,13 @@ button:hover{background:#F8FAFC;border-color:#94A3B8}
 <h1>Rig Site Warehouse Inventory</h1>
 <span id="st" class="mu" role="status"></span>
 <input id="q" type="search" placeholder="Search by item name, part number, JDE number, or brand" aria-label="Search items">
-<button id="reqb" class="vo">Item request</button><button id="reqm" class="mo">Requests</button><button id="scanb">Scan</button><button id="fcb">Forecast</button><button id="plnb" class="mo">Stock Planner</button><button id="tmb" class="mo">Manage tabs</button><button id="bwb" class="mo">Batch withdraw</button><button id="rpt">Date report</button><button id="csv">Export CSV</button><button id="exp" class="mo">Backup</button>
-<button id="imp">Restore</button><button id="xex">Export Excel</button><button id="ximp">Import Excel</button><input id="xfile" type="file" accept=".xlsx,.xls" hidden><button id="inv-theme-toggle" type="button" class="inv-theme-toggle" aria-label="Change inventory appearance" title="Appearance: Auto">☾ <span>Auto</span></button><button id="out">Log out</button><button id="desktop-update-button" type="button" hidden>Check for Updates</button><input id="file" type="file" accept=".json" hidden>
+<button id="reqb" class="vo">Item request</button><button id="reqm" class="mo">Requests</button>
+<button id="scanb">Scan</button><button id="fcb">Forecast</button>
+<details class="nav-menu"><summary>Inventory tools ▾</summary><div class="nav-menu-panel"><button id="plnb" class="mo">Stock Planner</button><button id="tmb" class="mo">Manage tabs</button><button id="bwb" class="mo">Batch withdraw</button></div></details>
+<details class="nav-menu"><summary>Reports ▾</summary><div class="nav-menu-panel"><button id="rpt">Date report</button><button id="csv">Export CSV</button><button id="xex">Export Excel</button></div></details>
+<details class="nav-menu"><summary>Data ▾</summary><div class="nav-menu-panel"><button id="exp" class="mo">Backup</button><button id="imp">Restore</button><button id="ximp">Import Excel</button></div></details>
+<input id="xfile" type="file" accept=".xlsx,.xls" hidden>
+<details class="nav-menu nav-account"><summary>Account ▾</summary><div class="nav-menu-panel"><button id="inv-theme-toggle" type="button" class="inv-theme-toggle" aria-label="Change inventory appearance" title="Appearance: Auto">☾ <span>Auto</span></button><button id="out">Log out</button><button id="desktop-update-button" type="button" hidden>Check for Updates</button></div></details><input id="file" type="file" accept=".json" hidden>
 </header>
 <div id="action-feedback" role="alert" aria-live="assertive" hidden></div>
 <nav id="tabs" role="tablist"></nav>
