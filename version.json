@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.19.4",
-  "updated_at": "2026-12-20",
-  "notes": "Automatically synchronized with the HTML app version."
+  "version": "2026.12.22.1",
+  "updated_at": "2026-12-22",
+  "notes": "Conflict-safe sync: detects simultaneous item edits and requires a keep-local or keep-shared decision before syncing conflicted records."
 }
