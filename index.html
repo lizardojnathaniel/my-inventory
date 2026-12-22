@@ -1939,17 +1939,15 @@ function plannerCalc(item){
   const usage=plannerUsage(item);
   const local=Math.max(0,Number(bal(item))||0);
   const other=Math.max(0,Number(item.planOtherQty)||0);
-  const lead=item.planLeadDays==null?30:Math.max(0,Number(item.planLeadDays)||0);
   const available=local+other;
-  if(!usage.monthly)return {usage:usage,local:local,other:other,available:available,lead:lead,coverage:null,when:null,status:"No withdrawal history"};
+  if(!usage.monthly)return {usage:usage,local:local,other:other,available:available,coverage:null,when:null,status:"No withdrawal history"};
   const daily=usage.monthly/30.4375;
   const coverage=available/daily;
-  const daysUntil=Math.max(0,Math.ceil(coverage-lead));
+  const daysUntil=Math.max(0,Math.ceil(coverage));
   const d=new Date(today()+"T00:00:00");
   d.setDate(d.getDate()+daysUntil);
   const when=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-  const status=coverage<=lead?"Act now":coverage<=lead+30?"Plan replenishment":"Sufficient for now";
-  return {usage:usage,local:local,other:other,available:available,lead:lead,coverage:coverage,when:when,status:status,daysUntil:daysUntil};
+  return {usage:usage,local:local,other:other,available:available,coverage:coverage,when:when,status:available<=0?"Out of stock":"Based on current usage"};
 }
 function plannerDate(value){
   if(!value)return "—";
@@ -1973,17 +1971,17 @@ function renderPlanner(){
     const coverage=c.coverage==null?"Not available":c.coverage.toFixed(1)+" days ("+(c.coverage/30.4375).toFixed(1)+" months)";
     return '<article class="card" style="margin:10px 0;padding:14px"><div style="display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap"><div><b>'+esc(item.name)+'</b><div class="mu" style="font-size:13px">'+plannerMeta(item)+'</div></div><button type="button" data-plan-remove="'+esc(item.id)+'">Remove</button></div>'+
       '<div class="cards" style="margin-top:10px"><div class="card"><span class="mu">Rig Site stock</span><b>'+c.local+' '+esc(unitFor(c.local,item.unit))+'</b></div><div class="card"><span class="mu">Other warehouse available to transfer</span><b>'+c.other+' '+esc(unitFor(c.other,item.unit))+'</b></div><div class="card"><span class="mu">Average withdrawn / month</span><b>'+(c.usage.monthly?c.usage.monthly+" "+esc(unitFor(c.usage.monthly,item.unit)):"No history")+'</b></div><div class="card"><span class="mu">Total considered stock</span><b>'+c.available+' '+esc(unitFor(c.available,item.unit))+'</b></div></div>'+
-      '<div class="row" style="align-items:end;margin-top:10px"><label style="flex:1 1 170px">Other warehouse quantity (optional)<input type="number" min="0" step="1" inputmode="numeric" data-plan-field="other" data-plan-id="'+esc(item.id)+'" value="'+(item.planOtherQty==null?"":esc(item.planOtherQty))+'" placeholder="Enter transferable qty"></label><label style="flex:1 1 150px">Lead time (days)<input type="number" min="0" step="1" inputmode="numeric" data-plan-field="lead" data-plan-id="'+esc(item.id)+'" value="'+c.lead+'"></label></div>'+
-      '<div class="card" style="margin-top:8px"><div class="mu">Estimated stock coverage</div><b>'+coverage+'</b><div class="mu" style="margin-top:8px">Recommended replenishment date</div><b style="font-size:20px">'+(c.when?plannerDate(c.when):"Cannot estimate yet")+'</b><div class="'+statusClass(c.status)+'" style="margin-top:5px;font-weight:700">'+esc(c.status)+'</div><div class="mu" style="font-size:12px;margin-top:5px">'+(c.when?"Recommended date is when remaining stock reaches the entered lead-time threshold.":"Record stock-out history to calculate a recommendation.")+'</div></div></article>';
+      '<div class="row" style="align-items:end;margin-top:10px"><label style="flex:1 1 220px">Other warehouse quantity (optional)<input type="number" min="0" step="1" inputmode="numeric" data-plan-field="other" data-plan-id="'+esc(item.id)+'" value="'+(item.planOtherQty==null?"":esc(item.planOtherQty))+'" placeholder="Enter transferable qty"></label></div>'+
+      '<div class="card" style="margin-top:8px"><div class="mu">Estimated stock coverage</div><b>'+coverage+'</b><div class="mu" style="margin-top:8px">Estimated stock-out date</div><b style="font-size:20px">'+(c.when?plannerDate(c.when):"Cannot estimate yet")+'</b><div class="'+statusClass(c.status)+'" style="margin-top:5px;font-weight:700">'+esc(c.status)+'</div><div class="mu" style="font-size:12px;margin-top:5px">'+(c.when?"Projected date based on current stock and average withdrawals; actual usage may vary.":"Record stock-out history to calculate an estimate.")+'</div></div></article>';
   }).join("");
   root.innerHTML='<h2>Stock Forecast &amp; Replenishment Planner</h2>'+
-    '<p class="mu">Browse items and add them to your planning list. The planner estimates when to replenish using average monthly withdrawals, current Rig Site stock, optional transferable stock from another warehouse, and lead time. It does not change actual stock balances or create transactions.</p>'+
+    '<p class="mu">Browse items and add them to your planning list. The planner estimates stock coverage and the projected stock-out date using average monthly withdrawals, current Rig Site stock, and optional transferable stock from another warehouse. It does not change actual stock balances or create transactions.</p>'+
     '<div class="row"><input id="planner-search" type="search" placeholder="Search item, part number, JDE number, brand or location" value="'+esc(plannerSearch)+'" style="flex:2 1 260px"><select id="planner-tab" style="flex:1 1 180px"><option value="ALL">All END USES</option>'+orderedCatIndexes().filter(i=>!isDel(i)).map(i=>'<option value="'+i+'"'+(plannerTab===String(i)?" selected":"")+'>'+esc(CATS[i])+'</option>').join("")+'</select></div>'+
     '<h3>Browse items ('+hits.length+')</h3>'+
     (hits.length?'<div class="scroll" style="max-height:340px;overflow:auto"><table><thead><tr><th>Item</th><th>END USE</th><th class="n">Rig Site stock</th><th></th></tr></thead><tbody>'+hits.slice(0,plannerMore).map(item=>'<tr><td><b>'+esc(item.name)+'</b><div class="mu" style="font-size:12px">'+(item.pn?"P/N "+esc(item.pn):"")+(item.jde?" · JDE "+esc(item.jde):"")+'</div></td><td>'+esc(CATS[Number(item.cat)]||"")+'</td><td class="n">'+bal(item)+' '+esc(unitFor(bal(item),item.unit))+'</td><td><button type="button" class="p" data-plan-add="'+esc(item.id)+'">Add to plan</button></td></tr>').join("")+'</tbody></table></div>'+(hits.length>plannerMore?'<div class="row" style="margin-top:8px"><button type="button" data-plan-more="1">Show more items</button></div>':""):'<p class="mu">No matching items found, or all matching items are already in your plan.</p>')+
     '<h3 style="margin-top:22px">Planning list ('+selected.length+')</h3>'+
     (selected.length?itemCards:'<p class="mu">No items added yet. Search or browse above, then choose Add to plan.</p>')+
-    '<p class="mu" style="font-size:12px;margin-top:14px">Calculation: monthly withdrawal is rounded up to a whole unit. The recommended date is estimated from total considered stock minus the lead-time coverage. Other-warehouse quantities are planning inputs only and are not included in the actual inventory balance. Lead time defaults to 30 days until you change it for an item.</p>';
+    '<p class="mu" style="font-size:12px;margin-top:14px">Calculation: monthly withdrawal is rounded up to a whole unit. The estimated stock-out date is based on total considered stock and average daily withdrawals. Other-warehouse quantities are planning inputs only and are not included in the actual inventory balance. This is a usage-based estimate, not a confirmed delivery or purchase date.</p>';
 }
 document.addEventListener("click",e=>{
   const add=e.target.closest("#pln [data-plan-add]");
@@ -2001,7 +1999,6 @@ document.addEventListener("change",e=>{
     const raw=field.value.trim();
     if(raw!==""&&(!Number.isInteger(Number(raw))||Number(raw)<0)){stat("Enter a whole number of zero or higher.");field.focus();return}
     if(field.dataset.planField==="other")item.planOtherQty=raw===""?0:Number(raw);
-    else item.planLeadDays=raw===""?30:Number(raw);
     save();renderPlanner();stat("Planning details saved for "+item.name+".");
     return;
   }
