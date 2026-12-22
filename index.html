@@ -1770,21 +1770,26 @@ function openMobilePrint(targetId,title){
   // Snapshot the opened report so changing print settings cannot pick up a re-rendered panel.
   let previewContent=source.innerHTML;
   if(targetId==="list"){
-    // Put the selected inventory path in the report header, never in the table columns.
+    // Read the active tab and section directly from the rendered controls so the printed header
+    // always matches what the user is viewing, including nested sub-tabs.
     const printRoot=document.createElement("div");
     printRoot.innerHTML=previewContent;
     const heading=printRoot.querySelector("h2");
+    const selectedSection=printRoot.querySelector("[data-sub].p");
+    const selectedNested=printRoot.querySelector("[data-sub2].p");
+    const sectionValue=selectedSection?.dataset.sub||sub;
+    const nestedValue=selectedNested?.dataset.sub2||sub2;
+    const pathParts=[
+      cat===-1?"ALL ITEMS":(CATS[cat]||""),
+      sectionValue&&sectionValue!=="ALL"?(sectionValue==="NONE"?"Others":sectionValue):"",
+      nestedValue&&nestedValue!=="ALL"?(nestedValue==="NONE"?"Others":nestedValue):""
+    ].filter(Boolean);
     if(heading){
-      const originalTitle=(heading.textContent||"").trim();
-      heading.textContent=originalTitle==="All Items (A to Z)"?"STOCK LIST":(originalTitle.toLowerCase().includes("stock")?originalTitle.toUpperCase():"STOCK LIST");
-      const pathParts=[
-        cat===-1?"ALL ITEMS":(CATS[cat]||""),
-        cat!==-1&&sub!=="ALL"?(sub==="NONE"?"Others":sub):"",
-        cat!==-1&&sub2!=="ALL"?(sub2==="NONE"?"Others":sub2):""
-      ].filter(Boolean);
+      heading.textContent="STOCK LIST";
       const pathHeading=document.createElement("h3");
       pathHeading.className="stock-list-path";
-      pathHeading.textContent=pathParts.join(" / ");
+      pathHeading.textContent=pathParts.join(" / ")||"ALL ITEMS";
+      pathHeading.setAttribute("data-report-path","1");
       heading.insertAdjacentElement("afterend",pathHeading);
     }
     previewContent=printRoot.innerHTML;
