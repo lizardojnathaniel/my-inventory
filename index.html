@@ -796,7 +796,7 @@ button:hover{background:#F8FAFC;border-color:#94A3B8}
 <h1>Rig Site Warehouse Inventory</h1>
 <span id="st" class="mu" role="status"></span>
 <input id="q" type="search" placeholder="Search by item name, part number, JDE number, or brand" aria-label="Search items">
-<button id="reqb" class="vo">Item request</button><button id="reqm" class="mo">Requests</button><button id="scanb">Scan</button><button id="fcb">Forecast</button><button id="tmb" class="mo">Manage tabs</button><button id="bwb" class="mo">Batch withdraw</button><button id="rpt">Date report</button><button id="csv">Export CSV</button><button id="exp" class="mo">Backup</button>
+<button id="reqb" class="vo">Item request</button><button id="reqm" class="mo">Requests</button><button id="scanb">Scan</button><button id="fcb">Forecast</button><button id="plnb" class="mo">Stock Planner</button><button id="tmb" class="mo">Manage tabs</button><button id="bwb" class="mo">Batch withdraw</button><button id="rpt">Date report</button><button id="csv">Export CSV</button><button id="exp" class="mo">Backup</button>
 <button id="imp">Restore</button><button id="xex">Export Excel</button><button id="ximp">Import Excel</button><input id="xfile" type="file" accept=".xlsx,.xls" hidden><button id="inv-theme-toggle" type="button" class="inv-theme-toggle" aria-label="Change inventory appearance" title="Appearance: Auto">☾ <span>Auto</span></button><button id="out">Log out</button><button id="desktop-update-button" type="button" hidden>Check for Updates</button><input id="file" type="file" accept=".json" hidden>
 </header>
 <div id="action-feedback" role="alert" aria-live="assertive" hidden></div>
@@ -811,6 +811,7 @@ button:hover{background:#F8FAFC;border-color:#94A3B8}
 <main id="tm" hidden><section id="tmx" style="grid-column:1/-1"></section></main>
 <main id="fm" hidden><section id="ft" style="grid-column:1/-1"></section></main>
 <main id="qm" hidden><section id="qx" style="grid-column:1/-1"></section></main>
+<main id="pm" hidden><section id="pln" style="grid-column:1/-1"></section></main>
 <div id="print-preview-modal" role="dialog" aria-modal="true" aria-label="Print preview">
  <div id="print-preview-toolbar">
   <span class="pp-title">Print Preview</span>
@@ -1901,23 +1902,113 @@ function renderRep(){
 }
 document.addEventListener("change",e=>{const id=e.target.id;if((e.target.dataset.newassign!==undefined||e.target.dataset.editassign!==undefined)&&role==="master"){return}if((e.target.dataset.extraCat!==undefined||e.target.dataset.extraSub!==undefined||e.target.dataset.extraSub2!==undefined)&&role==="master"){const i=find(sel),n=+(e.target.dataset.extraCat??e.target.dataset.extraSub??e.target.dataset.extraSub2);if(i&&i.assignments&&i.assignments[n]){if(e.target.dataset.extraCat!==undefined){i.assignments[n].cat=+e.target.value;i.assignments[n].sub="";i.assignments[n].sub2=""}else if(e.target.dataset.extraSub!==undefined){i.assignments[n].sub=e.target.value;i.assignments[n].sub2=""}else{i.assignments[n].sub2=e.target.value}save();renderDet()}return}if((id==="imcat"||id==="is"||id==="is2"||id==="ib"||id==="ijde"||id==="ip"||id==="il"||id==="iu"||id==="ic"||id==="ieq"||id==="iceq"||id==="ieqtext")&&role!=="master")return;if(id==="hf"){hf=e.target.value;renderDet()}else if(id==="ht"){ht=e.target.value;renderDet()}else if(id==="srt"){sortBy=e.target.value;try{localStorage.setItem("rig-inv-sort",sortBy)}catch(x){}renderList()}else if(id==="ic"){const i=find(sel);if(i){const v=e.target.value.trim();if(v&&S.items.some(x=>x.id!==i.id&&x.bc&&x.bc.toLowerCase()===v.toLowerCase())){stat("That barcode is already used by another item.");e.target.value=i.bc||"";return}i.bc=v;save();render()}}else if(id==="il"){const i=find(sel);if(i){i.loc=e.target.value.trim();save();render()}}else if(id==="iu"){const i=find(sel);if(i){i.unit=e.target.value.trim().slice(0,30)||"pcs";save();render()}}else if(id==="ib"){const i=find(sel);if(i){i.brand=e.target.value.trim();save();render()}}else if(id==="ijde"){const i=find(sel);if(i){i.jde=e.target.value.trim();save();render()}}else if(id==="ip"){const i=find(sel);if(i){i.pn=e.target.value.trim();save();render()}}else if(id==="imcat"){const i=find(sel);if(i){const oldA={cat:+i.cat,sub:String(i.sub||""),sub2:String(i.sub2||"")},newA={cat:+e.target.value,sub:"",sub2:""};syncPrimaryAssignment(i,oldA,newA);Object.assign(i,newA);save();render()}}else if(id==="is"){const i=find(sel);if(i){const oldA={cat:+i.cat,sub:String(i.sub||""),sub2:String(i.sub2||"")},newA={cat:+i.cat,sub:e.target.value,sub2:""};syncPrimaryAssignment(i,oldA,newA);Object.assign(i,newA);save();render()}}else if(id==="is2"){const i=find(sel);if(i){const oldA={cat:+i.cat,sub:String(i.sub||""),sub2:String(i.sub2||"")},newA={cat:+i.cat,sub:String(i.sub||""),sub2:e.target.value};syncPrimaryAssignment(i,oldA,newA);Object.assign(i,newA);save();render()}}else if(id==="ieqtext"){const i=find(sel);if(i){const v=e.target.value.trim().toLowerCase();const x=S.items.find(x=>x.id!==i.id&&!equivalentItems(i).some(y=>y.id===x.id)&&[x.name+(x.pn?" — "+x.pn:""),x.pn||""].some(z=>z.toLowerCase()===v));if(x){linkEquivalent(i,x);save();renderDet()}else if(v)stat("Choose an item from the suggestions to link it.")}}else if(id==="ieq"){const i=find(sel);if(i){i.equivalents=Array.from(e.target.selectedOptions).map(o=>o.value).filter(id=>id!==i.id&&!!find(id));save();render()}}else if(id==="iceq"){const i=find(sel);if(i){i.compatibleEquipment=[...new Set(e.target.value.split(",").map(x=>x.trim()).filter(Boolean))];save();render()}}else if(e.target.dataset.pick){const p=e.target.dataset.pick;rsel=e.target.checked?[...rsel,p]:rsel.filter(x=>x!==p);renderRep()}});
 let bv=false,bl=[],bh={w:"",d:today(),n:""},bq="",bmsg="";
-let tv=false,fv=false,qv=false;
+let tv=false,fv=false,qv=false,pview=false;
+let plannerSearch="",plannerTab="ALL",plannerMore=40,plannerIds=[];
+try{plannerIds=JSON.parse(localStorage.getItem("rig-stock-planner-list")||"[]");if(!Array.isArray(plannerIds))plannerIds=[]}catch(e){plannerIds=[]}
 function showView(v){
-  rv=v==="rep";bv=v==="batch";tv=v==="tabs";fv=v==="fc";qv=v==="req";
-  $("mn").hidden=v!=="inv";$("rm").hidden=!rv;$("bm").hidden=!bv;$("tm").hidden=!tv;$("fm").hidden=!fv;$("qm").hidden=!qv;
+  rv=v==="rep";bv=v==="batch";tv=v==="tabs";fv=v==="fc";qv=v==="req";pview=v==="planner";
+  $("mn").hidden=v!=="inv";$("rm").hidden=!rv;$("bm").hidden=!bv;$("tm").hidden=!tv;$("fm").hidden=!fv;$("qm").hidden=!qv;$("pm").hidden=!pview;
   $("tabs").hidden=v!=="inv";$("q").hidden=v!=="inv";
   $("rpt").textContent=rv?"Back to inventory":"Date report";
   $("bwb").textContent=bv?"Back to inventory":"Batch withdraw";
   $("tmb").textContent=tv?"Back to inventory":"Manage END USES";
   $("fcb").textContent=fv?"Back to inventory":"Forecast";
+  $("plnb").textContent=pview?"Back to inventory":"Stock Planner";
   if(bv&&!bl.length){bh.d=today();bmsg=""}
   if(typeof reqBadge==="function")reqBadge();
-  if(rv)renderRep();if(bv)renderBatch();if(tv)renderTabsMgr();if(fv)renderFc();if(qv&&typeof renderReq==="function")renderReq();
+  if(rv)renderRep();if(bv)renderBatch();if(tv)renderTabsMgr();if(fv)renderFc();if(qv&&typeof renderReq==="function")renderReq();if(pview)renderPlanner();
 }
 $("rpt").onclick=()=>showView(rv?"inv":"rep");
 $("bwb").onclick=()=>{if(role==="master")showView(bv?"inv":"batch")};
 $("tmb").onclick=()=>{if(role==="master")showView(tv?"inv":"tabs")};
 $("fcb").onclick=()=>showView(fv?"inv":"fc");
+$("plnb").onclick=()=>{if(role==="master")showView(pview?"inv":"planner")};
+
+function plannerUsage(item){
+  const tx=Array.isArray(item.tx)?item.tx:[];
+  const outs=tx.filter(t=>t&&t.type==="OUT"&&Number(t.q)>0&&/^\d{4}-\d{2}-\d{2}$/.test(String(t.d||"")));
+  if(!outs.length)return {monthly:0,days:0,total:0};
+  const total=outs.reduce((n,t)=>n+(Number(t.q)||0),0);
+  const first=outs.map(t=>t.d).sort()[0];
+  const start=new Date(first+"T00:00:00");
+  const end=new Date(today()+"T00:00:00");
+  const days=Math.max(1,Math.floor((end-start)/86400000)+1);
+  return {monthly:Math.ceil(total/(days/30.4375)),days:days,total:total};
+}
+function plannerCalc(item){
+  const usage=plannerUsage(item);
+  const local=Math.max(0,Number(bal(item))||0);
+  const other=Math.max(0,Number(item.planOtherQty)||0);
+  const lead=item.planLeadDays==null?30:Math.max(0,Number(item.planLeadDays)||0);
+  const available=local+other;
+  if(!usage.monthly)return {usage:usage,local:local,other:other,available:available,lead:lead,coverage:null,when:null,status:"No withdrawal history"};
+  const daily=usage.monthly/30.4375;
+  const coverage=available/daily;
+  const daysUntil=Math.max(0,Math.ceil(coverage-lead));
+  const d=new Date(today()+"T00:00:00");
+  d.setDate(d.getDate()+daysUntil);
+  const when=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  const status=coverage<=lead?"Act now":coverage<=lead+30?"Plan replenishment":"Sufficient for now";
+  return {usage:usage,local:local,other:other,available:available,lead:lead,coverage:coverage,when:when,status:status,daysUntil:daysUntil};
+}
+function plannerDate(value){
+  if(!value)return "—";
+  const d=new Date(value+"T00:00:00");
+  return d.toLocaleDateString(undefined,{year:"numeric",month:"short",day:"numeric"});
+}
+function plannerMeta(item){
+  const catName=CATS[Number(item.cat)]||"";
+  return [catName,item.pn?"P/N "+item.pn:"",item.loc?"Location "+item.loc:""].filter(Boolean).map(esc).join(" · ");
+}
+function renderPlanner(){
+  const root=$("pln");if(!root)return;
+  plannerIds=plannerIds.filter(id=>!!find(id));
+  try{localStorage.setItem("rig-stock-planner-list",JSON.stringify(plannerIds))}catch(e){}
+  const words=plannerSearch.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  const hits=S.items.filter(item=>(plannerTab==="ALL"||Number(item.cat)===Number(plannerTab))&&(!words.length||words.every(w=>(String(item.name||"")+" "+String(item.pn||"")+" "+String(item.jde||"")+" "+String(item.brand||"")+" "+String(item.loc||"")).toLowerCase().includes(w)))&&!plannerIds.includes(item.id)).sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:"base",numeric:true}));
+  const selected=plannerIds.map(find).filter(Boolean);
+  const statusClass=status=>status==="Act now"?"out":status==="Plan replenishment"?"":"in";
+  const itemCards=selected.map(item=>{
+    const c=plannerCalc(item);
+    const coverage=c.coverage==null?"Not available":c.coverage.toFixed(1)+" days ("+(c.coverage/30.4375).toFixed(1)+" months)";
+    return '<article class="card" style="margin:10px 0;padding:14px"><div style="display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap"><div><b>'+esc(item.name)+'</b><div class="mu" style="font-size:13px">'+plannerMeta(item)+'</div></div><button type="button" data-plan-remove="'+esc(item.id)+'">Remove</button></div>'+
+      '<div class="cards" style="margin-top:10px"><div class="card"><span class="mu">Rig Site stock</span><b>'+c.local+' '+esc(unitFor(c.local,item.unit))+'</b></div><div class="card"><span class="mu">Other warehouse available to transfer</span><b>'+c.other+' '+esc(unitFor(c.other,item.unit))+'</b></div><div class="card"><span class="mu">Average withdrawn / month</span><b>'+(c.usage.monthly?c.usage.monthly+" "+esc(unitFor(c.usage.monthly,item.unit)):"No history")+'</b></div><div class="card"><span class="mu">Total considered stock</span><b>'+c.available+' '+esc(unitFor(c.available,item.unit))+'</b></div></div>'+
+      '<div class="row" style="align-items:end;margin-top:10px"><label style="flex:1 1 170px">Other warehouse quantity (optional)<input type="number" min="0" step="1" inputmode="numeric" data-plan-field="other" data-plan-id="'+esc(item.id)+'" value="'+(item.planOtherQty==null?"":esc(item.planOtherQty))+'" placeholder="Enter transferable qty"></label><label style="flex:1 1 150px">Lead time (days)<input type="number" min="0" step="1" inputmode="numeric" data-plan-field="lead" data-plan-id="'+esc(item.id)+'" value="'+c.lead+'"></label></div>'+
+      '<div class="card" style="margin-top:8px"><div class="mu">Estimated stock coverage</div><b>'+coverage+'</b><div class="mu" style="margin-top:8px">Recommended replenishment date</div><b style="font-size:20px">'+(c.when?plannerDate(c.when):"Cannot estimate yet")+'</b><div class="'+statusClass(c.status)+'" style="margin-top:5px;font-weight:700">'+esc(c.status)+'</div><div class="mu" style="font-size:12px;margin-top:5px">'+(c.when?"Recommended date is when remaining stock reaches the entered lead-time threshold.":"Record stock-out history to calculate a recommendation.")+'</div></div></article>';
+  }).join("");
+  root.innerHTML='<h2>Stock Forecast &amp; Replenishment Planner</h2>'+
+    '<p class="mu">Browse items and add them to your planning list. The planner estimates when to replenish using average monthly withdrawals, current Rig Site stock, optional transferable stock from another warehouse, and lead time. It does not change actual stock balances or create transactions.</p>'+
+    '<div class="row"><input id="planner-search" type="search" placeholder="Search item, part number, JDE number, brand or location" value="'+esc(plannerSearch)+'" style="flex:2 1 260px"><select id="planner-tab" style="flex:1 1 180px"><option value="ALL">All END USES</option>'+orderedCatIndexes().filter(i=>!isDel(i)).map(i=>'<option value="'+i+'"'+(plannerTab===String(i)?" selected":"")+'>'+esc(CATS[i])+'</option>').join("")+'</select></div>'+
+    '<h3>Browse items ('+hits.length+')</h3>'+
+    (hits.length?'<div class="scroll" style="max-height:340px;overflow:auto"><table><thead><tr><th>Item</th><th>END USE</th><th class="n">Rig Site stock</th><th></th></tr></thead><tbody>'+hits.slice(0,plannerMore).map(item=>'<tr><td><b>'+esc(item.name)+'</b><div class="mu" style="font-size:12px">'+(item.pn?"P/N "+esc(item.pn):"")+(item.jde?" · JDE "+esc(item.jde):"")+'</div></td><td>'+esc(CATS[Number(item.cat)]||"")+'</td><td class="n">'+bal(item)+' '+esc(unitFor(bal(item),item.unit))+'</td><td><button type="button" class="p" data-plan-add="'+esc(item.id)+'">Add to plan</button></td></tr>').join("")+'</tbody></table></div>'+(hits.length>plannerMore?'<div class="row" style="margin-top:8px"><button type="button" data-plan-more="1">Show more items</button></div>':""):'<p class="mu">No matching items found, or all matching items are already in your plan.</p>')+
+    '<h3 style="margin-top:22px">Planning list ('+selected.length+')</h3>'+
+    (selected.length?itemCards:'<p class="mu">No items added yet. Search or browse above, then choose Add to plan.</p>')+
+    '<p class="mu" style="font-size:12px;margin-top:14px">Calculation: monthly withdrawal is rounded up to a whole unit. The recommended date is estimated from total considered stock minus the lead-time coverage. Other-warehouse quantities are planning inputs only and are not included in the actual inventory balance. Lead time defaults to 30 days until you change it for an item.</p>';
+}
+document.addEventListener("click",e=>{
+  const add=e.target.closest("#pln [data-plan-add]");
+  const remove=e.target.closest("#pln [data-plan-remove]");
+  const more=e.target.closest("#pln [data-plan-more]");
+  if(add){if(role!=="master"||fileView)return;const id=add.dataset.planAdd;if(find(id)&&!plannerIds.includes(id)){plannerIds.push(id);try{localStorage.setItem("rig-stock-planner-list",JSON.stringify(plannerIds))}catch(e){}renderPlanner()}return}
+  if(remove){plannerIds=plannerIds.filter(id=>id!==remove.dataset.planRemove);try{localStorage.setItem("rig-stock-planner-list",JSON.stringify(plannerIds))}catch(e){}renderPlanner();return}
+  if(more){plannerMore+=40;renderPlanner();return}
+});
+document.addEventListener("change",e=>{
+  const field=e.target.closest("#pln [data-plan-field]");
+  if(field){
+    if(role!=="master"||fileView){renderPlanner();return}
+    const item=find(field.dataset.planId);if(!item)return;
+    const raw=field.value.trim();
+    if(raw!==""&&(!Number.isInteger(Number(raw))||Number(raw)<0)){stat("Enter a whole number of zero or higher.");field.focus();return}
+    if(field.dataset.planField==="other")item.planOtherQty=raw===""?0:Number(raw);
+    else item.planLeadDays=raw===""?30:Number(raw);
+    save();renderPlanner();stat("Planning details saved for "+item.name+".");
+    return;
+  }
+  if(e.target.id==="planner-search"){plannerSearch=e.target.value;plannerMore=40;renderPlanner();return}
+  if(e.target.id==="planner-tab"){plannerTab=e.target.value;plannerMore=40;renderPlanner();return}
+});
+
 function bmatch(){
   const w=terms(bq);if(!w.length)return[];
   return S.items.filter(i=>!bl.some(l=>l.id===i.id)&&w.some(x=>(i.name+" "+(i.pn||"")+" "+(i.loc||"")+" "+(i.bc||"")).toLowerCase().includes(x))).sort((a,b)=>a.name.localeCompare(b.name)).slice(0,30);
