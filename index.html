@@ -1012,8 +1012,8 @@ document.addEventListener("click",function(e){
 })();
 </script>
 <script>
-const CATS=["Accumulator","Drawworks","Mud Pump","Mud System","BOP","SCR","Top Drive & ST80","Lift","Handling Tools & Rotating","Tools","Generator","Electrical","Consumables"];
-let CAT_ORDER=CATS.map((_,i)=>i);
+const CATS=["Accumulator","Drawworks","Mud Pump","Mud System","BOP","SCR","Top Drive & ST80","Lift","Handling Tools & Rotating","Generator","Electrical","Consumables","Tools"];
+let CAT_ORDER=[0,1,2,3,4,5,6,7,8,12,9,10,11];
 const orderedCatIndexes=()=>{const seen=new Set();return [...CAT_ORDER,...CATS.map((_,i)=>i)].filter(i=>{if(!Number.isInteger(i)||i<0||i>=CATS.length||seen.has(i))return false;seen.add(i);return true})};
 const alphaNames=a=>[...a].sort((x,y)=>String(x).localeCompare(String(y),undefined,{sensitivity:"base"}));
 const K="rig-inv-v1";
