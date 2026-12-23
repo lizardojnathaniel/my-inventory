@@ -2258,11 +2258,19 @@ function cfgObj(){const m={};Object.keys(SUBS).forEach(k=>{m[k]=[...SUBS[k]]});c
 function applyCfg(c){
   if(!c||!Array.isArray(c.cats)||c.cats.length<BASE_TABS)return;
   CATS.length=0;c.cats.forEach(x=>CATS.push(String(x)));
+  // Tools is a required END USE tab. Older shared configs predate it, so
+  // preserve all existing category indexes and append Tools when missing.
+  let toolsIndex=CATS.findIndex(x=>String(x).trim().toLowerCase()==="tools");
+  if(toolsIndex<0){toolsIndex=CATS.length;CATS.push("Tools");}
   const savedOrder=Array.isArray(c.order)?c.order.map(Number):[];CAT_ORDER=[...savedOrder,...CATS.map((_,i)=>i)].filter((v,i,a)=>Number.isInteger(v)&&v>=0&&v<CATS.length&&a.indexOf(v)===i);
   Object.keys(SUBS).forEach(k=>delete SUBS[k]);
   Object.entries(c.subs||{}).forEach(([k,v])=>{if(Array.isArray(v)&&v.length)SUBS[+k]=alphaNames(v.map(String))});
   Object.keys(SUB2S).forEach(k=>delete SUB2S[k]);Object.entries(c.sub2s||{}).forEach(([k,v])=>{if(v&&typeof v==="object"){SUB2S[+k]={};Object.entries(v).forEach(([j,a])=>{if(Array.isArray(a)&&a.length)SUB2S[+k][j]=alphaNames(a.map(String))})}});
-  DELT.length=0;(c.del||[]).forEach(n=>DELT.push(+n));TRASH.length=0;(c.trash||[]).forEach(t=>TRASH.push(t));
+  DELT.length=0;(c.del||[]).forEach(n=>DELT.push(+n));
+  // A stale deletion flag must never hide the required Tools END USE tab.
+  for(let i=DELT.length-1;i>=0;i--)if(DELT[i]===toolsIndex)DELT.splice(i,1);
+  if(!CAT_ORDER.includes(toolsIndex))CAT_ORDER.push(toolsIndex);
+  TRASH.length=0;(c.trash||[]).forEach(t=>TRASH.push(t));
   if(cat>=0&&isDel(cat))cat=-1;
   if(cat>=CATS.length)cat=0;
 }
