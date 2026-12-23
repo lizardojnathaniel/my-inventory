@@ -1173,14 +1173,23 @@ function openItemDetailsPopup(id){
   stat("Item details opened. You can edit the item and view its transaction history.");
 }
 
-/* Item rows: one click selects; a native double-click opens the full item details. */
+/* Item rows: select immediately on first click; open full details on the
+   second click using a time check. This avoids relying on Electron's sometimes
+   inconsistent MouseEvent.detail/native dblclick delivery. */
+let lastItemRowTap={id:"",at:0};
 document.addEventListener("click",e=>{
   const row=e.target instanceof Element ? e.target.closest("#list tr[data-item]") : null;
   if(!row)return;
   e.__inventoryRowClick=true;
-  setSelectedItem(String(row.dataset.item||""));
+  const id=String(row.dataset.item||"");
+  const now=Date.now();
+  const isDouble=!!id&&lastItemRowTap.id===id&&(now-lastItemRowTap.at)<=750;
+  lastItemRowTap={id:isDouble?"":id,at:isDouble?0:now};
+  if(isDouble)openItemDetailsPopup(id);
+  else setSelectedItem(id);
 },true);
 
+/* Keep native double-click as a fallback for browsers that deliver it reliably. */
 document.addEventListener("dblclick",e=>{
   const row=e.target instanceof Element ? e.target.closest("#list tr[data-item]") : null;
   if(!row)return;
@@ -1402,17 +1411,6 @@ document.addEventListener("click",e=>{
   if(target.closest("#det"))return;
   sel=null;armed=null;renderDet();
 },false);
-
-/* Keep the item-photo picker directly reachable from the detail panel. */
-document.addEventListener("click",e=>{
-  const button=e.target instanceof Element?e.target.closest('#det [data-act="addphoto"]'):null;
-  if(!button)return;
-  e.preventDefault();
-  e.stopPropagation();
-  if(role!=="master"||fileView){stat("Adding photos is available only in the Administrator.");return}
-  const picker=$("photoFiles");
-  if(picker)picker.click();
-},true);
 
 /* Core inventory interactions: shared by the browser and Electron desktop app. */
 document.addEventListener("click",e=>{
