@@ -708,6 +708,28 @@ header .nav-menu-panel #desktop-update-button[hidden]{display:none!important}
  header .nav-menu-panel{position:fixed;top:auto;right:10px;max-width:calc(100vw - 20px);max-height:65vh;overflow:auto}
  header .nav-account{margin-left:auto}
 }
+
+/* Desktop and Electron navigation: keep the header on a compact, predictable grid. */
+header{display:flex!important;align-items:center;gap:8px!important;padding:10px 14px!important}
+header h1{flex:1 1 250px!important;min-width:220px}
+header #q{flex:1 1 260px;max-width:420px}
+header .nav-menu{display:block!important;position:relative!important;flex:0 0 auto!important}
+header .nav-menu>summary{display:flex!important;align-items:center;justify-content:center;min-height:38px;box-sizing:border-box;cursor:pointer;list-style:none!important;white-space:nowrap;background:#17365b!important;color:#fff!important;border:1px solid #466789!important;border-radius:8px!important;padding:8px 12px!important;font-weight:700!important}
+header .nav-menu>summary::-webkit-details-marker{display:none!important}
+header .nav-menu[open]>.nav-menu-panel{display:flex!important}
+header .nav-menu-panel{position:absolute!important;top:calc(100% + 6px)!important;right:0!important;left:auto!important;z-index:9999!important;min-width:210px!important;padding:8px!important;gap:5px!important;flex-direction:column!important;background:#fff!important;border:1px solid #cbd5e1!important;border-radius:10px!important;box-shadow:0 12px 28px rgba(0,0,0,.24)!important}
+header .nav-menu-panel button{display:block!important;width:100%!important;text-align:left!important;background:#fff!important;color:#17365b!important;border:1px solid transparent!important;padding:10px 12px!important}
+header .nav-menu-panel button:hover{background:#edf4ff!important}
+header .nav-menu-panel .mo{display:block!important}
+header .nav-menu-panel #desktop-update-button[hidden]{display:none!important}
+.plan-history{min-width:105px}
+.plan-history>summary{cursor:pointer;color:var(--ac);font-weight:600}
+.plan-history-fields{display:grid;gap:6px;min-width:190px;padding:8px;background:var(--sf);border:1px solid var(--bd);border-radius:8px}
+.plan-history-fields label{display:grid;gap:3px;font-size:12px}
+.planner-table{min-width:1050px}
+.planner-table input{max-width:120px}
+@media(min-width:801px){header{flex-wrap:nowrap!important}header #q{min-width:220px}}
+@media(max-width:800px){header{flex-wrap:wrap!important}header h1{flex:1 1 100%!important}header #q{flex:1 1 100%;max-width:none}header .nav-menu-panel{position:fixed!important;top:auto!important;right:10px!important;max-width:calc(100vw - 20px)!important;max-height:65vh;overflow:auto}}
 </style><link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="pioneer1-mark.svg?v=20261214">
 <link rel="apple-touch-icon" href="icon-192.png?v=6">
@@ -1923,8 +1945,9 @@ function renderRep(){
 document.addEventListener("change",e=>{const id=e.target.id;if((e.target.dataset.newassign!==undefined||e.target.dataset.editassign!==undefined)&&role==="master"){return}if((e.target.dataset.extraCat!==undefined||e.target.dataset.extraSub!==undefined||e.target.dataset.extraSub2!==undefined)&&role==="master"){const i=find(sel),n=+(e.target.dataset.extraCat??e.target.dataset.extraSub??e.target.dataset.extraSub2);if(i&&i.assignments&&i.assignments[n]){if(e.target.dataset.extraCat!==undefined){i.assignments[n].cat=+e.target.value;i.assignments[n].sub="";i.assignments[n].sub2=""}else if(e.target.dataset.extraSub!==undefined){i.assignments[n].sub=e.target.value;i.assignments[n].sub2=""}else{i.assignments[n].sub2=e.target.value}save();renderDet()}return}if((id==="imcat"||id==="is"||id==="is2"||id==="ib"||id==="ijde"||id==="ip"||id==="il"||id==="iu"||id==="ic"||id==="ieq"||id==="iceq"||id==="ieqtext")&&role!=="master")return;if(id==="hf"){hf=e.target.value;renderDet()}else if(id==="ht"){ht=e.target.value;renderDet()}else if(id==="srt"){sortBy=e.target.value;try{localStorage.setItem("rig-inv-sort",sortBy)}catch(x){}renderList()}else if(id==="ic"){const i=find(sel);if(i){const v=e.target.value.trim();if(v&&S.items.some(x=>x.id!==i.id&&x.bc&&x.bc.toLowerCase()===v.toLowerCase())){stat("That barcode is already used by another item.");e.target.value=i.bc||"";return}i.bc=v;save();render()}}else if(id==="il"){const i=find(sel);if(i){i.loc=e.target.value.trim();save();render()}}else if(id==="iu"){const i=find(sel);if(i){i.unit=e.target.value.trim().slice(0,30)||"pcs";save();render()}}else if(id==="ib"){const i=find(sel);if(i){i.brand=e.target.value.trim();save();render()}}else if(id==="ijde"){const i=find(sel);if(i){i.jde=e.target.value.trim();save();render()}}else if(id==="ip"){const i=find(sel);if(i){i.pn=e.target.value.trim();save();render()}}else if(id==="imcat"){const i=find(sel);if(i){const oldA={cat:+i.cat,sub:String(i.sub||""),sub2:String(i.sub2||"")},newA={cat:+e.target.value,sub:"",sub2:""};syncPrimaryAssignment(i,oldA,newA);Object.assign(i,newA);save();render()}}else if(id==="is"){const i=find(sel);if(i){const oldA={cat:+i.cat,sub:String(i.sub||""),sub2:String(i.sub2||"")},newA={cat:+i.cat,sub:e.target.value,sub2:""};syncPrimaryAssignment(i,oldA,newA);Object.assign(i,newA);save();render()}}else if(id==="is2"){const i=find(sel);if(i){const oldA={cat:+i.cat,sub:String(i.sub||""),sub2:String(i.sub2||"")},newA={cat:+i.cat,sub:String(i.sub||""),sub2:e.target.value};syncPrimaryAssignment(i,oldA,newA);Object.assign(i,newA);save();render()}}else if(id==="ieqtext"){const i=find(sel);if(i){const v=e.target.value.trim().toLowerCase();const x=S.items.find(x=>x.id!==i.id&&!equivalentItems(i).some(y=>y.id===x.id)&&[x.name+(x.pn?" — "+x.pn:""),x.pn||""].some(z=>z.toLowerCase()===v));if(x){linkEquivalent(i,x);save();renderDet()}else if(v)stat("Choose an item from the suggestions to link it.")}}else if(id==="ieq"){const i=find(sel);if(i){i.equivalents=Array.from(e.target.selectedOptions).map(o=>o.value).filter(id=>id!==i.id&&!!find(id));save();render()}}else if(id==="iceq"){const i=find(sel);if(i){i.compatibleEquipment=[...new Set(e.target.value.split(",").map(x=>x.trim()).filter(Boolean))];save();render()}}else if(e.target.dataset.pick){const p=e.target.dataset.pick;rsel=e.target.checked?[...rsel,p]:rsel.filter(x=>x!==p);renderRep()}});
 let bv=false,bl=[],bh={w:"",d:today(),n:""},bq="",bmsg="";
 let tv=false,fv=false,qv=false,pview=false;
-let plannerSearch="",plannerTab="ALL",plannerMore=40,plannerIds=[];
-try{plannerIds=JSON.parse(localStorage.getItem("rig-stock-planner-list")||"[]");if(!Array.isArray(plannerIds))plannerIds=[]}catch(e){plannerIds=[]}
+let plannerSearch="",plannerTab="ALL",plannerSub="ALL",plannerSub2="ALL";
+let bv=false,bl=[],bh={w:"",d:today(),n:""},bq="",bmsg="";
+let tv=false,fv=false,qv=false,pview=false;
 function showView(v){
   rv=v==="rep";bv=v==="batch";tv=v==="tabs";fv=v==="fc";qv=v==="req";pview=v==="planner";
   $("mn").hidden=v!=="inv";$("rm").hidden=!rv;$("bm").hidden=!bv;$("tm").hidden=!tv;$("fm").hidden=!fv;$("qm").hidden=!qv;$("pm").hidden=!pview;
@@ -1987,38 +2010,41 @@ function plannerMeta(item){
 }
 function renderPlanner(){
   const root=$("pln");if(!root)return;
-  plannerIds=plannerIds.filter(id=>!!find(id));
-  try{localStorage.setItem("rig-stock-planner-list",JSON.stringify(plannerIds))}catch(e){}
   const words=plannerSearch.toLowerCase().trim().split(/\s+/).filter(Boolean);
-  const hits=S.items.filter(item=>(plannerTab==="ALL"||Number(item.cat)===Number(plannerTab))&&(!words.length||words.every(w=>(String(item.name||"")+" "+String(item.pn||"")+" "+String(item.jde||"")+" "+String(item.brand||"")+" "+String(item.loc||"")).toLowerCase().includes(w)))&&!plannerIds.includes(item.id)).sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:"base",numeric:true}));
-  const selected=plannerIds.map(find).filter(Boolean);
-  const statusClass=status=>status==="Act now"?"out":status==="Plan replenishment"?"":"in";
-  const itemCards=selected.map(item=>{
+  const scoped=S.items.filter(item=>{
+    if(plannerTab!=="ALL"&&!assignedToTab(item,+plannerTab))return false;
+    if(plannerSub!=="ALL"&&!assignedToSection(item,+plannerTab,plannerSub))return false;
+    if(plannerSub2!=="ALL"&&!assignedToSub2(item,+plannerTab,plannerSub,plannerSub2))return false;
+    return !words.length||words.every(w=>(String(item.name||"")+" "+String(item.pn||"")+" "+String(item.jde||"")+" "+String(item.brand||"")+" "+String(item.loc||"")).toLowerCase().includes(w));
+  }).sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:"base",numeric:true}));
+  const statusClass=status=>status==="Out of stock"?"out":"in";
+  const rows=scoped.map(item=>{
     const c=plannerCalc(item);
-    const coverage=c.coverage==null?"Not available":c.coverage.toFixed(1)+" days ("+(c.coverage/30.4375).toFixed(1)+" months)";
-    return '<article class="card" style="margin:10px 0;padding:14px"><div style="display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap"><div><b>'+esc(item.name)+'</b><div class="mu" style="font-size:13px">'+plannerMeta(item)+'</div></div><button type="button" data-plan-remove="'+esc(item.id)+'">Remove</button></div>'+
-      '<div class="cards" style="margin-top:10px"><div class="card"><span class="mu">Rig Site stock</span><b>'+c.local+' '+esc(unitFor(c.local,item.unit))+'</b></div><div class="card"><span class="mu">Other warehouse available to transfer</span><b>'+c.other+' '+esc(unitFor(c.other,item.unit))+'</b></div><div class="card"><span class="mu">Average withdrawn / month</span><b>'+(c.usage.monthly?c.usage.monthly+" "+esc(unitFor(c.usage.monthly,item.unit)):"No history")+'</b></div><div class="card"><span class="mu">Total considered stock</span><b>'+c.available+' '+esc(unitFor(c.available,item.unit))+'</b></div></div>'+
-      '<div class="row" style="align-items:end;margin-top:10px"><label style="flex:1 1 220px">Other warehouse quantity (optional)<input type="number" min="0" step="1" inputmode="numeric" data-plan-field="other" data-plan-id="'+esc(item.id)+'" value="'+(item.planOtherQty==null?"":esc(item.planOtherQty))+'" placeholder="Enter transferable qty"></label></div>'+
-      '<div style="margin-top:10px"><div class="mu" style="font-size:13px;margin-bottom:6px">Consumption date range (optional)</div><div class="row" style="align-items:end"><label style="flex:1 1 160px">From<input type="date" data-plan-field="from" data-plan-id="'+esc(item.id)+'" value="'+esc(item.planFromDate||"")+'"></label><label style="flex:1 1 160px">To<input type="date" data-plan-field="to" data-plan-id="'+esc(item.id)+'" value="'+esc(item.planToDate||"")+'"></label></div><div class="mu" style="font-size:12px;margin-top:4px">Only stock-outs within this period are used to calculate average monthly consumption. Leave both blank to use all available history.</div></div>'+
-      '<div class="card" style="margin-top:8px"><div class="mu">Estimated stock coverage</div><b>'+coverage+'</b><div class="mu" style="margin-top:8px">Estimated stock-out date</div><b style="font-size:20px">'+(c.when?plannerDate(c.when):"Cannot estimate yet")+'</b><div class="'+statusClass(c.status)+'" style="margin-top:5px;font-weight:700">'+esc(c.status)+'</div><div class="mu" style="font-size:12px;margin-top:5px">'+(c.usage.invalid?"The From date must be on or before the To date.":c.when?"Projected date based on current stock and the selected consumption period; actual usage may vary.":(c.usage.from||c.usage.to)?"No stock-out history was found in the selected period.":"Record stock-out history to calculate an estimate.")+'</div></div></article>';
+    const coverage=c.coverage==null?"—":Math.floor(c.coverage)+" days ("+(c.coverage/30.4375).toFixed(1)+" mo)";
+    const usage=c.usage.monthly?c.usage.monthly+" "+esc(unitFor(c.usage.monthly,item.unit)):"No history";
+    const dateHint=c.when?plannerDate(c.when):"Cannot estimate";
+    return '<tr><td><b>'+esc(item.name)+'</b><div class="mu" style="font-size:12px">'+plannerMeta(item)+'</div></td>'+
+      '<td class="n">'+c.local+' '+esc(unitFor(c.local,item.unit))+'</td>'+
+      '<td><input type="number" min="0" step="1" inputmode="numeric" aria-label="Other warehouse transferable stock for '+esc(item.name)+'" data-plan-field="other" data-plan-id="'+esc(item.id)+'" value="'+(item.planOtherQty==null?"":esc(item.planOtherQty))+'" placeholder="0" style="width:90px"></td>'+
+      '<td class="n">'+c.available+' '+esc(unitFor(c.available,item.unit))+'</td>'+
+      '<td>'+usage+'</td><td>'+coverage+'</td>'+
+      '<td><b>'+dateHint+'</b><div class="'+statusClass(c.status)+'" style="font-size:12px">'+esc(c.status)+'</div></td>'+
+      '<td><details class="plan-history"><summary>Usage period</summary><div class="plan-history-fields"><label>From<input type="date" data-plan-field="from" data-plan-id="'+esc(item.id)+'" value="'+esc(item.planFromDate||"")+'"></label><label>To<input type="date" data-plan-field="to" data-plan-id="'+esc(item.id)+'" value="'+esc(item.planToDate||"")+'"></label><small>Leave blank to use all available history.</small></div></details></td></tr>';
   }).join("");
+  const sections=plannerTab==="ALL"?[]:alphaNames([...new Set(S.items.flatMap(i=>itemAssignments(i).filter(a=>a.cat===+plannerTab&&a.sub).map(a=>a.sub)))]);
+  const children=plannerTab==="ALL"||plannerSub==="ALL"?[]:alphaNames([...new Set(S.items.flatMap(i=>itemAssignments(i).filter(a=>a.cat===+plannerTab&&a.sub.toLowerCase()===plannerSub.toLowerCase()&&a.sub2).map(a=>a.sub2)))]);
+  if(plannerSub!=="ALL"&&!sections.includes(plannerSub))plannerSub="ALL";
+  if(plannerSub2!=="ALL"&&!children.includes(plannerSub2))plannerSub2="ALL";
   root.innerHTML='<h2>Stock Forecast &amp; Replenishment Planner</h2>'+
-    '<p class="mu">Browse items and add them to your planning list. The planner estimates stock coverage and the projected stock-out date using average monthly withdrawals, current Rig Site stock, and optional transferable stock from another warehouse. It does not change actual stock balances or create transactions.</p>'+
-    '<div class="row"><input id="planner-search" type="search" placeholder="Search item, part number, JDE number, brand or location" value="'+esc(plannerSearch)+'" style="flex:2 1 260px"><select id="planner-tab" style="flex:1 1 180px"><option value="ALL">All END USES</option>'+orderedCatIndexes().filter(i=>!isDel(i)).map(i=>'<option value="'+i+'"'+(plannerTab===String(i)?" selected":"")+'>'+esc(CATS[i])+'</option>').join("")+'</select></div>'+
-    '<h3>Browse items ('+hits.length+')</h3>'+
-    (hits.length?'<div class="scroll" style="max-height:340px;overflow:auto"><table><thead><tr><th>Item</th><th>END USE</th><th class="n">Rig Site stock</th><th></th></tr></thead><tbody>'+hits.slice(0,plannerMore).map(item=>'<tr><td><b>'+esc(item.name)+'</b><div class="mu" style="font-size:12px">'+(item.pn?"P/N "+esc(item.pn):"")+(item.jde?" · JDE "+esc(item.jde):"")+'</div></td><td>'+esc(CATS[Number(item.cat)]||"")+'</td><td class="n">'+bal(item)+' '+esc(unitFor(bal(item),item.unit))+'</td><td><button type="button" class="p" data-plan-add="'+esc(item.id)+'">Add to plan</button></td></tr>').join("")+'</tbody></table></div>'+(hits.length>plannerMore?'<div class="row" style="margin-top:8px"><button type="button" data-plan-more="1">Show more items</button></div>':""):'<p class="mu">No matching items found, or all matching items are already in your plan.</p>')+
-    '<h3 style="margin-top:22px">Planning list ('+selected.length+')</h3>'+
-    (selected.length?itemCards:'<p class="mu">No items added yet. Search or browse above, then choose Add to plan.</p>')+
-    '<p class="mu" style="font-size:12px;margin-top:14px">Calculation: monthly withdrawal is rounded up to a whole unit. Optional From/To dates filter stock-out history for each item; the estimated stock-out date is based on total considered stock and the resulting average daily withdrawals. Other-warehouse quantities are planning inputs only and are not included in the actual inventory balance. This is a usage-based estimate, not a confirmed delivery or purchase date.</p>';
+    '<p class="mu">All inventory items are included automatically. Filter by END USE and sub-tabs when needed. The estimate uses stock-out history, current Rig Site stock and optional transferable stock from another warehouse. It does not change actual inventory balances.</p>'+
+    '<div class="row planner-filters"><input id="planner-search" type="search" placeholder="Search item, part number, JDE number, brand or location" value="'+esc(plannerSearch)+'" style="flex:2 1 250px">'+
+    '<select id="planner-tab" style="flex:1 1 180px"><option value="ALL">All END USES</option>'+orderedCatIndexes().filter(i=>!isDel(i)).map(i=>'<option value="'+i+'"'+(plannerTab===String(i)?" selected":"")+'>'+esc(CATS[i])+'</option>').join("")+'</select>'+
+    '<select id="planner-sub" style="flex:1 1 170px" '+(plannerTab==="ALL"?"disabled":"")+'><option value="ALL">All sub-tabs</option>'+sections.map(x=>'<option value="'+esc(x)+'"'+(plannerSub===x?" selected":"")+'>'+esc(x)+'</option>').join("")+'</select>'+
+    '<select id="planner-sub2" style="flex:1 1 170px" '+(plannerSub==="ALL"?"disabled":"")+'><option value="ALL">All nested sub-tabs</option>'+children.map(x=>'<option value="'+esc(x)+'"'+(plannerSub2===x?" selected":"")+'>'+esc(x)+'</option>').join("")+'</select></div>'+
+    '<div class="row" style="justify-content:space-between;align-items:center"><b>Automatic replenishment overview</b><span class="mu">'+scoped.length+' item(s)</span></div>'+
+    (scoped.length?'<div class="scroll"><table class="planner-table"><thead><tr><th>Item</th><th class="n">Rig Site stock</th><th>Other warehouse stock (optional)</th><th class="n">Total stock</th><th>Avg. withdrawn / month</th><th>Coverage</th><th>Estimated stock-out</th><th>Consumption period</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<p class="mu">No items match these filters.</p>')+
+    '<p class="mu" style="font-size:12px;margin-top:14px">Average monthly withdrawal is rounded up. Use the optional Usage period control on an item to isolate a project period; otherwise all available history is used. Other-warehouse stock is planning-only and is not added to the actual Rig Site balance. Stock-out dates are estimates, not delivery dates.</p>';
 }
-document.addEventListener("click",e=>{
-  const add=e.target.closest("#pln [data-plan-add]");
-  const remove=e.target.closest("#pln [data-plan-remove]");
-  const more=e.target.closest("#pln [data-plan-more]");
-  if(add){if(role!=="master"||fileView)return;const id=add.dataset.planAdd;if(find(id)&&!plannerIds.includes(id)){plannerIds.push(id);try{localStorage.setItem("rig-stock-planner-list",JSON.stringify(plannerIds))}catch(e){}renderPlanner()}return}
-  if(remove){plannerIds=plannerIds.filter(id=>id!==remove.dataset.planRemove);try{localStorage.setItem("rig-stock-planner-list",JSON.stringify(plannerIds))}catch(e){}renderPlanner();return}
-  if(more){plannerMore+=40;renderPlanner();return}
-});
 document.addEventListener("change",e=>{
   const field=e.target.closest("#pln [data-plan-field]");
   if(field){
@@ -2032,15 +2058,18 @@ document.addEventListener("change",e=>{
       const from=field.dataset.planField==="from"?raw:String(item.planFromDate||"");
       const to=field.dataset.planField==="to"?raw:String(item.planToDate||"");
       if(from&&to&&from>to){stat("The From date must be on or before the To date.");field.focus();return}
-      if(field.dataset.planField==="from")item.planFromDate=raw;
-      else item.planToDate=raw;
+      if(field.dataset.planField==="from")item.planFromDate=raw;else item.planToDate=raw;
     }
-    save();renderPlanner();stat("Planning details saved for "+item.name+".");
-    return;
+    save();renderPlanner();stat("Planning details saved for "+item.name+".");return;
   }
-  if(e.target.id==="planner-search"){plannerSearch=e.target.value;plannerMore=40;renderPlanner();return}
-  if(e.target.id==="planner-tab"){plannerTab=e.target.value;plannerMore=40;renderPlanner();return}
+  if(e.target.id==="planner-tab"){plannerTab=e.target.value;plannerSub="ALL";plannerSub2="ALL";renderPlanner()}
+  else if(e.target.id==="planner-sub"){plannerSub=e.target.value;plannerSub2="ALL";renderPlanner()}
+  else if(e.target.id==="planner-sub2"){plannerSub2=e.target.value;renderPlanner()}
 });
+document.addEventListener("input",e=>{
+  if(e.target&&e.target.id==="planner-search"){plannerSearch=e.target.value;renderPlanner();const x=$("planner-search");if(x){x.focus();x.setSelectionRange(x.value.length,x.value.length)}}
+});
+
 
 function bmatch(){
   const w=terms(bq);if(!w.length)return[];
