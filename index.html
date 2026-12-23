@@ -1255,6 +1255,9 @@ document.addEventListener("click",e=>{
     const qty=Number(raw);
     const date=$("td")?.value||today();
     const who=($("tw")?.value||"").trim();
+    const issuedTo=isToolsEndUse(item)?($("tissued")?.value||"").trim():"";
+    const borrowedBy=isToolsEndUse(item)?($("tborrowed")?.value||"").trim():"";
+    const returnedBy=isToolsEndUse(item)?($("treturned")?.value||"").trim():"";
     const note=($("tn")?.value||"").trim();
     const err=$("err");
     if(!raw||!Number.isFinite(qty)||!Number.isInteger(qty)||qty<1){
@@ -1267,7 +1270,7 @@ document.addEventListener("click",e=>{
     }
     if(!date){if(err)err.textContent="Choose a transaction date.";stat("Choose a date.");return}
     item.tx=Array.isArray(item.tx)?item.tx:[];
-    item.tx.push({id:uid(),type,q:qty,d:date,w:who,n:note});
+    item.tx.push({id:uid(),type,q:qty,d:date,w:who,n:note,...(isToolsEndUse(item)?{issuedTo,borrowedBy,returnedBy}:{})});
     armed=null;
     save();render();
     stat((type==="IN"?"Stock in":"Stock out")+" saved for "+item.name+".");
@@ -1275,6 +1278,17 @@ document.addEventListener("click",e=>{
 },true);
 
 /* Reliable item rename control: same names are allowed for distinct part numbers; identical or both-empty part numbers are duplicates. */
+document.addEventListener("click",e=>{
+  const btn=e.target instanceof Element ? e.target.closest('#det [data-act="savetoolinfo"]') : null;
+  if(!btn)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  if(role!=="master"||fileView){stat("Tool information can only be saved by an Administrator.");return}
+  const item=find(sel);if(!isToolsEndUse(item))return;
+  item.toolInfo={serial:($("toolSerial")?.value||"").trim(),model:($("toolModel")?.value||"").trim()};
+  if(!item.toolInfo.serial&&!item.toolInfo.model)delete item.toolInfo;
+  save();renderDet();stat("Tool Information Sheet saved.");
+},true);
+
 document.addEventListener("click",e=>{
   const btn=e.target instanceof Element ? e.target.closest('#det [data-act="renameitem"]') : null;
   if(!btn)return;
@@ -1471,7 +1485,8 @@ function renderDet(){
      <div id="quickStockForm" hidden style="margin-top:10px;padding:12px;border:1px solid var(--bd);border-radius:10px">
        <div class="row" style="align-items:center;justify-content:space-between;margin-bottom:8px"><h3 style="margin:0">Quick stock movement</h3><button type="button" data-act="closequickstock" aria-label="Close quick stock movement">Close ×</button></div>
        <div class="row" style="gap:7px;align-items:end"><label style="flex:1 1 100px">Action<select id="tt" aria-label="Stock movement type"><option value="OUT">Quick withdraw</option><option value="IN">Stock in</option></select></label><label style="flex:1 1 75px">Quantity<input id="tq" type="number" min="1" step="1" placeholder="Qty" aria-label="Quantity"></label></div>
-       <div class="row" style="gap:7px"><label style="flex:1 1 120px">Date<input id="td" type="date" value="${today()}" aria-label="Transaction date"></label><label style="flex:1 1 120px">Name<input id="tw" placeholder="Withdrawn by / Received from" aria-label="Name"></label></div>
+       <div class="row" style="gap:7px"><label style="flex:1 1 120px">Date<input id="td" type="date" value="${today()}" aria-label="Transaction date"></label><label style="flex:1 1 120px">Responsible person<input id="tw" placeholder="Name" aria-label="Responsible person"></label></div>
+       ${isToolsEndUse(i)?`<div class="row" style="gap:7px;margin-top:7px"><label style="flex:1 1 140px">Issued To<input id="tissued" placeholder="Optional"></label><label style="flex:1 1 140px">Borrowed By<input id="tborrowed" placeholder="Optional"></label><label style="flex:1 1 140px">Returned By<input id="treturned" placeholder="Optional"></label></div>`:""}
        <label style="display:block;margin-top:7px">Remarks<input id="tn" placeholder="Rig, job, PO…" aria-label="Remarks"></label>
        <button type="button" class="p" data-act="tx" style="width:100%;margin-top:9px">Save stock movement</button><p id="err" class="out" role="alert"></p>
      </div>
@@ -1485,6 +1500,7 @@ function renderDet(){
   <h2><span>${esc(i.name)}</span><button type="button" class="detail-close" data-act="closedetail" aria-label="Close item details" title="Close">×</button></h2>
   <div class="row noprint mo" style="align-items:center;margin:8px 0 12px"><label style="flex:1 1 220px">Item name <input id="renameItemName" value="${esc(i.name)}" aria-label="New item name" style="width:100%"></label><button type="button" data-act="renameitem">Rename item</button></div>
   ${i.brand?`<p class="pronly viewmeta">Brand: ${esc(i.brand)}</p>`:""}${i.jde?`<p class="pronly viewmeta">JDE number: ${esc(i.jde)}</p>`:""}${i.pn?`<p class="pronly viewmeta">Part no. ${esc(i.pn)}</p>`:""}${i.loc?`<p class="pronly viewmeta">Location: ${esc(i.loc)}</p>`:""}
+  ${isToolsEndUse(i)?`<section class="noprint mo" style="margin:12px 0;padding:12px;border:1px solid var(--bd);border-radius:10px"><h3 style="margin:0 0 8px">Optional Tool Information Sheet</h3><p class="mu" style="margin:0 0 8px">Separate from the regular item details. Complete only when applicable.</p><div class="row" style="gap:8px"><label style="flex:1 1 180px">Serial No.<input id="toolSerial" value="${esc(i.toolInfo?.serial||"")}" placeholder="Optional"></label><label style="flex:1 1 180px">Model No.<input id="toolModel" value="${esc(i.toolInfo?.model||"")}" placeholder="Optional"></label></div><button type="button" class="p" data-act="savetoolinfo" style="margin-top:8px">Save Tool Information Sheet</button></section>`:""}
   <div class="item-remarks" style="margin:12px 0;padding:${String(i.remark||"").trim()?"12px":"0"};border:${String(i.remark||"").trim()?"1px solid #dce4ef":"0"};border-radius:10px;background:${String(i.remark||"").trim()?"#f8fbff":"transparent"}">
     ${String(i.remark||"").trim()?`<h3 style="margin:0 0 7px">Item remarks</h3><p style="margin:0 0 8px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(i.remark)}</p>`:""}
     <div class="noprint mo" style="display:flex;flex-wrap:wrap;gap:7px">
@@ -1522,7 +1538,8 @@ function renderDet(){
    <select id="tt" aria-label="Type"><option value="IN">Stock in</option><option value="OUT">Stock out</option></select>
    <input id="tq" type="number" min="1" placeholder="Qty" aria-label="Quantity">
    <input id="td" type="date" value="${today()}" aria-label="Date">
-   <input id="tw" placeholder="Received from / Withdrawn by" aria-label="Name">
+   <input id="tw" placeholder="Responsible person" aria-label="Responsible person">
+   ${isToolsEndUse(i)?`<input id="tissued" placeholder="Issued To (optional)" aria-label="Issued To"><input id="tborrowed" placeholder="Borrowed By (optional)" aria-label="Borrowed By"><input id="treturned" placeholder="Returned By (optional)" aria-label="Returned By">`:""}
    <input id="tn" placeholder="Remarks (rig, job, PO…)" aria-label="Remarks">
    <button class="p" data-act="tx">Save entry</button></div>
   <p id="err" class="out noprint" role="alert"></p>
@@ -1530,7 +1547,7 @@ function renderDet(){
   <div class="row noprint"><label>History from <input id="hf" type="date" value="${hf}"></label><label>to <input id="ht" type="date" value="${ht}"></label><button data-act="hclr">Show all dates</button><button data-act="hprint">Print history</button><button class="mo" data-act="plabel">Print label</button><button data-act="dtl">${dv?"Hide details":"View more details"}</button></div>
   <p class="mu">${rows.length} entries shown: ${rows.filter(t=>t.type==="IN").reduce((a,t)=>a+t.q,0)} ${esc(unitFor(rows.filter(t=>t.type==="IN").reduce((a,t)=>a+t.q,0),i.unit))} in, ${rows.filter(t=>t.type==="OUT").reduce((a,t)=>a+t.q,0)} ${esc(unitFor(rows.filter(t=>t.type==="OUT").reduce((a,t)=>a+t.q,0),i.unit))} out</p>
   ${dv?detHtml(i,rows):""}
-  ${rows.length?`<div class="scroll history-scroll"><table><thead><tr><th>Date</th><th>Type</th><th class="n">Qty</th><th>Name</th><th>Remarks</th><th class="n">Balance</th><th></th></tr></thead><tbody>${rows.map(t=>`<tr><td>${esc(t.d)}</td><td class="${t.type==="IN"?"in":"out"}">${t.type==="IN"?"Stock in":"Stock out"}</td><td class="n">${t.q}</td><td>${esc(t.w)}</td><td>${esc(t.n)}</td><td class="n">${t.b}</td><td><button class="x noprint mo" data-del="${t.id}" aria-label="Delete entry">${armed===t.id?"Sure?":"✕"}</button></td></tr>`).join("")}</tbody></table></div>`:`<p class="mu">No history yet. Record the first stock in above.</p>`}
+  ${rows.length?`<div class="scroll history-scroll"><table><thead><tr><th>Date</th><th>Type</th><th class="n">Qty</th><th>Responsible person</th><th>Issued To</th><th>Borrowed By</th><th>Returned By</th><th>Remarks</th><th class="n">Balance</th><th></th></tr></thead><tbody>${rows.map(t=>`<tr><td>${esc(t.d)}</td><td class="${t.type==="IN"?"in":"out"}">${t.type==="IN"?"Stock in":"Stock out"}</td><td class="n">${t.q}</td><td>${esc(t.w)}</td><td>${esc(t.issuedTo||"")}</td><td>${esc(t.borrowedBy||"")}</td><td>${esc(t.returnedBy||"")}</td><td>${esc(t.n)}</td><td class="n">${t.b}</td><td><button class="x noprint mo" data-del="${t.id}" aria-label="Delete entry">${armed===t.id?"Sure?":"✕"}</button></td></tr>`).join("")}</tbody></table></div>`:`<p class="mu">No history yet. Record the first stock in above.</p>`}
   <p class="noprint mo"><button data-act="rm">${armed==="item"?"Sure? Delete item and history":"Delete item"}</button></p>`;
 }
 
@@ -1727,7 +1744,7 @@ $("xex").onclick=()=>{
   const items=[...S.items].sort((a,b)=>a.cat-b.cat||a.name.localeCompare(b.name));
   const I=[["END USE","Section","Item","Brand","JDE No.","Part No.","Location","Unit","Current Stock"]];
   items.forEach(i=>I.push([CATS[i.cat]||"",i.sub||"",i.name,i.brand||"",i.jde||"",i.pn||"",i.loc||"",i.unit||"pcs",bal(i)]));
-  const T=[["END USE","Section","Item","Part No.","Date","Type","Qty In","Qty Out","Balance After Transaction","Unit","Name","Remarks"]];
+  const T=[["END USE","Section","Item","Part No.","Date","Type","Qty In","Qty Out","Balance After Transaction","Unit","Responsible person","Issued To","Borrowed By","Returned By","Remarks"]];
   items.forEach(i=>{
     const tx=[...(i.tx||[])].map((t,n)=>({...t,_order:n})).sort((a,b)=>String(a.d||"").localeCompare(String(b.d||""))||a._order-b._order);
     const net=tx.reduce((sum,t)=>sum+(t.type==="IN"?1:-1)*(Number(t.q)||0),0);
@@ -1735,10 +1752,10 @@ $("xex").onclick=()=>{
     tx.forEach(t=>{
       const qty=Number(t.q)||0;
       running+=(t.type==="IN"?qty:-qty);
-      T.push([CATS[i.cat]||"",i.sub||"",i.name,i.pn||"",t.d,t.type==="IN"?"Stock in":"Stock out",t.type==="IN"?qty:"",t.type==="IN"?"":qty,running,i.unit||"pcs",t.w||"",t.n||""]);
+      T.push([CATS[i.cat]||"",i.sub||"",i.name,i.pn||"",t.d,t.type==="IN"?"Stock in":"Stock out",t.type==="IN"?qty:"",t.type==="IN"?"":qty,running,i.unit||"pcs",t.w||"",t.issuedTo||"",t.borrowedBy||"",t.returnedBy||"",t.n||""]);
     });
   });
-  saveAs(makeXlsx([["Items",I,[22,20,36,22,14,20,22,12,16],"items"],["Transactions",T,[18,16,32,18,13,13,11,11,20,10,22,36],"transactions"]]),"Pioneer-1-Warehouse-Inventory.xlsx","rig-excel","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",".xlsx");
+  saveAs(makeXlsx([["Items",I,[22,20,36,22,14,20,22,12,16],"items"],["Transactions",T,[18,16,32,18,13,13,11,11,20,10,22,22,22,22,36],"transactions"]]),"Pioneer-1-Warehouse-Inventory.xlsx","rig-excel","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",".xlsx");
 };
 async function parseX(buf){
   const sheets=await readWorkbook(buf);
@@ -1769,7 +1786,7 @@ async function parseX(buf){
     const ty=String(g(r,"type")).trim().toLowerCase(),type=/^(in|stock in|received|receive)/.test(ty)?"IN":/^(out|stock out|withdraw)/.test(ty)?"OUT":"";
     const q=Math.round(Number(g(r,"qty"))),d=dateOf(g(r,"date"));
     if(!it||!type||!(q>0)||!d){if(String(g(r,"item")).trim()||iid)errors++;return}
-    it.tx.push({id:uid(),type,q,d,w:String(g(r,"name")).trim(),n:String(g(r,"remarks")).trim()});nTx++;
+    it.tx.push({id:uid(),type,q,d,w:String(g(r,"name")).trim(),issuedTo:String(g(r,"issued to")).trim(),borrowedBy:String(g(r,"borrowed by")).trim(),returnedBy:String(g(r,"returned by")).trim(),n:String(g(r,"remarks")).trim()});nTx++;
   });
   return{items,errors,nTx};
 }
@@ -1821,6 +1838,7 @@ function itemAssignments(i){
 }
 function syncPrimaryAssignment(i,oldA,newA){if(!Array.isArray(i.assignments))return;i.assignments.forEach(a=>{if(a&&!a._extra&&+a.cat===oldA.cat&&String(a.sub||"")===oldA.sub&&String(a.sub2||"")===oldA.sub2){a.cat=newA.cat;a.sub=newA.sub;a.sub2=newA.sub2}})}
 function assignedToTab(i,k){return itemAssignments(i).some(a=>a.cat===k)}
+function isToolsEndUse(i){const k=CATS.findIndex(c=>c==="Tools");return !!i&&k>=0&&itemAssignments(i).some(a=>a.cat===k)}
 function assignedToSection(i,k,section){return itemAssignments(i).some(a=>a.cat===k&&a.sub.toLowerCase()===String(section).toLowerCase())}
 function assignedToSub2(i,k,section,child){return itemAssignments(i).some(a=>a.cat===k&&a.sub.toLowerCase()===String(section).toLowerCase()&&a.sub2.toLowerCase()===String(child).toLowerCase())}
 function extraItemAssignments(i){
@@ -2013,8 +2031,8 @@ function renderRep(){
   $("rprint").onclick=()=>openMobilePrint("rep","Pioneer 1 - Transaction Report");
   $("rcsv").onclick=()=>{
     const c=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';
-    const L=[["Date","END USE","Item","Part No","Location","Type","Qty","Name","Remarks","Remaining"].map(c).join(",")];
-    repRows().forEach(t=>L.push([t.d,t.c,t.i,t.p,t.l,t.type,t.q,t.w,t.n,t.b].map(c).join(",")));
+    const L=[["Date","END USE","Item","Part No","Location","Type","Qty","Responsible person","Issued To","Borrowed By","Returned By","Remarks","Remaining"].map(c).join(",")];
+    repRows().forEach(t=>L.push([t.d,t.c,t.i,t.p,t.l,t.type,t.q,t.w,t.issuedTo||"",t.borrowedBy||"",t.returnedBy||"",t.n,t.b].map(c).join(",")));
     dl("transactions-"+rf+"_to_"+rt+".csv",L.join("\n"),"text/csv")};
 }
 document.addEventListener("change",e=>{const id=e.target.id;if((e.target.dataset.newassign!==undefined||e.target.dataset.editassign!==undefined)&&role==="master"){return}if((e.target.dataset.extraCat!==undefined||e.target.dataset.extraSub!==undefined||e.target.dataset.extraSub2!==undefined)&&role==="master"){const i=find(sel),n=+(e.target.dataset.extraCat??e.target.dataset.extraSub??e.target.dataset.extraSub2);if(i&&i.assignments&&i.assignments[n]){if(e.target.dataset.extraCat!==undefined){i.assignments[n].cat=+e.target.value;i.assignments[n].sub="";i.assignments[n].sub2=""}else if(e.target.dataset.extraSub!==undefined){i.assignments[n].sub=e.target.value;i.assignments[n].sub2=""}else{i.assignments[n].sub2=e.target.value}save();renderDet()}return}if((id==="imcat"||id==="is"||id==="is2"||id==="ib"||id==="ijde"||id==="ip"||id==="il"||id==="iu"||id==="ic"||id==="ieq"||id==="iceq"||id==="ieqtext")&&role!=="master")return;if(id==="hf"){hf=e.target.value;renderDet()}else if(id==="ht"){ht=e.target.value;renderDet()}else if(id==="srt"){sortBy=e.target.value;try{localStorage.setItem("rig-inv-sort",sortBy)}catch(x){}renderList()}else if(id==="ic"){const i=find(sel);if(i){const v=e.target.value.trim();if(v&&S.items.some(x=>x.id!==i.id&&x.bc&&x.bc.toLowerCase()===v.toLowerCase())){stat("That barcode is already used by another item.");e.target.value=i.bc||"";return}i.bc=v;save();render()}}else if(id==="il"){const i=find(sel);if(i){i.loc=e.target.value.trim();save();render()}}else if(id==="iu"){const i=find(sel);if(i){i.unit=e.target.value.trim().slice(0,30)||"pcs";save();render()}}else if(id==="ib"){const i=find(sel);if(i){i.brand=e.target.value.trim();save();render()}}else if(id==="ijde"){const i=find(sel);if(i){i.jde=e.target.value.trim();save();render()}}else if(id==="ip"){const i=find(sel);if(i){i.pn=e.target.value.trim();save();render()}}else if(id==="imcat"){const i=find(sel);if(i){const oldA={cat:+i.cat,sub:String(i.sub||""),sub2:String(i.sub2||"")},newA={cat:+e.target.value,sub:"",sub2:""};syncPrimaryAssignment(i,oldA,newA);Object.assign(i,newA);save();render()}}else if(id==="is"){const i=find(sel);if(i){const oldA={cat:+i.cat,sub:String(i.sub||""),sub2:String(i.sub2||"")},newA={cat:+i.cat,sub:e.target.value,sub2:""};syncPrimaryAssignment(i,oldA,newA);Object.assign(i,newA);save();render()}}else if(id==="is2"){const i=find(sel);if(i){const oldA={cat:+i.cat,sub:String(i.sub||""),sub2:String(i.sub2||"")},newA={cat:+i.cat,sub:String(i.sub||""),sub2:e.target.value};syncPrimaryAssignment(i,oldA,newA);Object.assign(i,newA);save();render()}}else if(id==="ieqtext"){const i=find(sel);if(i){const v=e.target.value.trim().toLowerCase();const x=S.items.find(x=>x.id!==i.id&&!equivalentItems(i).some(y=>y.id===x.id)&&[x.name+(x.pn?" — "+x.pn:""),x.pn||""].some(z=>z.toLowerCase()===v));if(x){linkEquivalent(i,x);save();renderDet()}else if(v)stat("Choose an item from the suggestions to link it.")}}else if(id==="ieq"){const i=find(sel);if(i){i.equivalents=Array.from(e.target.selectedOptions).map(o=>o.value).filter(id=>id!==i.id&&!!find(id));save();render()}}else if(id==="iceq"){const i=find(sel);if(i){i.compatibleEquipment=[...new Set(e.target.value.split(",").map(x=>x.trim()).filter(Boolean))];save();render()}}else if(e.target.dataset.pick){const p=e.target.dataset.pick;rsel=e.target.checked?[...rsel,p]:rsel.filter(x=>x!==p);renderRep()}});
