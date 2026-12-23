@@ -1173,13 +1173,23 @@ function openItemDetailsPopup(id){
   stat("Item details opened. You can edit the item and view its transaction history.");
 }
 
-/* Single-click item selection: open the right-side preview immediately.
-   No click timer and no double-click details popup. */
+/* Single-click selects the item and keeps the right-side preview immediate. */
 document.addEventListener("click",e=>{
   const row=e.target instanceof Element ? e.target.closest("#list tr[data-item]") : null;
   if(!row)return;
   e.__inventoryRowClick=true;
   setSelectedItem(String(row.dataset.item||""));
+},true);
+
+/* Double-click opens the full editable item-details dialog.
+   It is separate from click, so single-click remains immediate. */
+document.addEventListener("dblclick",e=>{
+  const row=e.target instanceof Element ? e.target.closest("#list tr[data-item]") : null;
+  if(!row)return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  e.__inventoryRowClick=true;
+  openItemDetailsPopup(String(row.dataset.item||""));
 },true);
 
 /* Visible action feedback: validation errors must not be hidden in the connection tooltip. */
