@@ -1149,10 +1149,18 @@ window.selectInventoryItem=function(id){
   render();
 };
 
-/* Reliable two-tap activation:
-   Keep the row untouched for the full double-tap window. Only show the side
-   preview after the window expires; a second tap opens full details/history. */
-let lastItemTap={id:null,at:0,timer:null};
+/* Item activation: wait briefly before opening the side preview, and let a
+   native double-click/double-tap cancel that preview and open full history. */
+let itemTapTimer=null;
+let pendingItemTapId=null;
+function openFullItemHistory(id){
+  if(itemTapTimer)clearTimeout(itemTapTimer);
+  itemTapTimer=null;pendingItemTapId=null;
+  if(!find(id))return;
+  sel=id;detailExpanded=true;armed=null;
+  render();
+  stat("Full item details and transaction history opened.");
+}
 document.addEventListener("click",e=>{
   const row=e.target instanceof Element ? e.target.closest("#list tr[data-item]") : null;
   if(!row)return;
@@ -1160,25 +1168,21 @@ document.addEventListener("click",e=>{
   e.preventDefault();
   e.stopImmediatePropagation();
   const id=String(row.dataset.item||"");
-  const now=Date.now();
-  if(lastItemTap.id===id && now-lastItemTap.at<=900){
-    if(lastItemTap.timer)clearTimeout(lastItemTap.timer);
-    lastItemTap={id:null,at:0,timer:null};
-    sel=id;
-    detailExpanded=true;
-    armed=null;
-    render();
-    stat("Full item details and transaction history opened.");
-    return;
-  }
-  if(lastItemTap.timer)clearTimeout(lastItemTap.timer);
-  lastItemTap={id,at:now,timer:setTimeout(()=>{
-    if(lastItemTap.id!==id)return;
-    lastItemTap={id:null,at:0,timer:null};
-    window.selectInventoryItem(id);
-  },950)};
+  if(itemTapTimer)clearTimeout(itemTapTimer);
+  pendingItemTapId=id;
+  itemTapTimer=setTimeout(()=>{
+    const selectedId=pendingItemTapId;
+    itemTapTimer=null;pendingItemTapId=null;
+    if(selectedId)window.selectInventoryItem(selectedId);
+  },600);
 },true);
-
+document.addEventListener("dblclick",e=>{
+  const row=e.target instanceof Element ? e.target.closest("#list tr[data-item]") : null;
+  if(!row)return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  openFullItemHistory(String(row.dataset.item||""));
+},true);
 /* Visible action feedback: validation errors must not be hidden in the connection tooltip. */
 let actionFeedbackTimer=null;
 function showActionFeedback(message,type="error"){
