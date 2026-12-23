@@ -1409,8 +1409,8 @@ document.addEventListener("click",async e=>{
   if(!action)return;
   const act=action.dataset.act;
   if(act==="settoolstatus"){if(role!=="master"||fileView){stat("Only an Administrator can update tool condition.");return}const item=find(sel),value=action.dataset.status;if(!item||!["New","Good","Defective"].includes(value))return;if(item.toolStatus==="Issued"||item.toolStatus==="Borrowed"){stat("Return the tool before changing its condition.");return}item.toolStatus=value;item.toolCondition=value;save();render();renderDet();stat("Tool condition updated to "+value+".");return}
-  if(act==="toolform"){if(role!=="master"||fileView){stat("Tool movement forms can be created only by an Administrator.");return}const type=action.dataset.toolType;if(!["issue","borrow","return"].includes(type))return;toolFormMode={itemId:String(sel),type};renderDet();return}
-  if(act==="canceltoolmovement"){toolFormMode=null;renderDet();return}
+  if(act==="toolform"){if(role!=="master"||fileView){stat("Tool movement forms can be created only by an Administrator.");return}const type=action.dataset.toolType;if(!["issue","borrow","return"].includes(type))return;toolReturnPhotoFile=null;toolFormMode={itemId:String(sel),type};renderDet();return}
+  if(act==="canceltoolmovement"){toolFormMode=null;toolReturnPhotoFile=null;renderDet();return}
   if(act==="savetoolmovement"){
     if(role!=="master"||fileView){stat("Only an Administrator can save tool movement forms.");return}
     const item=find(sel),type=action.dataset.toolType;if(!item||!["issue","borrow","return"].includes(type))return;
