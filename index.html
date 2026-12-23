@@ -821,7 +821,7 @@ header .nav-menu-panel #desktop-update-button[hidden]{display:none!important}
         <h2>Pioneer 1<br>Warehouse</h2>
         <p>— Inventory Management System —</p>
       </div>
-      <div class="gate-status"><i></i><span>Connected</span><em></em><small id="gate-version-label">v2026.12.18.8</small></div>
+      <div class="gate-status"><i></i><span>Connected</span><em></em><small id="gate-version-label">v2026.12.23.1</small></div>
       <div id="g1"><button class="p" id="gm">Administrator</button><button id="gv">View Only</button></div>
       <div id="g2" hidden>
         <label>Username or Email <input id="gem" type="text" placeholder="Username or Email" autocomplete="username"></label>
@@ -3040,7 +3040,9 @@ render();
  if(gate)gate.addEventListener("click",cycle);if(main)main.addEventListener("click",cycle);apply();
 })();
 
-const APP_VERSION="2026.12.19.4";;
+const APP_VERSION="2026.12.23.1";
+const gateVersionLabel=document.getElementById("gate-version-label");
+if(gateVersionLabel)gateVersionLabel.textContent="v"+APP_VERSION;
 let updateDismissed=false,updateChecking=false;
 const GITHUB_RAW="https://raw.githubusercontent.com/lizardojnathaniel/my-inventory/main/";
 const LOCAL_HTML=location.protocol==="file:";
