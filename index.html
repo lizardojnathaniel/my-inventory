@@ -1171,7 +1171,7 @@ document.addEventListener("click",e=>{
   if(!stock&&!history&&!report&&!forecast)return;
   e.preventDefault();
   e.stopImmediatePropagation();
-  const id=stock?"list":history?"det":report?"rep":"ft";
+  const id=stock?"list":history?"item-details-content":report?"rep":"ft";
   const title=stock?"Pioneer 1 - Stock List":history?"Pioneer 1 - Item History":report?"Pioneer 1 - Transaction Report":"Pioneer 1 - Stock Forecast";
   try{openMobilePrint(id,title)}
   catch(error){console.error("In-app print preview failed:",error);stat("Print preview could not be opened. Please try again.");}
