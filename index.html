@@ -1032,6 +1032,7 @@ const alphaNames=a=>[...a].sort((x,y)=>String(x).localeCompare(String(y),undefin
 const K="rig-inv-v1";
 let S={items:[]},cat=-1,sel=null,q="",armed=null,detailExpanded=false;
 let toolsFilter="all";
+const toolsCategoryIndex=()=>CATS.findIndex(c=>/^tools(?:\\s+end\\s+use)?$/i.test(String(c||"").trim()));
 try{const r=localStorage.getItem(K);if(r)S=JSON.parse(r)}catch(e){}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}queueSync()};
 const $=id=>document.getElementById(id);
@@ -1461,7 +1462,7 @@ document.addEventListener("keydown",e=>{
 
 function toolRegisterStatus(item){const tx=Array.isArray(item&&item.tx)?item.tx:[];const latest=[...tx].sort((a,b)=>String(b.d||"").localeCompare(String(a.d||"")))[0];return bal(item)>0?"available":latest&&latest.type==="OUT"?"issued":"unavailable";}
 function renderList(){
-  const toolsMode=cat===CATS.findIndex(c=>c==="Tools");$("mn")?.classList.toggle("tools-mode",toolsMode);
+  const toolsMode=cat===toolsCategoryIndex();$("mn")?.classList.toggle("tools-mode",toolsMode);
   const searchWords=String(q||"").toLowerCase().trim().split(/[\\s,]+/).filter(Boolean);
   const items=S.items.filter(x=>{
     if(dashboardFilter==="low"&&itemStockState(x)!=="low")return false;
@@ -1477,7 +1478,7 @@ function renderList(){
     }
     const haystack=(x.name+" "+(x.brand||"")+" "+(x.jde||"")+" "+(x.pn||"")+" "+(x.loc||"")+" "+(x.bc||"")+" "+((x.toolInfo&&x.toolInfo.serial)||"")+" "+((x.toolInfo&&x.toolInfo.model)||"")+" "+itemAssignments(x).map(a=>CATS[a.cat]+(a.sub?" / "+a.sub:"")+(a.sub2?" / "+a.sub2:"")).join(" ")+" "+(Array.isArray(x.equivalents)?x.equivalents.map(id=>find(id)).filter(Boolean).map(z=>z.name+" "+(z.pn||"")).join(" "):"")).toLowerCase();
     if(searchWords.some(w=>!haystack.includes(w)))return false;
-    if(cat===CATS.findIndex(c=>c==="Tools")&&toolsFilter!=="all"&&toolRegisterStatus(x)!==toolsFilter)return false;
+    if(cat===toolsCategoryIndex()&&toolsFilter!=="all"&&toolRegisterStatus(x)!==toolsFilter)return false;
     return true;
   }).sort(cmpItems);
   shown=items;
@@ -1487,7 +1488,7 @@ function renderList(){
   <p class="pronly">Stock list as of ${today()}${SUBS[cat]&&sub!=="ALL"?", "+esc(sub==="NONE"?"Others":sub):""}</p>
   <div class="row noprint"><button data-act="sprint">Print stock list</button><button data-act="scsv">Export stock CSV</button><button class="mo" data-act="mkbc">Make barcodes</button><button class="mo" data-act="plabels">Print labels</button><label>Sort <select id="srt"><option value="def"${sortBy==="def"?" selected":""}>Default</option><option value="name"${sortBy==="name"?" selected":""}>Name (A-Z)</option><option value="loc"${sortBy==="loc"?" selected":""}>Location</option><option value="stock"${sortBy==="stock"?" selected":""}>Stock (low to high)</option></select></label></div>
   <div class="noprint mo add-item-form"><div class="add-item-heading"><strong>Add a new item</strong>${cat===-1?`<select id="nc" aria-label="Inventory tab">${CATS.map((c,k)=>isDel(k)?"":`<option value="${k}">${esc(c)}</option>`).join("")}</select>`:""}</div><label>Item<input id="nn" placeholder="Required" aria-label="Item name"></label><label>Brand<input id="nbrand" list="brandOptions" placeholder="Optional" aria-label="Brand"><datalist id="brandOptions">${[...new Set(S.items.map(x=>String(x.brand||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b)).map(x=>`<option value="${esc(x)}"></option>`).join("")}</datalist></label><label>JDE No.<input id="njde" placeholder="Optional" aria-label="JDE number"></label><label>Part No.<input id="np" placeholder="Optional" aria-label="Part number"></label><label>Location<input id="nl" placeholder="Optional" aria-label="Location"></label><label>Unit<input id="nu" placeholder="pcs, set, kg" aria-label="Unit"></label><label>Serial No.<input id="nToolSerial" placeholder="Optional"></label><label>Model No.<input id="nToolModel" placeholder="Optional"></label><label>Barcode<input id="nb" placeholder="Optional" aria-label="Barcode"></label><div class="add-item-inline"><button type="button" data-act="scanadd">Scan barcode</button><label>Opening stock<input id="no" type="number" min="0" placeholder="0" aria-label="Opening stock"></label><label>Date added<input id="nd" type="date" value="${today()}" aria-label="Date added" title="Date added"></label><button class="p add-item-save" data-act="add">Add item</button></div></div>
-  ${cat===CATS.findIndex(c=>c==="Tools")?`<div class="tools-register">
+  ${cat===toolsCategoryIndex()?`<div class="tools-register">
     <div class="tools-register-head"><div><h3>Tool Register</h3><p>Compact photo list · Select once for a quick preview, double-click for full details.</p></div></div>
     <div class="tools-kpis"><div class="tools-kpi"><strong>${items.length}</strong><span>Tools shown</span></div><div class="tools-kpi"><strong>${items.filter(x=>toolRegisterStatus(x)==="available").length}</strong><span>Available</span></div><div class="tools-kpi"><strong>${items.filter(x=>toolRegisterStatus(x)!=="available").length}</strong><span>Issued / unavailable</span></div></div>
     <div class="tools-controls"><input id="tools-search" type="search" value="${esc(q)}" placeholder="Search tool, brand, serial or model number" aria-label="Search tools"><button type="button" class="tools-filter${toolsFilter==="all"?" active":""}" data-tools-filter="all">All</button><button type="button" class="tools-filter${toolsFilter==="available"?" active":""}" data-tools-filter="available">Available</button><button type="button" class="tools-filter${toolsFilter==="issued"?" active":""}" data-tools-filter="issued">Issued</button></div>
