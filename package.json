@@ -1,6 +1,6 @@
 {
   "name": "pioneer-1-warehouse",
-  "version": "1.0.64",
+  "version": "1.0.65",
   "description": "Rig Site Warehouse Inventory desktop application for Windows",
   "main": "electron/main.cjs",
   "private": true,
