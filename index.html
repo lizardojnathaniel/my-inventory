@@ -1149,18 +1149,10 @@ window.selectInventoryItem=function(id){
   render();
 };
 
-/* Item activation: wait briefly before opening the side preview, and let a
-   native double-click/double-tap cancel that preview and open full history. */
-let itemTapTimer=null;
-let pendingItemTapId=null;
-function openFullItemHistory(id){
-  if(itemTapTimer)clearTimeout(itemTapTimer);
-  itemTapTimer=null;pendingItemTapId=null;
-  if(!find(id))return;
-  sel=id;detailExpanded=true;armed=null;
-  render();
-  stat("Full item details and transaction history opened.");
-}
+/* Restore the original interaction: a single click selects the item; a
+   rapid second click opens the editable item-details popup with View More Details
+   and the complete transaction history. This does not depend on native dblclick. */
+let lastItemTap={id:null,at:0,timer:null};
 document.addEventListener("click",e=>{
   const row=e.target instanceof Element ? e.target.closest("#list tr[data-item]") : null;
   if(!row)return;
@@ -1168,20 +1160,24 @@ document.addEventListener("click",e=>{
   e.preventDefault();
   e.stopImmediatePropagation();
   const id=String(row.dataset.item||"");
-  if(itemTapTimer)clearTimeout(itemTapTimer);
-  pendingItemTapId=id;
-  itemTapTimer=setTimeout(()=>{
-    const selectedId=pendingItemTapId;
-    itemTapTimer=null;pendingItemTapId=null;
-    if(selectedId)window.selectInventoryItem(selectedId);
-  },600);
-},true);
-document.addEventListener("dblclick",e=>{
-  const row=e.target instanceof Element ? e.target.closest("#list tr[data-item]") : null;
-  if(!row)return;
-  e.preventDefault();
-  e.stopImmediatePropagation();
-  openFullItemHistory(String(row.dataset.item||""));
+  const now=Date.now();
+  const isDouble=lastItemTap.id===id && now-lastItemTap.at<=650;
+  if(isDouble){
+    if(lastItemTap.timer)clearTimeout(lastItemTap.timer);
+    lastItemTap={id:null,at:0,timer:null};
+    sel=id;
+    detailExpanded=true;
+    armed=null;
+    renderDet();
+    stat("Item details and transaction history opened.");
+    return;
+  }
+  if(lastItemTap.timer)clearTimeout(lastItemTap.timer);
+  lastItemTap={id,at:now,timer:setTimeout(()=>{
+    if(lastItemTap.id!==id)return;
+    lastItemTap={id:null,at:0,timer:null};
+    window.selectInventoryItem(id);
+  },680)};
 },true);
 /* Visible action feedback: validation errors must not be hidden in the connection tooltip. */
 let actionFeedbackTimer=null;
@@ -1490,7 +1486,7 @@ function stockControlsHtml(i){
 }
 function renderDet(){
   const i=find(sel);
-  $("det").classList.toggle("item-detail-open",!!i&&detailExpanded&&(cat===-1||assignedToTab(i,cat)));
+  $("det").classList.toggle("item-detail-open",!!i&&detailExpanded);
   if(!i){$("det").innerHTML=`<h2>Item history</h2><p class="mu">Click an item to see its stock in, stock out and who withdrew it.</p>`;return}
   if(!detailExpanded){
     const recent=[...(i.tx||[])].sort((a,b)=>String(b.d||"").localeCompare(String(a.d||""))).slice(0,2);
