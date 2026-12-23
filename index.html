@@ -1410,21 +1410,24 @@ document.addEventListener("click",async e=>{
   const act=action.dataset.act;
   if(act==="settoolstatus"){if(role!=="master"||fileView){stat("Only an Administrator can update tool condition.");return}const item=find(sel),value=action.dataset.status;if(!item||!["New","Good","Defective"].includes(value))return;if(item.toolStatus==="Issued"||item.toolStatus==="Borrowed"){stat("Return the tool before changing its condition.");return}item.toolStatus=value;item.toolCondition=value;save();render();renderDet();stat("Tool condition updated to "+value+".");return}
   if(act==="toolform"){if(role!=="master"||fileView){stat("Tool movement forms can be created only by an Administrator.");return}const type=action.dataset.toolType;if(!["issue","borrow","return"].includes(type))return;toolReturnPhotoFile=null;toolFormMode={itemId:String(sel),type};renderDet();return}
+  if(act==="edittoolrecord"){if(role!=="master"||fileView){stat("Only an Administrator can edit saved tool movement forms.");return}const item=find(sel),record=item&&Array.isArray(item.toolMovements)?item.toolMovements.find(r=>String(r.id)===String(action.dataset.toolRecord)):null;if(!record)return;toolReturnPhotoFile=null;toolFormMode={itemId:String(item.id),type:record.type,recordId:String(record.id)};renderDet();return}
+  if(act==="deletetoolrecord"){if(role!=="master"||fileView){stat("Only an Administrator can delete saved tool movement forms.");return}const item=find(sel),record=item&&Array.isArray(item.toolMovements)?item.toolMovements.find(r=>String(r.id)===String(action.dataset.toolRecord)):null;if(!item||!record)return;if(!confirm("Delete saved "+({issue:"Tool Issue",borrow:"Tool Borrowing",return:"Tool Return"}[record.type]||"Tool Movement")+" Form "+record.id+"? This cannot be undone."))return;item.toolMovements=item.toolMovements.filter(r=>String(r.id)!==String(record.id));if(focusedToolRecordId===String(record.id))focusedToolRecordId=null;save();render();renderDet();stat("Saved movement form deleted.");return}
   if(act==="canceltoolmovement"){toolFormMode=null;toolReturnPhotoFile=null;renderDet();return}
   if(act==="savetoolmovement"){
     if(role!=="master"||fileView){stat("Only an Administrator can save tool movement forms.");return}
-    const item=find(sel),type=action.dataset.toolType;if(!item||!["issue","borrow","return"].includes(type))return;
+    const item=find(sel),type=toolFormMode&&toolFormMode.type;if(!item||!["issue","borrow","return"].includes(type)||!toolFormMode||toolFormMode.itemId!==String(item.id))return;
+    const editingId=toolFormMode.recordId||"",existing=editingId?(Array.isArray(item.toolMovements)?item.toolMovements.find(r=>String(r.id)===editingId):null):null;if(editingId&&!existing){stat("This saved form could not be found. Refresh the item and try again.");return}
     const person=($("tool-move-person")?.value||"").trim(),date=$("tool-move-date")?.value||"";
     if(!person){stat("Enter the person's name before saving the form.");$("tool-move-person")?.focus();return}
     if(!date){stat("Choose the movement date.");$("tool-move-date")?.focus();return}
-    let returnPhotoUrl="";if(type==="return"&&toolReturnPhotoFile){try{returnPhotoUrl=await uploadToolReturnPhoto(toolReturnPhotoFile)}catch(uploadError){stat("Return photo upload failed: "+(uploadError&&uploadError.message||"Please try again, or remove the optional photo and save the form."));return}}
-    const prefix={issue:"TI",borrow:"TB",return:"TR"}[type];const record={id:prefix+"-"+new Date().getFullYear()+"-"+Date.now().toString(36).toUpperCase()+"-"+uid().toUpperCase(),type,person,date,due:$("tool-move-due")?.value||"",previous:$("tool-move-previous")?.value.trim()||"",condition:$("tool-move-condition")?.value||"",remarks:$("tool-move-remarks")?.value.trim()||"",defects:$("tool-move-defects")?.value.trim()||"",returnPhotoUrl,createdAt:new Date().toISOString()};
+    let returnPhotoUrl=existing?.returnPhotoUrl||"";if(type==="return"&&toolReturnPhotoFile){try{returnPhotoUrl=await uploadToolReturnPhoto(toolReturnPhotoFile)}catch(uploadError){stat("Return photo upload failed: "+(uploadError&&uploadError.message||"Please try again, or remove the optional photo and save the form."));return}}
+    const prefix={issue:"TI",borrow:"TB",return:"TR"}[type];const record={id:existing?existing.id:prefix+"-"+new Date().getFullYear()+"-"+Date.now().toString(36).toUpperCase()+"-"+uid().toUpperCase(),type,person,date,due:$("tool-move-due")?.value||"",previous:$("tool-move-previous")?.value.trim()||"",condition:$("tool-move-condition")?.value||"",remarks:$("tool-move-remarks")?.value.trim()||"",defects:$("tool-move-defects")?.value.trim()||"",returnPhotoUrl,createdAt:existing?.createdAt||new Date().toISOString(),updatedAt:existing?new Date().toISOString():undefined};
     item.toolMovements=Array.isArray(item.toolMovements)?item.toolMovements:[];
-    item.toolMovements.push(record);
+    if(existing){const idx=item.toolMovements.findIndex(r=>String(r.id)===editingId);if(idx>=0)item.toolMovements[idx]=record}else item.toolMovements.push(record);
     if(type==="issue")item.toolStatus="Issued";
     else if(type==="borrow")item.toolStatus="Borrowed";
     else {item.toolStatus="Returned";item.toolCondition=record.condition||"Needs Inspection";}
-    toolFormMode=null;toolReturnPhotoFile=null;save();render();renderDet();stat((type==="issue"?"Issue":type==="borrow"?"Borrowing":"Return")+" form saved. You can now print it for signatures.");return;
+    toolFormMode=null;toolReturnPhotoFile=null;save();render();renderDet();stat((type==="issue"?"Issue":type==="borrow"?"Borrowing":"Return")+(existing?" form updated.":" form saved.")+" You can print it for signatures.");return;
   }
   if(act==="printtoolrecord"){
     const item=find(sel),record=item&&Array.isArray(item.toolMovements)?item.toolMovements.find(r=>String(r.id)===String(action.dataset.toolRecord)):null;
