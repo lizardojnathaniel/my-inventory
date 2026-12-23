@@ -1247,20 +1247,20 @@ document.addEventListener("click",e=>{
   try{
     if(role!=="master"||fileView){stat("Stock entries can only be saved in the Administrator.");return}
     const item=find(sel);if(!item){stat("Select an item first.");return}
-    const type=field("t")?.value==="OUT"?"OUT":"IN";
-    const raw=field("q")?.value;
+    const type=field("tt")?.value==="OUT"?"OUT":"IN";
+    const raw=field("tq")?.value;
     const qty=Number(raw);
-    const date=field("d")?.value||today();
-    const who=isToolsEndUse(item)?(type==="OUT"?((field("issued")?.value||"").trim()||(field("borrowed")?.value||"").trim()):((field("returned")?.value||"").trim()||(field("borrowed")?.value||"").trim()||(field("issued")?.value||"").trim())):(field("w")?.value||"").trim();
-    const issuedTo=isToolsEndUse(item)?(field("issued")?.value||"").trim():"";
-    const borrowedBy=isToolsEndUse(item)?(field("borrowed")?.value||"").trim():"";
-    const returnedBy=isToolsEndUse(item)?(field("returned")?.value||"").trim():"";
-    const note=(field("n")?.value||"").trim();
+    const date=field("td")?.value||today();
+    const who=isToolsEndUse(item)?(type==="OUT"?((field("tissued")?.value||"").trim()||(field("tborrowed")?.value||"").trim()):((field("treturned")?.value||"").trim()||(field("tborrowed")?.value||"").trim()||(field("tissued")?.value||"").trim())):(field("tw")?.value||"").trim();
+    const issuedTo=isToolsEndUse(item)?(field("tissued")?.value||"").trim():"";
+    const borrowedBy=isToolsEndUse(item)?(field("tborrowed")?.value||"").trim():"";
+    const returnedBy=isToolsEndUse(item)?(field("treturned")?.value||"").trim():"";
+    const note=(field("tn")?.value||"").trim();
     if(!raw||!Number.isFinite(qty)||!Number.isInteger(qty)||qty<1){
-      showError("Enter a whole-number quantity greater than zero.");stat("Enter a valid quantity.");field("q")?.focus();return;
+      showError("Enter a whole-number quantity greater than zero.");stat("Enter a valid quantity.");field("tq")?.focus();return;
     }
     if(type==="OUT"&&qty>bal(item)){
-      showError("Not enough stock. Current balance: "+bal(item)+".");stat("Stock out quantity exceeds the available balance.");field("q")?.focus();return;
+      showError("Not enough stock. Current balance: "+bal(item)+".");stat("Stock out quantity exceeds the available balance.");field("tq")?.focus();return;
     }
     if(!date){showError("Choose a transaction date.");stat("Choose a date.");return}
     item.tx=Array.isArray(item.tx)?item.tx:[];
