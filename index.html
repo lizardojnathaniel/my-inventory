@@ -1382,7 +1382,8 @@ document.addEventListener("click",e=>{
      if(bal(item)<=0)item.availabilityStatus=$("availabilityStatus")?.value||"";
      save();render();stat("Stock status and low-stock trigger saved for "+item.name+".");return;
    }
-   if(act==="showfullhistory"){detailExpanded=true;renderDet();return}
+   if(act==="opendetails"){openItemDetailsPopup(sel);return}
+  if(act==="showfullhistory"){detailExpanded=true;renderDet();return}
   if(act==="dtl"){dv=!dv;renderDet();stat(dv?"More item details shown.":"More item details hidden.");return}
   if(act==="mkbc"){mkBarcodes();return}
   if(act==="plabels"){printLabels(shown);return}
@@ -1461,20 +1462,9 @@ function renderDet(){
   modal.setAttribute("aria-hidden",detailExpanded?"false":"true");
   if(!detailExpanded){
     const recent=[...(i.tx||[])].sort((a,b)=>String(b.d||"").localeCompare(String(a.d||""))).slice(0,2);
-    const txHtml=recent.length?`<div class="history-preview-list">${recent.map(t=>`<div class="history-preview-row"><span class="history-preview-type ${t.type==="IN"?"in":"out"}">${t.type==="IN"?"Stock in":"Stock out"}</span><strong>${t.type==="IN"?"+":"−"}${esc(t.q)} ${esc(unitFor(t.q,i.unit))}</strong><span class="mu">${esc(t.d||"—")}</span>${t.w?`<span class="mu">${esc(t.w)}</span>`:""}</div>`).join("")}</div>`:`<p class="mu">No transactions recorded for this item yet.</p>`;
-    $("det").innerHTML=`<h2>${esc(i.name)}</h2><p class="mu">${[i.pn?"P/N "+i.pn:"",i.loc?"Location: "+i.loc:"",i.brand?"Brand: "+i.brand:""].filter(Boolean).map(esc).join(" · ")||"Item overview"}</p><div class="big">${bal(i)} <span class="mu" style="font-size:15px;font-weight:400">${esc(unitFor(bal(i),i.unit))} in stock</span></div>
-   <div class="noprint mo quick-stock-entry" style="margin:12px 0">
-     <button type="button" class="p" data-act="togglequickstock" aria-expanded="false" aria-controls="quickStockForm" style="width:100%">＋ Quick Stock Movement</button>
-     <div id="quickStockForm" hidden style="margin-top:10px;padding:12px;border:1px solid var(--bd);border-radius:10px">
-       <div class="row" style="align-items:center;justify-content:space-between;margin-bottom:8px"><h3 style="margin:0">Quick stock movement</h3><button type="button" data-act="closequickstock" aria-label="Close quick stock movement">Close ×</button></div>
-       <div class="row" style="gap:7px;align-items:end"><label style="flex:1 1 100px">Action<select id="tt" aria-label="Stock movement type"><option value="OUT">Quick withdraw</option><option value="IN">Stock in</option></select></label><label style="flex:1 1 75px">Quantity<input id="tq" type="number" min="1" step="1" placeholder="Qty" aria-label="Quantity"></label></div>
-       <div class="row" style="gap:7px"><label style="flex:1 1 120px">Date<input id="td" type="date" value="${today()}" aria-label="Transaction date"></label>${isToolsEndUse(i)?"":`<label style="flex:1 1 120px">Responsible person<input id="tw" placeholder="Name" aria-label="Responsible person"></label>`}</div>
-       ${isToolsEndUse(i)?`<div class="row" style="gap:7px;margin-top:7px"><label style="flex:1 1 140px">Issued To<input id="tissued" placeholder="Optional"></label><label style="flex:1 1 140px">Borrowed By<input id="tborrowed" placeholder="Optional"></label><label style="flex:1 1 140px">Returned By<input id="treturned" placeholder="Optional"></label></div>`:""}
-       <label style="display:block;margin-top:7px">Remarks<input id="tn" placeholder="Rig, job, PO…" aria-label="Remarks"></label>
-       <button type="button" class="p" data-act="tx" style="width:100%;margin-top:9px">Save stock movement</button><p id="err" class="out" role="alert"></p>
-     </div>
-   </div>
-   ${stockControlsHtml(i)}<div class="item-remarks" style="margin:12px 0;padding:${String(i.remark||"").trim()?"10px":"0"};border:${String(i.remark||"").trim()?"1px solid var(--bd)":"0"};border-radius:10px"><strong>Item remarks</strong>${String(i.remark||"").trim()?`<p style="margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere">${esc(i.remark)}</p>`:`<p class="mu" style="margin:5px 0">No item remarks added.</p>`}<div class="noprint mo" style="display:flex;flex-wrap:wrap;gap:7px;margin-top:7px"><button type="button" data-act="openitemremarks">${String(i.remark||"").trim()?"Edit remarks":"＋ Add remarks"}</button>${String(i.remark||"").trim()?`<button type="button" data-act="deleteitemremarks">Delete remarks</button>`:""}</div><div id="itemRemarksEditor" class="noprint mo" hidden style="margin-top:8px"><textarea id="itemRemarksText" rows="3" maxlength="2000" placeholder="Write remarks about this item…" style="width:100%;min-height:75px;padding:9px;border:1px solid var(--bd);border-radius:8px;font:inherit;resize:vertical">${esc(i.remark||"")}</textarea><div style="display:flex;flex-wrap:wrap;gap:7px;margin-top:7px"><button type="button" class="p" data-act="saveitemremarks">Save remarks</button><button type="button" data-act="cancelitemremarks">Cancel</button></div></div></div><h3 style="margin:18px 0 8px">Recent activity</h3>${txHtml}<p class="mu" style="margin-top:14px">Double-tap this item in the list to view its full stock history.</p>`;
+    const txHtml=recent.length?recent.map(t=>"<div class=\"history-preview-row\"><span class=\"history-preview-type "+(t.type==="IN"?"in":"out")+"\">"+(t.type==="IN"?"Stock in":"Stock out")+"</span><strong>"+(t.type==="IN"?"+":"−")+esc(t.q)+" "+esc(unitFor(t.q,i.unit))+"</strong><span class=\"mu\">"+esc(t.d||"—")+"</span>"+(t.w?"<span class=\"mu\">"+esc(t.w)+"</span>":"")+"</div>").join(""):"<p class=\"mu\">No transactions recorded for this item yet.</p>";
+    const meta=[i.pn?"P/N "+i.pn:"",i.loc?"Location: "+i.loc:"",i.brand?"Brand: "+i.brand:""].filter(Boolean).map(esc).join(" · ")||"Item overview";
+    preview.innerHTML="<h2>"+esc(i.name)+"</h2><p class=\"mu\">"+meta+"</p><div class=\"big\">"+bal(i)+" <span class=\"mu\" style=\"font-size:15px;font-weight:400\">"+esc(unitFor(bal(i),i.unit))+" in stock</span></div><h3 style=\"margin:18px 0 8px\">Recent activity</h3>"+(recent.length?"<div class=\"history-preview-list\">"+txHtml+"</div>":txHtml)+"<button type=\"button\" class=\"p\" data-act=\"opendetails\" style=\"width:100%;margin-top:12px\">View / Edit Details</button>";
     return;
   }
   let run=0;
