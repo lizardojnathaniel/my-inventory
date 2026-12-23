@@ -1173,18 +1173,24 @@ function openItemDetailsPopup(id){
   stat("Item details opened. You can edit the item and view its transaction history.");
 }
 
-/* Handle the double-click on the second click itself. This is more reliable
-   in Electron than waiting for a separate native dblclick event, especially
-   when the first click updates the adjacent details pane. */
+/* Reliable double-click recognition for Electron and browser builds.
+   Do not depend on MouseEvent.detail: Electron can report 1 for both clicks
+   when the first click updates the adjacent detail pane. Match two clicks on
+   the same item row within the system double-click interval instead. */
+let lastItemRowClick={id:null,at:0};
 document.addEventListener("click",e=>{
   const row=e.target instanceof Element ? e.target.closest("#list tr[data-item]") : null;
   if(!row)return;
   e.preventDefault();
   e.stopImmediatePropagation();
-  if(e.detail>=2){
-    openItemDetailsPopup(row.dataset.item);
+  const id=String(row.dataset.item||"");
+  const now=Date.now();
+  const isDouble=!!id&&lastItemRowClick.id===id&&(now-lastItemRowClick.at)<=650;
+  lastItemRowClick={id:isDouble?null:id,at:isDouble?0:now};
+  if(isDouble){
+    openItemDetailsPopup(id);
   }else{
-    setSelectedItem(row.dataset.item);
+    setSelectedItem(id);
   }
 },true);
 
