@@ -1149,18 +1149,19 @@ window.selectInventoryItem=function(id){
   render();
 };
 
-/* Delay the single-tap side panel briefly so the row stays in place long enough
-   for a second tap. A quick second tap opens the full item details/history directly. */
+/* Reliable two-tap activation:
+   Keep the row untouched for the full double-tap window. Only show the side
+   preview after the window expires; a second tap opens full details/history. */
 let lastItemTap={id:null,at:0,timer:null};
 document.addEventListener("click",e=>{
-  const row=e.target instanceof Element ? e.target.closest("tr[data-item]") : null;
+  const row=e.target instanceof Element ? e.target.closest("#list tr[data-item]") : null;
   if(!row)return;
   e.__inventoryRowClick=true;
   e.preventDefault();
+  e.stopImmediatePropagation();
   const id=String(row.dataset.item||"");
   const now=Date.now();
-  const doubleTap=lastItemTap.id===id&&(now-lastItemTap.at)<=700;
-  if(doubleTap){
+  if(lastItemTap.id===id && now-lastItemTap.at<=900){
     if(lastItemTap.timer)clearTimeout(lastItemTap.timer);
     lastItemTap={id:null,at:0,timer:null};
     sel=id;
@@ -1175,7 +1176,7 @@ document.addEventListener("click",e=>{
     if(lastItemTap.id!==id)return;
     lastItemTap={id:null,at:0,timer:null};
     window.selectInventoryItem(id);
-  },320)};
+  },950)};
 },true);
 
 /* Visible action feedback: validation errors must not be hidden in the connection tooltip. */
