@@ -796,6 +796,17 @@ header .nav-menu-panel #desktop-update-button[hidden]{display:none!important}
 
 
 
+/* Clean, aligned Add Item form: identification fields stay alongside the normal item fields. */
+.add-item-form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 12px;margin:0 0 12px;padding:14px;border:1px solid var(--bd);border-radius:10px;background:var(--sf)}
+.add-item-heading{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:8px;border-bottom:1px solid var(--bd)}
+.add-item-heading strong{font-size:15px}
+.add-item-form>label,.add-item-inline>label{display:flex;flex-direction:column;align-items:stretch;gap:5px;min-width:0;color:var(--mu);font-size:12px;font-weight:650}
+.add-item-form input,.add-item-heading select,.add-item-inline input{width:100%;min-width:0;min-height:40px;font-size:14px}
+.add-item-inline{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(120px,1fr) minmax(150px,1fr) auto;align-items:end;gap:10px}
+.add-item-inline button{min-height:40px;white-space:nowrap}
+.add-item-inline .add-item-save{min-width:110px}
+@media(max-width:900px){.add-item-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.add-item-form{grid-template-columns:1fr 1fr;padding:11px;gap:9px}.add-item-heading,.add-item-inline{grid-column:1/-1}.add-item-inline{grid-template-columns:1fr 1fr}.add-item-inline>button:first-child{grid-column:1/-1}.add-item-inline .add-item-save{grid-column:1/-1;width:100%}}
 </style><link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="pioneer1-mark.svg?v=20261214">
 <link rel="apple-touch-icon" href="icon-192.png?v=6">
@@ -1457,23 +1468,11 @@ function renderList(){
   ${SUBS[cat]?subBar():""}
   <p class="pronly">Stock list as of ${today()}${SUBS[cat]&&sub!=="ALL"?", "+esc(sub==="NONE"?"Others":sub):""}</p>
   <div class="row noprint"><button data-act="sprint">Print stock list</button><button data-act="scsv">Export stock CSV</button><button class="mo" data-act="mkbc">Make barcodes</button><button class="mo" data-act="plabels">Print labels</button><label>Sort <select id="srt"><option value="def"${sortBy==="def"?" selected":""}>Default</option><option value="name"${sortBy==="name"?" selected":""}>Name (A-Z)</option><option value="loc"${sortBy==="loc"?" selected":""}>Location</option><option value="stock"${sortBy==="stock"?" selected":""}>Stock (low to high)</option></select></label></div>
-  <div class="row noprint mo" style="align-items:center"><strong style="flex:1 1 100%">Add a new item</strong>${cat===-1?`<select id="nc" aria-label="Inventory tab">${CATS.map((c,k)=>isDel(k)?"":`<option value="${k}">${esc(c)}</option>`).join("")}</select>`:""}<input id="nn" placeholder="New item name" aria-label="Item name"><input id="nbrand" list="brandOptions" placeholder="Brand (optional)" aria-label="Brand"><datalist id="brandOptions">${[...new Set(S.items.map(x=>String(x.brand||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b)).map(x=>`<option value="${esc(x)}"></option>`).join("")}</datalist><input id="njde" placeholder="JDE number (optional)" aria-label="JDE number"><input id="nu" placeholder="Unit (pcs, set…)" aria-label="Unit"><input id="np" placeholder="Part no. (optional)" aria-label="Part number"><input id="nl" placeholder="Location (optional)" aria-label="Location"><input id="nb" placeholder="Barcode (optional)" aria-label="Barcode"><button data-act="scanadd">Scan</button><input id="no" type="number" min="0" placeholder="Opening stock" aria-label="Opening stock"><input id="nd" type="date" value="${today()}" aria-label="Date added" title="Date added"><label>Serial No. (optional)<input id="nToolSerial" placeholder="Serial number"></label><label>Model No. (optional)<input id="nToolModel" placeholder="Model number"></label><button class="p" data-act="add">Add item</button></div>
+  <div class="noprint mo add-item-form"><div class="add-item-heading"><strong>Add a new item</strong>${cat===-1?`<select id="nc" aria-label="Inventory tab">${CATS.map((c,k)=>isDel(k)?"":`<option value="${k}">${esc(c)}</option>`).join("")}</select>`:""}</div><label>Item name<input id="nn" placeholder="Enter item name" aria-label="Item name"></label><label>Brand (optional)<input id="nbrand" list="brandOptions" placeholder="Brand" aria-label="Brand"><datalist id="brandOptions">${[...new Set(S.items.map(x=>String(x.brand||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b)).map(x=>`<option value="${esc(x)}"></option>`).join("")}</datalist></label><label>JDE number (optional)<input id="njde" placeholder="JDE number" aria-label="JDE number"></label><label>Part number (optional)<input id="np" placeholder="Part number" aria-label="Part number"></label><label>Location (optional)<input id="nl" placeholder="Location" aria-label="Location"></label><label>Unit measure<input id="nu" placeholder="e.g. pcs, set, kg" aria-label="Unit"></label><label>Serial No. (optional)<input id="nToolSerial" placeholder="Serial number"></label><label>Model No. (optional)<input id="nToolModel" placeholder="Model number"></label><label>Barcode (optional)<input id="nb" placeholder="Barcode" aria-label="Barcode"></label><div class="add-item-inline"><button type="button" data-act="scanadd">Scan barcode</button><label>Opening stock<input id="no" type="number" min="0" placeholder="0" aria-label="Opening stock"></label><label>Date added<input id="nd" type="date" value="${today()}" aria-label="Date added" title="Date added"></label><button class="p add-item-save" data-act="add">Add item</button></div></div>
   ${items.length?`<div class="scroll"><table><thead><tr><th>Item</th><th class="n">In stock</th></tr></thead><tbody>${items.map((i,ix)=>grpHdr(items,ix)+`<tr class="it${i.id===sel?" sel":""}" tabindex="0" role="button" aria-label="View details for ${esc(i.name)}" data-item="${i.id}"><td>${esc(i.name)}${i.brand?` <span class="mu">Brand: ${esc(i.brand)}</span>`:""}${i.jde?` <span class="mu">JDE: ${esc(i.jde)}</span>`:""}${i.pn?` <span class="mu">P/N ${esc(i.pn)}</span>`:""}${i.loc?` <span class="mu">Loc: ${esc(i.loc)}</span>`:""}${cat===-1?` <span class="mu">${esc(CATS[i.cat])}${i.sub?" / "+esc(i.sub):""}</span>`:""}</td><td class="n">${bal(i)} <span class="mu">${esc(unitFor(bal(i),i.unit))}</span></td></tr>`).join("")}</tbody></table></div>`:`<p class="mu">${q?"No items match your search.":"No items in this tab yet. Add the first item above."}</p>`}`;
 }
 function stockControlsHtml(i){
   return `<div class="noprint mo stock-controls" style="margin:12px 0;padding:12px;border:1px solid var(--bd);border-radius:10px"><h3 style="margin:0 0 8px">Stock status and alert</h3>${bal(i)<=0?`<label style="margin-bottom:8px">Zero-stock status <select id="availabilityStatus"><option value=""${!i.availabilityStatus?" selected":""}>Out of stock</option><option value="FMR Submitted"${i.availabilityStatus==="FMR Submitted"?" selected":""}>FMR Submitted</option><option value="Available in Drilling Yard"${i.availabilityStatus==="Available in Drilling Yard"?" selected":""}>Available in Drilling Yard</option></select></label>`:""}<label>Low-stock trigger quantity <input id="triggerQty" type="number" min="0" step="1" value="${itemTrigger(i)}" style="width:110px"></label><button type="button" class="p" data-act="savestocksettings" style="margin-top:8px">Save status / trigger</button><p class="mu" style="margin:6px 0 0">Low stock is flagged when the balance is at or below this quantity. Zero-stock status does not add stock to the balance.</p></div>`;
-}
-function toolInfoSummaryHtml(i){
-  const serial=String(i.toolInfo?.serial||"").trim();
-  const model=String(i.toolInfo?.model||"").trim();
-  if(!serial&&!model)return "";
-  return `<div class="tool-info-summary" style="margin:12px 0;padding:12px;border:1px solid var(--bd);border-radius:10px;background:var(--ac2)">
-    <h3 style="margin:0 0 8px">Item Identification</h3>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px">
-      ${serial?`<div><span class="mu">Serial No.</span><br><strong style="overflow-wrap:anywhere">${esc(serial)}</strong></div>`:""}
-      ${model?`<div><span class="mu">Model No.</span><br><strong style="overflow-wrap:anywhere">${esc(model)}</strong></div>`:""}
-    </div>
-  </div>`;
 }
 function renderDet(){
   const i=find(sel);
@@ -1482,7 +1481,7 @@ function renderDet(){
   if(!detailExpanded){
     const recent=[...(i.tx||[])].sort((a,b)=>String(b.d||"").localeCompare(String(a.d||""))).slice(0,2);
     const txHtml=recent.length?`<div class="history-preview-list">${recent.map(t=>`<div class="history-preview-row"><span class="history-preview-type ${t.type==="IN"?"in":"out"}">${t.type==="IN"?"Stock in":"Stock out"}</span><strong>${t.type==="IN"?"+":"−"}${esc(t.q)} ${esc(unitFor(t.q,i.unit))}</strong><span class="mu">${esc(t.d||"—")}</span>${t.w?`<span class="mu">${esc(t.w)}</span>`:""}</div>`).join("")}</div>`:`<p class="mu">No transactions recorded for this item yet.</p>`;
-    $("det").innerHTML=`<h2>${esc(i.name)}</h2><p class="mu">${[i.pn?"P/N "+i.pn:"",i.loc?"Location: "+i.loc:"",i.brand?"Brand: "+i.brand:""].filter(Boolean).map(esc).join(" · ")||"Item overview"}</p>${toolInfoSummaryHtml(i)}<div class="big">${bal(i)} <span class="mu" style="font-size:15px;font-weight:400">${esc(unitFor(bal(i),i.unit))} in stock</span></div>
+    $("det").innerHTML=`<h2>${esc(i.name)}</h2><p class="mu">${[i.pn?"P/N "+i.pn:"",i.loc?"Location: "+i.loc:"",i.brand?"Brand: "+i.brand:""].filter(Boolean).map(esc).join(" · ")||"Item overview"}</p><div class="big">${bal(i)} <span class="mu" style="font-size:15px;font-weight:400">${esc(unitFor(bal(i),i.unit))} in stock</span></div>
    <div class="noprint mo quick-stock-entry" style="margin:12px 0">
      <button type="button" class="p" data-act="togglequickstock" aria-expanded="false" aria-controls="quickStockForm" style="width:100%">＋ Quick Stock Movement</button>
      <div id="quickStockForm" hidden style="margin-top:10px;padding:12px;border:1px solid var(--bd);border-radius:10px">
