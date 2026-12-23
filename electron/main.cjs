@@ -189,6 +189,11 @@ function createWindow() {
   });
 
   win.loadURL(APP_URL);
+  // Start the first update check only after the renderer and preload bridge are ready.
+  // This prevents the available-update event from arriving before the UI can receive it.
+  win.webContents.once("did-finish-load", () => {
+    setTimeout(() => checkForUpdates(), 1800);
+  });
   // Never replace the inventory UI with an error page when the network drops.
   // The service worker serves the previously cached app shell and localStorage data.
   win.webContents.on("did-fail-load", (_event, code, description, validatedURL, isMainFrame) => {
@@ -200,7 +205,6 @@ function createWindow() {
 
 app.whenReady().then(() => {
   createWindow();
-  checkForUpdates();
   updateCheckTimer = setInterval(checkForUpdates, 6 * 60 * 60 * 1000);
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
