@@ -1149,10 +1149,25 @@ window.selectInventoryItem=function(id){
   render();
 };
 
-/* Restore the original interaction: a single click selects the item; a
-   rapid second click opens the editable item-details popup with View More Details
-   and the complete transaction history. This does not depend on native dblclick. */
+/* Desktop double-click opens the full editable item-details popup.
+   Keep the side preview delayed long enough that a slower double-click is caught. */
 let lastItemTap={id:null,at:0,timer:null};
+function openItemDetailsPopup(id){
+  const item=find(String(id));
+  if(!item)return;
+  if(lastItemTap.timer)clearTimeout(lastItemTap.timer);
+  lastItemTap={id:null,at:0,timer:null};
+  sel=item.id;
+  detailExpanded=true;
+  armed=null;
+  render();
+  const panel=$("det");
+  if(panel){
+    panel.classList.add("item-detail-open");
+    panel.scrollTop=0;
+  }
+  stat("Item details opened. You can edit the item and view its transaction history.");
+}
 document.addEventListener("click",e=>{
   const row=e.target instanceof Element ? e.target.closest("#list tr[data-item]") : null;
   if(!row)return;
@@ -1161,15 +1176,8 @@ document.addEventListener("click",e=>{
   e.stopImmediatePropagation();
   const id=String(row.dataset.item||"");
   const now=Date.now();
-  const isDouble=lastItemTap.id===id && now-lastItemTap.at<=650;
-  if(isDouble){
-    if(lastItemTap.timer)clearTimeout(lastItemTap.timer);
-    lastItemTap={id:null,at:0,timer:null};
-    sel=id;
-    detailExpanded=true;
-    armed=null;
-    renderDet();
-    stat("Item details and transaction history opened.");
+  if(lastItemTap.id===id && now-lastItemTap.at<=1100){
+    openItemDetailsPopup(id);
     return;
   }
   if(lastItemTap.timer)clearTimeout(lastItemTap.timer);
@@ -1177,7 +1185,15 @@ document.addEventListener("click",e=>{
     if(lastItemTap.id!==id)return;
     lastItemTap={id:null,at:0,timer:null};
     window.selectInventoryItem(id);
-  },680)};
+  },1150)};
+},true);
+/* Native desktop double-click fallback; both paths open the same full popup. */
+document.addEventListener("dblclick",e=>{
+  const row=e.target instanceof Element ? e.target.closest("#list tr[data-item]") : null;
+  if(!row)return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  openItemDetailsPopup(row.dataset.item);
 },true);
 /* Visible action feedback: validation errors must not be hidden in the connection tooltip. */
 let actionFeedbackTimer=null;
