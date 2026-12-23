@@ -790,6 +790,17 @@ header .nav-menu-panel #desktop-update-button[hidden]{display:none!important}
 .add-item-inline .add-item-save{min-width:96px}
 @media(max-width:900px){.add-item-form{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:520px){.add-item-form{grid-template-columns:1fr 1fr;padding:9px;gap:7px}.add-item-heading,.add-item-inline{grid-column:1/-1}.add-item-inline{grid-template-columns:1fr 1fr}.add-item-inline>button:first-child{grid-column:1/-1}.add-item-inline .add-item-save{grid-column:1/-1;width:100%}}
+/* Transaction history: stable column widths and readable spacing; keep wide tables scrollable instead of wrapping labels. */
+#item-details-content .history-scroll{width:100%;max-width:100%;overflow-x:auto!important}
+#item-details-content .history-scroll table{width:100%;min-width:1080px;table-layout:auto;border-collapse:collapse}
+#item-details-content .history-scroll th,#item-details-content .history-scroll td{padding:9px 11px;line-height:1.35;vertical-align:middle;white-space:nowrap;word-break:normal;overflow-wrap:normal}
+#item-details-content .history-scroll th:nth-child(1),#item-details-content .history-scroll td:nth-child(1){min-width:105px}
+#item-details-content .history-scroll th:nth-child(2),#item-details-content .history-scroll td:nth-child(2){min-width:100px}
+#item-details-content .history-scroll th:nth-child(3),#item-details-content .history-scroll td:nth-child(3){min-width:65px;text-align:right}
+#item-details-content .history-scroll th:nth-child(4),#item-details-content .history-scroll td:nth-child(4),#item-details-content .history-scroll th:nth-child(5),#item-details-content .history-scroll td:nth-child(5){min-width:150px}
+#item-details-content .history-scroll th:nth-child(6),#item-details-content .history-scroll td:nth-child(6){min-width:180px;white-space:normal;overflow-wrap:anywhere}
+#item-details-content .history-scroll th:nth-child(7),#item-details-content .history-scroll td:nth-child(7){min-width:85px;text-align:right}
+#item-details-content .history-scroll th:last-child,#item-details-content .history-scroll td:last-child{min-width:48px;text-align:center}
 </style><link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="pioneer1-mark.svg?v=20261214">
 <link rel="apple-touch-icon" href="icon-192.png?v=6">
@@ -1243,6 +1254,8 @@ document.addEventListener("click",e=>{
   e.preventDefault();e.stopImmediatePropagation();
   const quick=!!btn.closest("#det");
   const field=id=>$(quick?("q"+id):id);
+  const typeSelect=$(quick?"qtt":"tt"),partyInput=$(quick?"qtparty":"tparty");
+  if(typeSelect&&partyInput){const syncParty=()=>{const incoming=typeSelect.value!=="OUT";partyInput.placeholder=incoming?"Received From":"Issued To";partyInput.setAttribute("aria-label",incoming?"Received From":"Issued To");};syncParty();typeSelect.addEventListener("change",syncParty,{once:true});}
   const showError=message=>{const box=$(quick?"qerr":"err");if(box)box.textContent=message;};
   try{
     if(role!=="master"||fileView){stat("Stock entries can only be saved in the Administrator.");return}
@@ -1251,10 +1264,9 @@ document.addEventListener("click",e=>{
     const raw=field("tq")?.value;
     const qty=Number(raw);
     const date=field("td")?.value||today();
-    const who=isToolsEndUse(item)?(type==="OUT"?((field("tissued")?.value||"").trim()||(field("tborrowed")?.value||"").trim()):((field("treturned")?.value||"").trim()||(field("tborrowed")?.value||"").trim()||(field("tissued")?.value||"").trim())):(field("tw")?.value||"").trim();
-    const issuedTo=isToolsEndUse(item)?(field("tissued")?.value||"").trim():"";
-    const borrowedBy=isToolsEndUse(item)?(field("tborrowed")?.value||"").trim():"";
-    const returnedBy=isToolsEndUse(item)?(field("treturned")?.value||"").trim():"";
+    const party=(field("tparty")?.value||"").trim();
+    const receivedFrom=type==="IN"?party:"";
+    const issuedTo=type==="OUT"?party:"";
     const note=(field("tn")?.value||"").trim();
     if(!raw||!Number.isFinite(qty)||!Number.isInteger(qty)||qty<1){
       showError("Enter a whole-number quantity greater than zero.");stat("Enter a valid quantity.");field("tq")?.focus();return;
@@ -1264,7 +1276,7 @@ document.addEventListener("click",e=>{
     }
     if(!date){showError("Choose a transaction date.");stat("Choose a date.");return}
     item.tx=Array.isArray(item.tx)?item.tx:[];
-    item.tx.push({id:uid(),type,q:qty,d:date,w:who,n:note,...(isToolsEndUse(item)?{issuedTo,borrowedBy,returnedBy}:{})});
+    item.tx.push({id:uid(),type,q:qty,d:date,receivedFrom,issuedTo,n:note});
     armed=null;save();render();
     stat((type==="IN"?"Stock in":"Stock out")+" saved for "+item.name+".");
   }catch(err){console.error("Stock entry save failed",err);showError("Could not save this entry. Please try again.");stat("Could not save the stock entry.");}
@@ -1461,10 +1473,10 @@ function renderDet(){
   modal.setAttribute("aria-hidden",detailExpanded?"false":"true");
   if(!detailExpanded){
     const recent=[...(i.tx||[])].sort((a,b)=>String(b.d||"").localeCompare(String(a.d||""))).slice(0,2);
-    const txHtml=recent.length?recent.map(t=>"<div class=\"history-preview-row\"><span class=\"history-preview-type "+(t.type==="IN"?"in":"out")+"\">"+(t.type==="IN"?"Stock in":"Stock out")+"</span><strong>"+(t.type==="IN"?"+":"−")+esc(t.q)+" "+esc(unitFor(t.q,i.unit))+"</strong><span class=\"mu\">"+esc(t.d||"—")+"</span>"+(t.w?"<span class=\"mu\">"+esc(t.w)+"</span>":"")+"</div>").join(""):"<p class=\"mu\">No transactions recorded for this item yet.</p>";
+    const txHtml=recent.length?recent.map(t=>"<div class=\"history-preview-row\"><span class=\"history-preview-type "+(t.type==="IN"?"in":"out")+"\">"+(t.type==="IN"?"Stock in":"Stock out")+"</span><strong>"+(t.type==="IN"?"+":"−")+esc(t.q)+" "+esc(unitFor(t.q,i.unit))+"</strong><span class=\"mu\">"+esc(t.d||"—")+"</span>"+((t.type==="IN"?(t.receivedFrom||t.w):(t.issuedTo||""))?"<span class=\"mu\">"+esc(t.type==="IN"?(t.receivedFrom||t.w):t.issuedTo)+"</span>":"")+"</div>").join(""):"<p class=\"mu\">No transactions recorded for this item yet.</p>";
     const meta=[i.pn?"P/N "+i.pn:"",i.loc?"Location: "+i.loc:"",i.brand?"Brand: "+i.brand:""].filter(Boolean).map(esc).join(" · ")||"Item overview";
     const remarks=String(i.remark||"").trim();
-    const quickStock='<div class="noprint mo" data-stock-form="quick" style="margin:14px 0;padding:12px;border:1px solid var(--bd);border-radius:10px"><h3 style="margin:0 0 9px">Stock movement</h3><div class="row" style="margin:0 0 8px;gap:7px"><select id="qtt" aria-label="Stock movement type" style="flex:1 1 100%"><option value="IN">Stock in</option><option value="OUT">Stock out</option></select><input id="qtq" type="number" min="1" step="1" placeholder="Quantity" aria-label="Quantity" style="flex:1 1 100px"><input id="qtd" type="date" value="'+today()+'" aria-label="Date" style="flex:1 1 130px"></div>'+(isToolsEndUse(i)?'<div class="row" style="margin:0 0 8px"><input id="qtissued" placeholder="Issued To (optional)"><input id="qtborrowed" placeholder="Borrowed By (optional)"><input id="qtreturned" placeholder="Returned By (optional)"></div>':'<input id="qtw" placeholder="Responsible person" aria-label="Responsible person" style="width:100%;margin-bottom:8px">')+'<input id="qtn" placeholder="Transaction remarks (optional)" aria-label="Transaction remarks" style="width:100%;margin-bottom:8px"><button type="button" class="p" data-act="tx" style="width:100%">Save stock movement</button><p id="qerr" class="out" role="alert" style="margin:6px 0 0"></p></div>';
+    const quickStock='<div class="noprint mo" data-stock-form="quick" style="margin:14px 0;padding:12px;border:1px solid var(--bd);border-radius:10px"><h3 style="margin:0 0 9px">Stock movement</h3><div class="row" style="margin:0 0 8px;gap:7px"><select id="qtt" aria-label="Stock movement type" style="flex:1 1 100%"><option value="IN">Stock in</option><option value="OUT">Stock out</option></select><input id="qtq" type="number" min="1" step="1" placeholder="Quantity" aria-label="Quantity" style="flex:1 1 100px"><input id="qtd" type="date" value="'+today()+'" aria-label="Date" style="flex:1 1 130px"></div>'+'<input id="qtparty" placeholder="Received From" aria-label="Received From" style="width:100%;margin-bottom:8px">'+'<input id="qtn" placeholder="Transaction remarks (optional)" aria-label="Transaction remarks" style="width:100%;margin-bottom:8px"><button type="button" class="p" data-act="tx" style="width:100%">Save stock movement</button><p id="qerr" class="out" role="alert" style="margin:6px 0 0"></p></div>';
     preview.innerHTML="<h2>"+esc(i.name)+"</h2><p class=\"mu\">"+meta+"</p><div class=\"big\">"+bal(i)+" <span class=\"mu\" style=\"font-size:15px;font-weight:400\">"+esc(unitFor(bal(i),i.unit))+" in stock</span></div>"+(remarks?'<div style="margin:0 0 12px;padding:10px 12px;border:1px solid var(--bd);border-radius:9px;background:var(--ac2)"><strong>Remarks</strong><p style="margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere">'+esc(remarks)+'</p></div>':'<p class="mu" style="margin:0 0 12px">No item remarks recorded.</p>')+quickStock+'<h3 style="margin:16px 0 8px">Recent activity</h3>'+(recent.length?'<div class="history-preview-list">'+txHtml+'</div>':txHtml)+'<p class="mu" style="margin-top:14px;font-size:13px;text-align:center">Double-click the item to see full details.</p>';
     return;
   }
@@ -1512,8 +1524,8 @@ function renderDet(){
    <select id="tt" aria-label="Type"><option value="IN">Stock in</option><option value="OUT">Stock out</option></select>
    <input id="tq" type="number" min="1" placeholder="Qty" aria-label="Quantity">
    <input id="td" type="date" value="${today()}" aria-label="Date">
-   ${isToolsEndUse(i)?"":`<input id="tw" placeholder="Responsible person" aria-label="Responsible person">`}
-   ${isToolsEndUse(i)?`<input id="tissued" placeholder="Issued To (optional)" aria-label="Issued To"><input id="tborrowed" placeholder="Borrowed By (optional)" aria-label="Borrowed By"><input id="treturned" placeholder="Returned By (optional)" aria-label="Returned By">`:""}
+   <input id="tparty" placeholder="Received From" aria-label="Received From">
+
    <input id="tn" placeholder="Remarks (rig, job, PO…)" aria-label="Remarks">
    <button class="p" data-act="tx">Save entry</button></div>
   <p id="err" class="out noprint" role="alert"></p>
@@ -1521,7 +1533,7 @@ function renderDet(){
   <div class="row noprint"><label>History from <input id="hf" type="date" value="${hf}"></label><label>to <input id="ht" type="date" value="${ht}"></label><button data-act="hclr">Show all dates</button><button data-act="hprint">Print history</button><button class="mo" data-act="plabel">Print label</button><button data-act="dtl">${dv?"Hide details":"View more details"}</button></div>
   <p class="mu">${rows.length} entries shown: ${rows.filter(t=>t.type==="IN").reduce((a,t)=>a+t.q,0)} ${esc(unitFor(rows.filter(t=>t.type==="IN").reduce((a,t)=>a+t.q,0),i.unit))} in, ${rows.filter(t=>t.type==="OUT").reduce((a,t)=>a+t.q,0)} ${esc(unitFor(rows.filter(t=>t.type==="OUT").reduce((a,t)=>a+t.q,0),i.unit))} out</p>
   ${dv?detHtml(i,rows):""}
-  ${rows.length?`<div class="scroll history-scroll"><table><thead><tr><th>Date</th><th>Type</th><th class="n">Qty</th><th>Accountable person (auto)</th><th>Issued To</th><th>Borrowed By</th><th>Returned By</th><th>Remarks</th><th class="n">Balance</th><th></th></tr></thead><tbody>${rows.map(t=>`<tr><td>${esc(t.d)}</td><td class="${t.type==="IN"?"in":"out"}">${t.type==="IN"?"Stock in":"Stock out"}</td><td class="n">${t.q}</td><td>${esc(t.w)}</td><td>${esc(t.issuedTo||"")}</td><td>${esc(t.borrowedBy||"")}</td><td>${esc(t.returnedBy||"")}</td><td>${esc(t.n)}</td><td class="n">${t.b}</td><td><button class="x noprint mo" data-del="${t.id}" aria-label="Delete entry">${armed===t.id?"Sure?":"✕"}</button></td></tr>`).join("")}</tbody></table></div>`:`<p class="mu">No history yet. Record the first stock in above.</p>`}
+  ${rows.length?`<div class="scroll history-scroll"><table><thead><tr><th>Date</th><th>Type</th><th class="n">Qty</th><th>Received From</th><th>Issued To</th><th>Remarks</th><th class="n">Balance</th><th></th></tr></thead><tbody>${rows.map(t=>`<tr><td>${esc(t.d)}</td><td class="${t.type==="IN"?"in":"out"}">${t.type==="IN"?"Stock in":"Stock out"}</td><td class="n">${t.q}</td><td>${esc(t.type==="IN"?(t.receivedFrom||t.w||""):"")}</td><td>${esc(t.type==="OUT"?(t.issuedTo||""):"")}</td><td>${esc(t.n)}</td><td class="n">${t.b}</td><td><button class="x noprint mo" data-del="${t.id}" aria-label="Delete entry">${armed===t.id?"Sure?":"✕"}</button></td></tr>`).join("")}</tbody></table></div>`:`<p class="mu">No history yet. Record the first stock in above.</p>`}
   <p class="noprint mo"><button data-act="rm">${armed==="item"?"Sure? Delete item and history":"Delete item"}</button></p>`;
 }
 
@@ -1718,7 +1730,7 @@ $("xex").onclick=()=>{
   const items=[...S.items].sort((a,b)=>a.cat-b.cat||a.name.localeCompare(b.name));
   const I=[["END USE","Section","Item","Brand","JDE No.","Part No.","Location","Unit","Current Stock"]];
   items.forEach(i=>I.push([CATS[i.cat]||"",i.sub||"",i.name,i.brand||"",i.jde||"",i.pn||"",i.loc||"",i.unit||"pcs",bal(i)]));
-  const T=[["END USE","Section","Item","Part No.","Date","Type","Qty In","Qty Out","Balance After Transaction","Unit","Accountable person (auto)","Issued To","Borrowed By","Returned By","Remarks"]];
+  const T=[["END USE","Section","Item","Part No.","Date","Type","Qty In","Qty Out","Balance After Transaction","Unit","Received From","Issued To","Remarks"]];
   items.forEach(i=>{
     const tx=[...(i.tx||[])].map((t,n)=>({...t,_order:n})).sort((a,b)=>String(a.d||"").localeCompare(String(b.d||""))||a._order-b._order);
     const net=tx.reduce((sum,t)=>sum+(t.type==="IN"?1:-1)*(Number(t.q)||0),0);
@@ -1726,10 +1738,10 @@ $("xex").onclick=()=>{
     tx.forEach(t=>{
       const qty=Number(t.q)||0;
       running+=(t.type==="IN"?qty:-qty);
-      T.push([CATS[i.cat]||"",i.sub||"",i.name,i.pn||"",t.d,t.type==="IN"?"Stock in":"Stock out",t.type==="IN"?qty:"",t.type==="IN"?"":qty,running,i.unit||"pcs",t.w||"",t.issuedTo||"",t.borrowedBy||"",t.returnedBy||"",t.n||""]);
+      T.push([CATS[i.cat]||"",i.sub||"",i.name,i.pn||"",t.d,t.type==="IN"?"Stock in":"Stock out",t.type==="IN"?qty:"",t.type==="IN"?"":qty,running,i.unit||"pcs",t.type==="IN"?(t.receivedFrom||t.w||""):"",t.type==="OUT"?(t.issuedTo||""):"",t.n||""]);
     });
   });
-  saveAs(makeXlsx([["Items",I,[22,20,36,22,14,20,22,12,16],"items"],["Transactions",T,[18,16,32,18,13,13,11,11,20,10,22,22,22,22,36],"transactions"]]),"Pioneer-1-Warehouse-Inventory.xlsx","rig-excel","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",".xlsx");
+  saveAs(makeXlsx([["Items",I,[22,20,36,22,14,20,22,12,16],"items"],["Transactions",T,[18,16,32,18,13,13,11,11,20,10,24,24,36],"transactions"]]),"Pioneer-1-Warehouse-Inventory.xlsx","rig-excel","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",".xlsx");
 };
 async function parseX(buf){
   const sheets=await readWorkbook(buf);
@@ -2005,8 +2017,8 @@ function renderRep(){
   $("rprint").onclick=()=>openMobilePrint("rep","Pioneer 1 - Transaction Report");
   $("rcsv").onclick=()=>{
     const c=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';
-    const L=[["Date","END USE","Item","Part No","Location","Type","Qty","Accountable person (auto)","Issued To","Borrowed By","Returned By","Remarks","Remaining"].map(c).join(",")];
-    repRows().forEach(t=>L.push([t.d,t.c,t.i,t.p,t.l,t.type,t.q,t.w,t.issuedTo||"",t.borrowedBy||"",t.returnedBy||"",t.n,t.b].map(c).join(",")));
+    const L=[["Date","END USE","Item","Part No","Location","Type","Qty","Received From","Issued To","Remarks","Remaining"].map(c).join(",")];
+    repRows().forEach(t=>L.push([t.d,t.c,t.i,t.p,t.l,t.type,t.q,t.type==="IN"?(t.receivedFrom||t.w||""):"",t.type==="OUT"?(t.issuedTo||""):"",t.n,t.b].map(c).join(",")));
     dl("transactions-"+rf+"_to_"+rt+".csv",L.join("\n"),"text/csv")};
 }
 document.addEventListener("change",e=>{const id=e.target.id;if((e.target.dataset.newassign!==undefined||e.target.dataset.editassign!==undefined)&&role==="master"){return}if((e.target.dataset.extraCat!==undefined||e.target.dataset.extraSub!==undefined||e.target.dataset.extraSub2!==undefined)&&role==="master"){const i=find(sel),n=+(e.target.dataset.extraCat??e.target.dataset.extraSub??e.target.dataset.extraSub2);if(i&&i.assignments&&i.assignments[n]){if(e.target.dataset.extraCat!==undefined){i.assignments[n].cat=+e.target.value;i.assignments[n].sub="";i.assignments[n].sub2=""}else if(e.target.dataset.extraSub!==undefined){i.assignments[n].sub=e.target.value;i.assignments[n].sub2=""}else{i.assignments[n].sub2=e.target.value}save();renderDet()}return}if((id==="imcat"||id==="is"||id==="is2"||id==="ib"||id==="ijde"||id==="ip"||id==="il"||id==="iu"||id==="ic"||id==="ieq"||id==="iceq"||id==="ieqtext")&&role!=="master")return;if(id==="hf"){hf=e.target.value;renderDet()}else if(id==="ht"){ht=e.target.value;renderDet()}else if(id==="srt"){sortBy=e.target.value;try{localStorage.setItem("rig-inv-sort",sortBy)}catch(x){}renderList()}else if(id==="ic"){const i=find(sel);if(i){const v=e.target.value.trim();if(v&&S.items.some(x=>x.id!==i.id&&x.bc&&x.bc.toLowerCase()===v.toLowerCase())){stat("That barcode is already used by another item.");e.target.value=i.bc||"";return}i.bc=v;save();render()}}else if(id==="il"){const i=find(sel);if(i){i.loc=e.target.value.trim();save();render()}}else if(id==="iu"){const i=find(sel);if(i){i.unit=e.target.value.trim().slice(0,30)||"pcs";save();render()}}else if(id==="ib"){const i=find(sel);if(i){i.brand=e.target.value.trim();save();render()}}else if(id==="ijde"){const i=find(sel);if(i){i.jde=e.target.value.trim();save();render()}}else if(id==="ip"){const i=find(sel);if(i){i.pn=e.target.value.trim();save();render()}}else if(id==="imcat"){const i=find(sel);if(i){const oldA={cat:+i.cat,sub:String(i.sub||""),sub2:String(i.sub2||"")},newA={cat:+e.target.value,sub:"",sub2:""};syncPrimaryAssignment(i,oldA,newA);Object.assign(i,newA);save();render()}}else if(id==="is"){const i=find(sel);if(i){const oldA={cat:+i.cat,sub:String(i.sub||""),sub2:String(i.sub2||"")},newA={cat:+i.cat,sub:e.target.value,sub2:""};syncPrimaryAssignment(i,oldA,newA);Object.assign(i,newA);save();render()}}else if(id==="is2"){const i=find(sel);if(i){const oldA={cat:+i.cat,sub:String(i.sub||""),sub2:String(i.sub2||"")},newA={cat:+i.cat,sub:String(i.sub||""),sub2:e.target.value};syncPrimaryAssignment(i,oldA,newA);Object.assign(i,newA);save();render()}}else if(id==="ieqtext"){const i=find(sel);if(i){const v=e.target.value.trim().toLowerCase();const x=S.items.find(x=>x.id!==i.id&&!equivalentItems(i).some(y=>y.id===x.id)&&[x.name+(x.pn?" — "+x.pn:""),x.pn||""].some(z=>z.toLowerCase()===v));if(x){linkEquivalent(i,x);save();renderDet()}else if(v)stat("Choose an item from the suggestions to link it.")}}else if(id==="ieq"){const i=find(sel);if(i){i.equivalents=Array.from(e.target.selectedOptions).map(o=>o.value).filter(id=>id!==i.id&&!!find(id));save();render()}}else if(id==="iceq"){const i=find(sel);if(i){i.compatibleEquipment=[...new Set(e.target.value.split(",").map(x=>x.trim()).filter(Boolean))];save();render()}}else if(e.target.dataset.pick){const p=e.target.dataset.pick;rsel=e.target.checked?[...rsel,p]:rsel.filter(x=>x!==p);renderRep()}});
