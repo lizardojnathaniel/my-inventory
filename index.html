@@ -1368,7 +1368,7 @@ document.addEventListener("click",e=>{
   if(sectionTab){sub=sectionTab.dataset.sub;sub2="ALL";sel=null;armed=null;render();return}
   const nestedTab=e.target.closest("#list [data-sub2]");
   if(nestedTab){sub2=nestedTab.dataset.sub2;sel=null;armed=null;render();return}
-  const action=e.target.closest("#list [data-act], #item-details-content [data-act]");
+  const action=e.target.closest("#list [data-act], #item-details-content [data-act], #det [data-act="opendetails"]");
   if(!action)return;
   const act=action.dataset.act;
   if(act==="sprint"){openMobilePrint("list","Pioneer 1 - Stock List");return}
