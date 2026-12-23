@@ -41,6 +41,18 @@ self.addEventListener("fetch",event=>{
  const staticExternal=["www.gstatic.com","cdn.jsdelivr.net"].includes(url.hostname);
  if(!local&&!staticExternal)return;
  event.respondWith((async()=>{
+  // Prefer the live app shell whenever online so desktop and browser users
+  // receive navigation updates immediately; retain the cached shell offline.
+  if(request.mode==="navigate"){
+   try{
+    const fresh=await fetch(request,{cache:"no-store"});
+    if(fresh&&(fresh.ok||fresh.type==="opaque"))await (await caches.open(V)).put(new URL("index.html",self.registration.scope).href,fresh.clone());
+    return fresh;
+   }catch(error){
+    const fallback=await caches.match(new URL("index.html",self.registration.scope).href);
+    if(fallback)return fallback;
+   }
+  }
   const cached=await caches.match(request,{ignoreSearch:true});
   if(cached){
    fetch(request).then(response=>{
@@ -53,10 +65,6 @@ self.addEventListener("fetch",event=>{
    if(response&&(response.ok||response.type==="opaque"))caches.open(V).then(cache=>cache.put(request,response.clone()));
    return response;
   }catch(error){
-   if(request.mode==="navigate"){
-    const fallback=await caches.match(new URL("index.html",self.registration.scope).href);
-    if(fallback)return fallback;
-   }
    return new Response("Offline — this resource has not been saved on this device yet.",{status:503,headers:{"Content-Type":"text/plain; charset=utf-8"}});
   }
  })());
