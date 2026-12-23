@@ -80,7 +80,7 @@ tr.it:hover,tr.sel{background:var(--ac2)}
 .photo-upload input{width:100%;margin-top:8px}
 
 /* Dedicated hybrid register for Tools END USE. */
-.tools-register{margin:14px 0 4px}.tools-register-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}.tools-register-head h3{margin:0;font-size:18px}.tools-register-head p{margin:3px 0 0;color:var(--mu);font-size:13px}
+main.tools-mode #dashboard-kpis{display:none!important}.tools-register{margin:14px 0 4px}.tools-register-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}.tools-register-head h3{margin:0;font-size:18px}.tools-register-head p{margin:3px 0 0;color:var(--mu);font-size:13px}
 .tools-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 14px}.tools-kpi{padding:10px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--sf)}.tools-kpi strong{display:block;font-size:21px;font-variant-numeric:tabular-nums}.tools-kpi span{font-size:12px;color:var(--mu)}
 .tools-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}.tools-controls input{flex:1 1 220px;min-width:150px}.tools-filter{border-radius:20px;padding:6px 12px;font-size:13px}.tools-filter.active{background:var(--ac);border-color:var(--ac);color:#fff}
 .tools-list{display:grid;gap:8px}.tool-row{display:flex;align-items:center;gap:12px;padding:10px;border:1px solid var(--bd);border-radius:11px;background:var(--sf);cursor:pointer;min-width:0;transition:border-color .15s,background .15s}.tool-row:hover,.tool-row.sel{border-color:var(--ac);background:var(--ac2)}.tool-thumb{width:62px;height:62px;flex:0 0 62px;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:9px;background:var(--ac2);color:var(--mu);font-size:25px}.tool-thumb img{width:100%;height:100%;object-fit:cover}.tool-main{flex:1;min-width:0}.tool-name{font-weight:750;overflow-wrap:anywhere}.tool-meta{display:flex;gap:5px 12px;flex-wrap:wrap;margin-top:3px;color:var(--mu);font-size:12px}.tool-status{flex:0 0 auto;padding:5px 9px;border-radius:20px;font-size:12px;font-weight:700;white-space:nowrap;background:var(--ac2);color:var(--tx)}.tool-status.available{background:#dcfce7;color:#166534}.tool-status.issued{background:#fef3c7;color:#92400e}.tool-row .tool-chevron{color:var(--mu);flex:0 0 auto}
@@ -1461,6 +1461,7 @@ document.addEventListener("keydown",e=>{
 
 function toolRegisterStatus(item){const tx=Array.isArray(item&&item.tx)?item.tx:[];const latest=[...tx].sort((a,b)=>String(b.d||"").localeCompare(String(a.d||"")))[0];return bal(item)>0?"available":latest&&latest.type==="OUT"?"issued":"unavailable";}
 function renderList(){
+  const toolsMode=cat===CATS.findIndex(c=>c==="Tools");$("mn")?.classList.toggle("tools-mode",toolsMode);
   const searchWords=String(q||"").toLowerCase().trim().split(/[\\s,]+/).filter(Boolean);
   const items=S.items.filter(x=>{
     if(dashboardFilter==="low"&&itemStockState(x)!=="low")return false;
