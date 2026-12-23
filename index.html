@@ -1182,6 +1182,9 @@ document.addEventListener("click",e=>{
   const row=e.target instanceof Element ? e.target.closest("#list tr[data-item]") : null;
   if(!row)return;
   e.preventDefault();
+  /* Mark this event so the document-level outside-click closer does not
+     immediately dismiss the item-details overlay opened by this row click. */
+  e.__inventoryRowClick=true;
   e.stopImmediatePropagation();
   const id=String(row.dataset.item||"");
   const now=Date.now();
@@ -1398,7 +1401,9 @@ document.addEventListener("click",e=>{
 /* Close the item-details overlay when the user clicks outside it. */
 document.addEventListener("click",e=>{
   if(!sel||!$("det")?.classList.contains("item-detail-open"))return;
-  if(e.__inventoryRowClick)return;
+  /* Item-row clicks are used to open the overlay; they are never outside
+     clicks, even when the click handler is delegated at document level. */
+  if(e.__inventoryRowClick||e.target instanceof Element&&e.target.closest("#list tr[data-item]"))return;
   const target=e.target;
   if(!(target instanceof Element))return;
   if(target.closest("#det"))return;
