@@ -1048,7 +1048,7 @@ function tabBar(){
   let rq="";
   if(role==="master"&&REQ.length){const n=REQ.filter(r=>r.status==="pending"||r.status==="preparing"||r.status==="ready").length;rq=`<button class="tab" role="tab" data-reqtab="1">Requests${n?`<span>${n}</span>`:""}</button>`}
   else if(role==="view"&&myIds.length){const n=Object.values(MYREQ).filter(r=>r.status!=="served"&&r.status!=="cancelled"&&r.items.some(x=>x.ready)).length;rq=`<button class="tab" role="tab" data-reqtab="1">My requests${n?`<span>${n} ready</span>`:""}</button>`}
-  return `<button class="tab${cat===-1?" on":""}" role="tab" data-tab="-1">All Items<span>${S.items.length}</span></button>`+orderedCatIndexes().filter(i=>i!==CATS.findIndex(x=>x==="Tools")).map(i=>{const c=CATS[i];return isDel(i)?"":`<button class="tab${i===cat?" on":""}" role="tab" data-tab="${i}">${esc(c)}<span>${S.items.filter(x=>assignedToTab(x,i)).length}</span></button>`}).join("")+rq;
+  return `<button class="tab${cat===-1?" on":""}" role="tab" data-tab="-1">All Items<span>${S.items.length}</span></button>`+orderedCatIndexes().map(i=>{const c=CATS[i],label=c==="Tools"?"Tools END USE":c;return isDel(i)?"":`<button class="tab${i===cat?" on":""}" role="tab" data-tab="${i}">${esc(label)}<span>${S.items.filter(x=>assignedToTab(x,i)).length}</span></button>`}).join("")+rq;
 }
 
 function render(){
@@ -1254,7 +1254,7 @@ document.addEventListener("click",e=>{
     const raw=$("tq")?.value;
     const qty=Number(raw);
     const date=$("td")?.value||today();
-    const who=($("tw")?.value||"").trim();
+    const who=isToolsEndUse(item)?(type==="OUT"?(($("tissued")?.value||"").trim()||($("tborrowed")?.value||"").trim()):(($("treturned")?.value||"").trim()||($("tborrowed")?.value||"").trim()||($("tissued")?.value||"").trim())):($("tw")?.value||"").trim();
     const issuedTo=isToolsEndUse(item)?($("tissued")?.value||"").trim():"";
     const borrowedBy=isToolsEndUse(item)?($("tborrowed")?.value||"").trim():"";
     const returnedBy=isToolsEndUse(item)?($("treturned")?.value||"").trim():"";
@@ -1485,7 +1485,7 @@ function renderDet(){
      <div id="quickStockForm" hidden style="margin-top:10px;padding:12px;border:1px solid var(--bd);border-radius:10px">
        <div class="row" style="align-items:center;justify-content:space-between;margin-bottom:8px"><h3 style="margin:0">Quick stock movement</h3><button type="button" data-act="closequickstock" aria-label="Close quick stock movement">Close ×</button></div>
        <div class="row" style="gap:7px;align-items:end"><label style="flex:1 1 100px">Action<select id="tt" aria-label="Stock movement type"><option value="OUT">Quick withdraw</option><option value="IN">Stock in</option></select></label><label style="flex:1 1 75px">Quantity<input id="tq" type="number" min="1" step="1" placeholder="Qty" aria-label="Quantity"></label></div>
-       <div class="row" style="gap:7px"><label style="flex:1 1 120px">Date<input id="td" type="date" value="${today()}" aria-label="Transaction date"></label><label style="flex:1 1 120px">Responsible person<input id="tw" placeholder="Name" aria-label="Responsible person"></label></div>
+       <div class="row" style="gap:7px"><label style="flex:1 1 120px">Date<input id="td" type="date" value="${today()}" aria-label="Transaction date"></label>${isToolsEndUse(i)?"":`<label style="flex:1 1 120px">Responsible person<input id="tw" placeholder="Name" aria-label="Responsible person"></label>`}</div>
        ${isToolsEndUse(i)?`<div class="row" style="gap:7px;margin-top:7px"><label style="flex:1 1 140px">Issued To<input id="tissued" placeholder="Optional"></label><label style="flex:1 1 140px">Borrowed By<input id="tborrowed" placeholder="Optional"></label><label style="flex:1 1 140px">Returned By<input id="treturned" placeholder="Optional"></label></div>`:""}
        <label style="display:block;margin-top:7px">Remarks<input id="tn" placeholder="Rig, job, PO…" aria-label="Remarks"></label>
        <button type="button" class="p" data-act="tx" style="width:100%;margin-top:9px">Save stock movement</button><p id="err" class="out" role="alert"></p>
@@ -1538,7 +1538,7 @@ function renderDet(){
    <select id="tt" aria-label="Type"><option value="IN">Stock in</option><option value="OUT">Stock out</option></select>
    <input id="tq" type="number" min="1" placeholder="Qty" aria-label="Quantity">
    <input id="td" type="date" value="${today()}" aria-label="Date">
-   <input id="tw" placeholder="Responsible person" aria-label="Responsible person">
+   ${isToolsEndUse(i)?"":`<input id="tw" placeholder="Responsible person" aria-label="Responsible person">`}
    ${isToolsEndUse(i)?`<input id="tissued" placeholder="Issued To (optional)" aria-label="Issued To"><input id="tborrowed" placeholder="Borrowed By (optional)" aria-label="Borrowed By"><input id="treturned" placeholder="Returned By (optional)" aria-label="Returned By">`:""}
    <input id="tn" placeholder="Remarks (rig, job, PO…)" aria-label="Remarks">
    <button class="p" data-act="tx">Save entry</button></div>
@@ -1547,7 +1547,7 @@ function renderDet(){
   <div class="row noprint"><label>History from <input id="hf" type="date" value="${hf}"></label><label>to <input id="ht" type="date" value="${ht}"></label><button data-act="hclr">Show all dates</button><button data-act="hprint">Print history</button><button class="mo" data-act="plabel">Print label</button><button data-act="dtl">${dv?"Hide details":"View more details"}</button></div>
   <p class="mu">${rows.length} entries shown: ${rows.filter(t=>t.type==="IN").reduce((a,t)=>a+t.q,0)} ${esc(unitFor(rows.filter(t=>t.type==="IN").reduce((a,t)=>a+t.q,0),i.unit))} in, ${rows.filter(t=>t.type==="OUT").reduce((a,t)=>a+t.q,0)} ${esc(unitFor(rows.filter(t=>t.type==="OUT").reduce((a,t)=>a+t.q,0),i.unit))} out</p>
   ${dv?detHtml(i,rows):""}
-  ${rows.length?`<div class="scroll history-scroll"><table><thead><tr><th>Date</th><th>Type</th><th class="n">Qty</th><th>Responsible person</th><th>Issued To</th><th>Borrowed By</th><th>Returned By</th><th>Remarks</th><th class="n">Balance</th><th></th></tr></thead><tbody>${rows.map(t=>`<tr><td>${esc(t.d)}</td><td class="${t.type==="IN"?"in":"out"}">${t.type==="IN"?"Stock in":"Stock out"}</td><td class="n">${t.q}</td><td>${esc(t.w)}</td><td>${esc(t.issuedTo||"")}</td><td>${esc(t.borrowedBy||"")}</td><td>${esc(t.returnedBy||"")}</td><td>${esc(t.n)}</td><td class="n">${t.b}</td><td><button class="x noprint mo" data-del="${t.id}" aria-label="Delete entry">${armed===t.id?"Sure?":"✕"}</button></td></tr>`).join("")}</tbody></table></div>`:`<p class="mu">No history yet. Record the first stock in above.</p>`}
+  ${rows.length?`<div class="scroll history-scroll"><table><thead><tr><th>Date</th><th>Type</th><th class="n">Qty</th><th>Accountable person (auto)</th><th>Issued To</th><th>Borrowed By</th><th>Returned By</th><th>Remarks</th><th class="n">Balance</th><th></th></tr></thead><tbody>${rows.map(t=>`<tr><td>${esc(t.d)}</td><td class="${t.type==="IN"?"in":"out"}">${t.type==="IN"?"Stock in":"Stock out"}</td><td class="n">${t.q}</td><td>${esc(t.w)}</td><td>${esc(t.issuedTo||"")}</td><td>${esc(t.borrowedBy||"")}</td><td>${esc(t.returnedBy||"")}</td><td>${esc(t.n)}</td><td class="n">${t.b}</td><td><button class="x noprint mo" data-del="${t.id}" aria-label="Delete entry">${armed===t.id?"Sure?":"✕"}</button></td></tr>`).join("")}</tbody></table></div>`:`<p class="mu">No history yet. Record the first stock in above.</p>`}
   <p class="noprint mo"><button data-act="rm">${armed==="item"?"Sure? Delete item and history":"Delete item"}</button></p>`;
 }
 
@@ -1744,7 +1744,7 @@ $("xex").onclick=()=>{
   const items=[...S.items].sort((a,b)=>a.cat-b.cat||a.name.localeCompare(b.name));
   const I=[["END USE","Section","Item","Brand","JDE No.","Part No.","Location","Unit","Current Stock"]];
   items.forEach(i=>I.push([CATS[i.cat]||"",i.sub||"",i.name,i.brand||"",i.jde||"",i.pn||"",i.loc||"",i.unit||"pcs",bal(i)]));
-  const T=[["END USE","Section","Item","Part No.","Date","Type","Qty In","Qty Out","Balance After Transaction","Unit","Responsible person","Issued To","Borrowed By","Returned By","Remarks"]];
+  const T=[["END USE","Section","Item","Part No.","Date","Type","Qty In","Qty Out","Balance After Transaction","Unit","Accountable person (auto)","Issued To","Borrowed By","Returned By","Remarks"]];
   items.forEach(i=>{
     const tx=[...(i.tx||[])].map((t,n)=>({...t,_order:n})).sort((a,b)=>String(a.d||"").localeCompare(String(b.d||""))||a._order-b._order);
     const net=tx.reduce((sum,t)=>sum+(t.type==="IN"?1:-1)*(Number(t.q)||0),0);
@@ -2031,7 +2031,7 @@ function renderRep(){
   $("rprint").onclick=()=>openMobilePrint("rep","Pioneer 1 - Transaction Report");
   $("rcsv").onclick=()=>{
     const c=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';
-    const L=[["Date","END USE","Item","Part No","Location","Type","Qty","Responsible person","Issued To","Borrowed By","Returned By","Remarks","Remaining"].map(c).join(",")];
+    const L=[["Date","END USE","Item","Part No","Location","Type","Qty","Accountable person (auto)","Issued To","Borrowed By","Returned By","Remarks","Remaining"].map(c).join(",")];
     repRows().forEach(t=>L.push([t.d,t.c,t.i,t.p,t.l,t.type,t.q,t.w,t.issuedTo||"",t.borrowedBy||"",t.returnedBy||"",t.n,t.b].map(c).join(",")));
     dl("transactions-"+rf+"_to_"+rt+".csv",L.join("\n"),"text/csv")};
 }
