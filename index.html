@@ -1398,7 +1398,7 @@ document.addEventListener("keydown",e=>{
 /* Core inventory interactions: shared by the browser and Electron desktop app. */
 document.addEventListener("input",e=>{if(e.target&&e.target.id==="tools-search"){q=e.target.value;const p=e.target.selectionStart;renderList();const next=$("tools-search");if(next){next.focus();try{next.setSelectionRange(p,p)}catch(_){}}}});
 document.addEventListener("click",e=>{const f=e.target instanceof Element?e.target.closest("#list [data-tools-filter]"):null;if(f){toolsFilter=f.dataset.toolsFilter||"all";renderList();return}});
-document.addEventListener("click",e=>{
+document.addEventListener("click",async e=>{
   const tab=e.target.closest("#tabs [data-tab]");
   if(tab){cat=Number(tab.dataset.tab);sub="ALL";sub2="ALL";dashboardFilter="";armed=null;render();return}
   const sectionTab=e.target.closest("#list [data-sub]");
@@ -1417,13 +1417,14 @@ document.addEventListener("click",e=>{
     const person=($("tool-move-person")?.value||"").trim(),date=$("tool-move-date")?.value||"";
     if(!person){stat("Enter the person's name before saving the form.");$("tool-move-person")?.focus();return}
     if(!date){stat("Choose the movement date.");$("tool-move-date")?.focus();return}
-    const prefix={issue:"TI",borrow:"TB",return:"TR"}[type];const record={id:prefix+"-"+new Date().getFullYear()+"-"+Date.now().toString(36).toUpperCase()+"-"+uid().toUpperCase(),type,person,date,due:$("tool-move-due")?.value||"",previous:$("tool-move-previous")?.value.trim()||"",condition:$("tool-move-condition")?.value||"",remarks:$("tool-move-remarks")?.value.trim()||"",defects:$("tool-move-defects")?.value.trim()||"",createdAt:new Date().toISOString()};
+    let returnPhotoUrl="";if(type==="return"&&toolReturnPhotoFile){try{returnPhotoUrl=await uploadToolReturnPhoto(toolReturnPhotoFile)}catch(uploadError){stat("Return photo upload failed: "+(uploadError&&uploadError.message||"Please try again, or remove the optional photo and save the form."));return}}
+    const prefix={issue:"TI",borrow:"TB",return:"TR"}[type];const record={id:prefix+"-"+new Date().getFullYear()+"-"+Date.now().toString(36).toUpperCase()+"-"+uid().toUpperCase(),type,person,date,due:$("tool-move-due")?.value||"",previous:$("tool-move-previous")?.value.trim()||"",condition:$("tool-move-condition")?.value||"",remarks:$("tool-move-remarks")?.value.trim()||"",defects:$("tool-move-defects")?.value.trim()||"",returnPhotoUrl,createdAt:new Date().toISOString()};
     item.toolMovements=Array.isArray(item.toolMovements)?item.toolMovements:[];
     item.toolMovements.push(record);
     if(type==="issue")item.toolStatus="Issued";
     else if(type==="borrow")item.toolStatus="Borrowed";
     else {item.toolStatus="Returned";item.toolCondition=record.condition||"Needs Inspection";}
-    toolFormMode=null;save();render();renderDet();stat((type==="issue"?"Issue":type==="borrow"?"Borrowing":"Return")+" form saved. You can now print it for signatures.");return;
+    toolFormMode=null;toolReturnPhotoFile=null;save();render();renderDet();stat((type==="issue"?"Issue":type==="borrow"?"Borrowing":"Return")+" form saved. You can now print it for signatures.");return;
   }
   if(act==="printtoolrecord"){
     const item=find(sel),record=item&&Array.isArray(item.toolMovements)?item.toolMovements.find(r=>String(r.id)===String(action.dataset.toolRecord)):null;
@@ -1491,7 +1492,7 @@ function toolRegisterStatus(item){
  const tx=Array.isArray(item&&item.tx)?item.tx:[],latest=[...tx].sort((a,b)=>String(b.d||"").localeCompare(String(a.d||"")))[0];
  return bal(item)>0?"available":latest&&latest.type==="OUT"?"issued":"unavailable";
 }
-let toolFormMode=null,focusedToolRecordId=null,pendingToolFormId="";
+let toolFormMode=null,focusedToolRecordId=null,pendingToolFormId="",toolReturnPhotoFile=null;
 try{pendingToolFormId=new URLSearchParams(location.search).get("toolForm")||""}catch(e){}
 function toolMovementUrl(record){return "https://lizardojnathaniel.github.io/my-inventory/?toolForm="+encodeURIComponent(record.id)}
 function openPendingToolMovement(){
@@ -1522,7 +1523,7 @@ function toolMovementPanelHtml(item){
  '<label>Date '+(form==="issue"?"Issued":form==="borrow"?"Borrowed":"Returned")+'<input id="tool-move-date" type="date" value="'+today()+'" required></label>'+
  (form!=="return"?'<label>Expected Return Date<input id="tool-move-due" type="date"></label>':'<label>Condition on Return<select id="tool-move-condition"><option value="Good">Good</option><option value="Defective">Defective</option><option value="Needs Inspection">Needs Inspection</option></select></label>')+
  '<label class="wide">Purpose / Remarks<textarea id="tool-move-remarks" rows="2" placeholder="Optional details"></textarea></label>'+
- (form==="return"?'<label class="wide">Missing Parts / Defect Details<textarea id="tool-move-defects" rows="2" placeholder="List missing parts or damage, if any"></textarea></label>':'')+
+ (form==="return"?'<label class="wide">Missing Parts / Defect Details<textarea id="tool-move-defects" rows="2" placeholder="List missing parts or damage, if any"></textarea></label><label class="wide">Optional Return Condition Photo<input id="tool-return-photo" type="file" accept="image/jpeg,image/png,image/webp"><small id="tool-return-photo-name" class="mu">Optional · JPG, PNG, or WEBP · maximum 10 MB</small></label>':'')+
  '</div><div class="tool-movement-actions" style="margin-top:10px"><button type="button" class="p" data-act="savetoolmovement" data-tool-type="'+form+'">Save '+(form==="issue"?"Issue":form==="borrow"?"Borrowing":"Return")+' Form</button><button type="button" data-act="canceltoolmovement">Cancel</button></div></div>':'';
  return '<div class="tool-movement-panel"><strong>Tool Movement Forms</strong><p class="mu" style="margin:4px 0 10px;font-size:13px">Current tool status: <b>'+esc(status)+'</b>. Complete a form, save it, then print it for signatures.</p>'+
  '<div class="tool-movement-actions"><button type="button" data-act="toolform" data-tool-type="issue">＋ Issue Tool</button><button type="button" data-act="toolform" data-tool-type="borrow">＋ Borrow Tool</button><button type="button" data-act="toolform" data-tool-type="return">＋ Return Tool</button></div><div class="tool-movement-actions" style="margin-top:8px"><span style="flex:1 1 100%;font-size:12px;color:var(--mu)">Condition update (after inspection):</span><button type="button" data-act="settoolstatus" data-status="New">New</button><button type="button" data-act="settoolstatus" data-status="Good">Good</button><button type="button" data-act="settoolstatus" data-status="Defective">Defective</button></div>'+formHtml+
@@ -1531,10 +1532,11 @@ function toolMovementPanelHtml(item){
 }
 function printToolMovement(item,record){
  const info=item.toolInfo||{},labels={issue:"TOOL ISSUE FORM",borrow:"TOOL BORROWING FORM",return:"TOOL RETURN FORM"};
+ const toolPhoto=Array.isArray(item.images)?item.images.find(p=>p&&typeof p.url==="string"&&/^https:\/\/res\.cloudinary\.com\/dg0tuchb\//.test(p.url)):null;
  const field=(label,value)=>'<div style="border-bottom:1px solid #aab4c0;padding:8px 4px;min-height:35px"><small style="display:block;color:#526173;font-size:10px;text-transform:uppercase;font-weight:700">'+label+'</small><b>'+esc(value||"")+'</b></div>';
  const signature=(label)=>'<div style="margin-top:44px;width:46%;display:inline-block;vertical-align:top;border-top:1px solid #111;padding-top:7px;text-align:center;font-size:11px">'+label+'<br>Signature / Date</div>';
  const qrImage="https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data="+encodeURIComponent(toolMovementUrl(record));
- const body='<div style="font-family:Aptos,Arial,sans-serif;color:#17263b"><div style="display:flex;align-items:center;gap:15px;border-bottom:3px solid #183b60;padding-bottom:12px;margin-bottom:20px"><img src="'+LOGO+'" style="height:48px;max-width:130px;object-fit:contain"><div><h1 style="margin:0;font-size:21px;color:#142b4a">PIONEER 1</h1><div style="font-size:11px;letter-spacing:1px">WAREHOUSE · TOOL CONTROL</div></div></div><h2 style="text-align:center;font-size:18px;letter-spacing:1px">'+labels[record.type]+'</h2><div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0 16px"><div style="font-size:11px">Reference No.: <b>'+esc(record.id)+'</b><br>Date: '+esc(record.date)+'<br><small>Scan QR to open this saved form (login required).</small></div><img src="'+esc(qrImage)+'" alt="QR code for movement form" style="width:104px;height:104px;object-fit:contain"></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:0 18px">'+field("Tool Name",item.name)+field("Brand",item.brand)+field("Model Number",info.model)+field("Serial Number",info.serial)+field("Tool ID / Barcode",item.bc||item.id)+field(record.type==="issue"?"Issued To":record.type==="borrow"?"Borrowed By":"Returned By",record.person)+field("Date",record.date)+field("Expected Return Date",record.due)+field("Previous Recipient / Borrower",record.previous)+field("Condition on Return",record.condition)+field("Purpose / Remarks",record.remarks)+field("Missing Parts / Defect Details",record.defects)+'</div><div style="margin-top:28px;min-height:55px;border:1px solid #cbd5e1;padding:10px"><b style="font-size:11px">ACKNOWLEDGMENT</b><p style="margin:6px 0 0;font-size:12px">I acknowledge the tool movement and the details recorded on this form.</p></div><div style="display:flex;justify-content:space-between;flex-wrap:wrap">'+signature(record.type==="issue"?"Issued To / Received By":record.type==="borrow"?"Borrowed By":"Returned By")+signature(record.type==="return"?"Received By / Inspected By":"Released By")+'</div><p style="margin-top:35px;font-size:9px;color:#64748b;text-align:center">Pioneer 1 Warehouse Inventory · Keep this signed form for tool movement documentation.</p></div>';
+ const body='<div style="font-family:Aptos,Arial,sans-serif;color:#17263b"><div style="display:flex;align-items:center;gap:15px;border-bottom:3px solid #183b60;padding-bottom:12px;margin-bottom:20px"><img src="'+LOGO+'" style="height:48px;max-width:130px;object-fit:contain"><div><h1 style="margin:0;font-size:21px;color:#142b4a">PIONEER 1</h1><div style="font-size:11px;letter-spacing:1px">WAREHOUSE · TOOL CONTROL</div></div></div><div style="display:flex;align-items:center;gap:16px;margin:10px 0"><div style="flex:1"><h2 style="text-align:center;font-size:18px;letter-spacing:1px;margin:0">'+labels[record.type]+'</h2></div>'+(toolPhoto?'<img src="'+esc(toolPhoto.url)+'" alt="Tool photo" style="width:112px;height:90px;object-fit:contain;border:1px solid #cbd5e1;border-radius:6px;padding:4px">':'<div style="width:112px;height:90px;border:1px dashed #cbd5e1;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:10px">No tool photo</div>')+'</div><div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0 16px"><div style="font-size:11px">Reference No.: <b>'+esc(record.id)+'</b><br>Date: '+esc(record.date)+'<br><small>Scan QR to open this saved form (login required).</small></div><img src="'+esc(qrImage)+'" alt="QR code for movement form" style="width:104px;height:104px;object-fit:contain"></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:0 18px">'+field("Tool Name",item.name)+field("Brand",item.brand)+field("Model Number",info.model)+field("Serial Number",info.serial)+field("Tool ID / Barcode",item.bc||item.id)+field(record.type==="issue"?"Issued To":record.type==="borrow"?"Borrowed By":"Returned By",record.person)+field("Date",record.date)+field("Expected Return Date",record.due)+field("Previous Recipient / Borrower",record.previous)+field("Condition on Return",record.condition)+field("Purpose / Remarks",record.remarks)+field("Missing Parts / Defect Details",record.defects)+'</div>'+(record.type==="return"&&record.returnPhotoUrl?'<div style="margin-top:18px;border:1px solid #cbd5e1;padding:10px"><b style="font-size:11px">RETURN CONDITION PHOTO</b><div style="margin-top:8px"><img src="'+esc(record.returnPhotoUrl)+'" alt="Return condition evidence" style="max-width:100%;max-height:220px;object-fit:contain"></div></div>':'')+'<div style="margin-top:28px;min-height:55px;border:1px solid #cbd5e1;padding:10px"><b style="font-size:11px">ACKNOWLEDGMENT</b><p style="margin:6px 0 0;font-size:12px">I acknowledge the tool movement and the details recorded on this form.</p></div><div style="display:flex;justify-content:space-between;flex-wrap:wrap">'+signature(record.type==="issue"?"Issued To / Received By":record.type==="borrow"?"Borrowed By":"Returned By")+signature(record.type==="return"?"Received By / Inspected By":"Released By")+'</div><p style="margin-top:35px;font-size:9px;color:#64748b;text-align:center">Pioneer 1 Warehouse Inventory · Keep this signed form for tool movement documentation.</p></div>';
  const old=$("tool-movement-print");if(old)old.remove();
  const target=document.createElement("div");target.id="tool-movement-print";target.className="print-content";target.style.cssText="position:fixed;left:-10000px;top:0;width:190mm;background:#fff;padding:0";target.innerHTML=body;document.body.appendChild(target);
  openMobilePrint("tool-movement-print","Pioneer 1 - "+labels[record.type]);
@@ -3030,6 +3032,16 @@ function stat(m){
 }
 const CLOUDINARY_CLOUD="dg0tuchb";
 const CLOUDINARY_PRESET="jnl_inventory_unsigned";
+async function uploadToolReturnPhoto(file){
+ if(!file)return "";
+ if(!/^image\/(jpeg|png|webp)$/i.test(file.type))throw new Error("Use a JPG, PNG, or WEBP image.");
+ if(file.size>10*1024*1024)throw new Error("Maximum file size is 10 MB.");
+ const body=new FormData();body.append("file",file);body.append("upload_preset",CLOUDINARY_PRESET);body.append("folder","inventory/tool-returns");
+ const response=await fetch("https://api.cloudinary.com/v1_1/"+CLOUDINARY_CLOUD+"/image/upload",{method:"POST",body});
+ let result={};try{result=await response.json()}catch(e){}
+ if(!response.ok||!result.secure_url)throw new Error(result.error&&result.error.message||"Cloudinary upload failed ("+response.status+").");
+ return result.secure_url;
+}
 async function uploadSelectedItemPhotos(input){
  const itemId=sel,files=Array.from(input.files||[]);
  input.value="";
@@ -3074,6 +3086,7 @@ async function uploadSelectedItemPhotos(input){
 }
 document.addEventListener("change",e=>{
  if(e.target&&e.target.id==="photoFiles")uploadSelectedItemPhotos(e.target);
+ if(e.target&&e.target.id==="tool-return-photo"){toolReturnPhotoFile=e.target.files&&e.target.files[0]||null;const label=$("tool-return-photo-name");if(label)label.textContent=toolReturnPhotoFile?toolReturnPhotoFile.name+" · will be uploaded when you save the Return Form":"Optional · JPG, PNG, or WEBP · maximum 10 MB";}
 });
 function fbSignOut(){try{if(AUTH)AUTH.signOut()}catch(e){}}
 function tmo(p,ms){return Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej({code:"timeout"}),ms))])}
