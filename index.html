@@ -1502,7 +1502,7 @@ function nextToolMovementReference(prefix){
  S.toolMovementCounters=S.toolMovementCounters&&typeof S.toolMovementCounters==="object"?S.toolMovementCounters:{};
  let highest=Number(S.toolMovementCounters[day])||0;
  for(const item of S.items||[])for(const rec of item.toolMovements||[]){
-  const match=String(rec.id||"").match(/^(?:TI|TB|TR)-(\\d{8})-(\\d{3,})$/);
+  const match=String(rec.id||"").match(/^(?:TI|TB|TR)-(\d{8})-(\d{3,})$/);
   if(match&&match[1]===day)highest=Math.max(highest,Number(match[2])||0);
  }
  highest++;S.toolMovementCounters[day]=highest;
