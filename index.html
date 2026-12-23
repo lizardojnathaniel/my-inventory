@@ -1473,7 +1473,7 @@ function renderDet(){
   <h2><span>${esc(i.name)}</span><button type="button" class="detail-close" data-act="closedetail" aria-label="Close item details" title="Close">×</button></h2>
   <div class="row noprint mo" style="align-items:center;margin:8px 0 12px"><label style="flex:1 1 220px">Item name <input id="renameItemName" value="${esc(i.name)}" aria-label="New item name" style="width:100%"></label><button type="button" data-act="renameitem">Rename item</button></div>
   ${i.brand?`<p class="pronly viewmeta">Brand: ${esc(i.brand)}</p>`:""}${i.jde?`<p class="pronly viewmeta">JDE number: ${esc(i.jde)}</p>`:""}${i.pn?`<p class="pronly viewmeta">Part no. ${esc(i.pn)}</p>`:""}${i.loc?`<p class="pronly viewmeta">Location: ${esc(i.loc)}</p>`:""}
-  ${toolInfoSummaryHtml(i)}
+  
   <div class="item-remarks" style="margin:12px 0;padding:${String(i.remark||"").trim()?"12px":"0"};border:${String(i.remark||"").trim()?"1px solid #dce4ef":"0"};border-radius:10px;background:${String(i.remark||"").trim()?"#f8fbff":"transparent"}">
     ${String(i.remark||"").trim()?`<h3 style="margin:0 0 7px">Item remarks</h3><p style="margin:0 0 8px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(i.remark)}</p>`:""}
     <div class="noprint mo" style="display:flex;flex-wrap:wrap;gap:7px">
