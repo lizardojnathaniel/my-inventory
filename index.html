@@ -1247,6 +1247,16 @@ document.addEventListener("click",e=>{
   if(shouldOpen)setTimeout(()=> $("tq")?.focus(),0);
 },true);
 
+/* Keep the counterparty label aligned with the selected movement type. */
+document.addEventListener("change",e=>{
+  const type=e.target;
+  if(!(type instanceof Element)||!type.matches("#det #qtt, #item-details-content #tt"))return;
+  const quick=type.id==="qtt",party=$(quick?"qtparty":"tparty");
+  if(!party)return;
+  const incoming=type.value!=="OUT";
+  party.placeholder=incoming?"Received From":"Issued To";
+  party.setAttribute("aria-label",incoming?"Received From":"Issued To");
+});
 /* Save stock movements from either the compact right panel or full Item Details. */
 document.addEventListener("click",e=>{
   const btn=e.target instanceof Element ? e.target.closest('#det [data-act="tx"], #item-details-content [data-act="tx"]') : null;
@@ -1254,8 +1264,7 @@ document.addEventListener("click",e=>{
   e.preventDefault();e.stopImmediatePropagation();
   const quick=!!btn.closest("#det");
   const field=id=>$(quick?("q"+id):id);
-  const typeSelect=$(quick?"qtt":"tt"),partyInput=$(quick?"qtparty":"tparty");
-  if(typeSelect&&partyInput){const syncParty=()=>{const incoming=typeSelect.value!=="OUT";partyInput.placeholder=incoming?"Received From":"Issued To";partyInput.setAttribute("aria-label",incoming?"Received From":"Issued To");};syncParty();typeSelect.addEventListener("change",syncParty,{once:true});}
+
   const showError=message=>{const box=$(quick?"qerr":"err");if(box)box.textContent=message;};
   try{
     if(role!=="master"||fileView){stat("Stock entries can only be saved in the Administrator.");return}
