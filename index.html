@@ -3106,7 +3106,21 @@ render();
 const APP_VERSION="2026.12.23.1";
 const gateVersionLabel=document.getElementById("gate-version-label");
 if(gateVersionLabel)gateVersionLabel.textContent="v"+APP_VERSION;
-let updateDismissed=false,updateChecking=false;
+let updateDismissed=false,updateChecking=false,desktopUpdateDismissed=false,desktopUpdateState="idle";
+function renderDesktopUpdateNotice(payload){
+ if(!window.pioneerUpdater)return;
+ const bar=$("app-update"),copy=bar&&bar.querySelector(".update-copy span"),action=$("update-now");
+ if(!bar||!copy||!action)return;
+ desktopUpdateState=payload.state||"idle";
+ if(desktopUpdateState==="available"){
+  if(!desktopUpdateDismissed){bar.hidden=false;copy.textContent="Desktop update "+(payload.version||"")+" is ready to download.";action.textContent="Download & Install";}
+ }else if(desktopUpdateState==="downloaded"){
+  desktopUpdateDismissed=false;bar.hidden=false;copy.textContent="The desktop update is downloaded and ready to install.";action.textContent="Restart & Install";
+ }else if(desktopUpdateState==="error"){
+  if(!desktopUpdateDismissed){bar.hidden=false;copy.textContent="Desktop update check failed: "+(payload.message||"Please try again.");action.textContent="Retry Update";}
+ }else if(desktopUpdateState==="current"||desktopUpdateState==="checking"){
+  bar.hidden=true;
+ }
 const GITHUB_RAW="https://raw.githubusercontent.com/lizardojnathaniel/my-inventory/main/";
 const LOCAL_HTML=location.protocol==="file:";
 async function checkAppUpdate(){
@@ -3138,10 +3152,19 @@ async function checkAppUpdate(){
   }
  }catch(e){}finally{updateChecking=false}
 }
-$("update-later").onclick=()=>{$("app-update").hidden=true;updateDismissed=true};
+$("update-later").onclick=()=>{$("app-update").hidden=true;updateDismissed=true;if(window.pioneerUpdater)desktopUpdateDismissed=true};
 $("update-now").onclick=async()=>{
  const b=$("update-now");b.disabled=true;b.textContent=LOCAL_HTML?"Downloading…":"Updating…";
  try{
+  if(window.pioneerUpdater){
+   const updater=window.pioneerUpdater;
+   const current=await updater.getState();
+   desktopUpdateState=current.state||desktopUpdateState;
+   if(desktopUpdateState==="available")renderDesktopUpdateNotice(await updater.download());
+   else if(desktopUpdateState==="downloaded")renderDesktopUpdateNotice(await updater.install());
+   else renderDesktopUpdateNotice(await updater.check());
+   return;
+  }
   if(LOCAL_HTML){
    const r=await fetch(GITHUB_RAW+"index.html?download="+Date.now(),{cache:"no-store"});
    if(!r.ok)throw new Error("Could not download the latest HTML");
@@ -3211,7 +3234,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkAppUp
     else button.textContent = "Check for Updates";
     if (state === "error" && next.message) alert("Pioneer 1 Warehouse update error: " + next.message);
   };
-  updater.onStatus(show);
+  updater.onStatus((payload) => { show(payload); renderDesktopUpdateNotice(payload); });
   updater.onProgress((progress) => {
     const percent = Math.max(0, Math.min(100, Math.round(progress.percent || 0)));
     progressWrap.hidden = false;
@@ -3230,6 +3253,6 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkAppUp
       show({ state: "error", message: error.message || String(error) });
     }
   });
-  updater.getState().then(show).catch((error) => show({state:"error",message:error.message || String(error)}));
+  updater.getState().then((payload) => { show(payload); renderDesktopUpdateNotice(payload); }).catch((error) => { const payload={state:"error",message:error.message || String(error)}; show(payload); renderDesktopUpdateNotice(payload); });
 })();
 </script></body></html>
