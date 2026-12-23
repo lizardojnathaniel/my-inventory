@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.23.2",
+  "version": "2026.12.23.3",
   "updated_at": "2026-12-23",
-  "notes": "Added in-inventory Tool Issue, Borrowing, and Return forms with printable saved records."
+  "notes": "Added in-inventory Tool Issue, Borrowing, and Return forms with printable saved records and tool condition actions."
 }
