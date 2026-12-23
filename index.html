@@ -79,6 +79,17 @@ tr.it:hover,tr.sel{background:var(--ac2)}
 .photo-upload{padding:12px;margin:12px 0;border:1px dashed var(--bd);border-radius:8px}
 .photo-upload input{width:100%;margin-top:8px}
 
+/* Four primary navigation groups with consistent inline line icons. */
+header .nav-menu{position:relative;flex:0 0 auto}
+header .nav-group>summary{display:flex;align-items:center;gap:8px;list-style:none;cursor:pointer;min-height:42px;padding:9px 12px;border:1px solid #426080;border-radius:9px;background:#203e63;color:#f5f9ff;font-size:13px;font-weight:700;white-space:nowrap}
+header .nav-group>summary::-webkit-details-marker{display:none}
+header .nav-group>summary:hover,header .nav-group[open]>summary{background:#2d527d;border-color:#8ba9ca}
+header .nav-icon{width:18px;height:18px;flex:0 0 18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+header .nav-group .nav-menu-panel{min-width:190px}
+header .nav-menu-panel button{display:flex;align-items:center;gap:9px;width:100%;text-align:left;min-height:40px}
+header .nav-chevron{font-size:11px;opacity:.8}
+@media(max-width:800px){header .nav-group>summary{min-height:44px;padding:9px 10px;font-size:13px}header .nav-group .nav-menu-panel{min-width:210px}}
+@media(max-width:600px){header .nav-group{flex:1 1 calc(50% - 8px)}header .nav-group>summary{justify-content:center;width:100%;min-height:46px}header .nav-group .nav-menu-panel{min-width:min(240px,calc(100vw - 28px))}}
 /* JNL Modern Professional layout refresh */
 :root{
   --bg:#f3f6fb;--sf:#ffffff;--tx:#17263b;--mu:#46576d;--bd:#dce4ef;
@@ -833,10 +844,10 @@ header .nav-menu-panel #desktop-update-button[hidden]{display:none!important}
 <h1>Rig Site Warehouse Inventory</h1>
 <span id="st" class="mu" role="status"></span>
 <input id="q" type="search" placeholder="Search by item name, part number, JDE number, or brand" aria-label="Search items">
-<button id="reqb" class="vo">Item request</button><button id="reqm" class="mo">Requests</button>
-<button id="scanb">Scan</button><button id="fcb">Forecast</button>
-<details class="nav-menu"><summary>Inventory tools ▾</summary><div class="nav-menu-panel"><button id="plnb" class="mo">Stock Planner</button><button id="tmb" class="mo">Manage tabs</button><button id="bwb" class="mo">Batch withdraw</button></div></details>
-<details class="nav-menu"><summary>Reports ▾</summary><div class="nav-menu-panel"><button id="rpt">Date report</button><button id="csv">Export CSV</button><button id="xex">Export Excel</button></div></details>
+<details class="nav-menu nav-group"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="m3 7.5 9 4.5 9-4.5M12 12v9M7.5 5.25l9 4.5"/></svg><span>Inventory</span><span class="nav-chevron">▾</span></summary><div class="nav-menu-panel"><button id="scanb"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3M7 12h10M9 9v6M15 9v6"/></svg>Scan</button><button id="reqb" class="vo">Item request</button><button id="reqm" class="mo">Requests</button><button id="tmb" class="mo">Manage tabs</button></div></details>
+<details class="nav-menu nav-group"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h13l-3-3M17 17H4l3 3M20 7l-3 3M4 17l3-3"/></svg><span>Transactions</span><span class="nav-chevron">▾</span></summary><div class="nav-menu-panel"><button id="bwb" class="mo"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 4v6M17 14v6M4 17h16M7 14v6M17 4v6"/></svg>Batch withdraw</button></div></details>
+<details class="nav-menu nav-group"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17h4l3-6 4 3 3-8 4 2"/><path d="M17 6h4v4"/></svg><span>Planning</span><span class="nav-chevron">▾</span></summary><div class="nav-menu-panel"><button id="plnb" class="mo">Stock Planner</button><button id="fcb">Forecast</button></div></details>
+<details class="nav-menu nav-group"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h17"/><path d="M8 16v-5M13 16V7M18 16V3"/></svg><span>Reports</span><span class="nav-chevron">▾</span></summary><div class="nav-menu-panel"><button id="rpt">Date report</button><button id="csv">Export CSV</button><button id="xex">Export Excel</button></div></details>
 <details class="nav-menu"><summary>Data ▾</summary><div class="nav-menu-panel"><button id="exp" class="mo">Backup</button><button id="imp">Restore</button><button id="ximp">Import Excel</button></div></details>
 <input id="xfile" type="file" accept=".xlsx,.xls" hidden>
 <details class="nav-menu nav-account"><summary>Account ▾</summary><div class="nav-menu-panel"><button id="inv-theme-toggle" type="button" class="inv-theme-toggle" aria-label="Change inventory appearance" title="Appearance: Auto">☾ <span>Auto</span></button><button id="out">Log out</button><button id="desktop-update-button" type="button" hidden>Check for Updates</button></div></details><input id="file" type="file" accept=".json" hidden>
