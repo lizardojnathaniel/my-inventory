@@ -1173,22 +1173,19 @@ function openItemDetailsPopup(id){
   stat("Item details opened. You can edit the item and view its transaction history.");
 }
 
-/* Single click is immediate. Keep the clicked row in the DOM; native dblclick
-   then reliably upgrades the side preview into the full editable details popup. */
+/* Handle the double-click on the second click itself. This is more reliable
+   in Electron than waiting for a separate native dblclick event, especially
+   when the first click updates the adjacent details pane. */
 document.addEventListener("click",e=>{
   const row=e.target instanceof Element ? e.target.closest("#list tr[data-item]") : null;
   if(!row)return;
   e.preventDefault();
   e.stopImmediatePropagation();
-  setSelectedItem(row.dataset.item);
-},true);
-
-document.addEventListener("dblclick",e=>{
-  const row=e.target instanceof Element ? e.target.closest("#list tr[data-item]") : null;
-  if(!row)return;
-  e.preventDefault();
-  e.stopImmediatePropagation();
-  openItemDetailsPopup(row.dataset.item);
+  if(e.detail>=2){
+    openItemDetailsPopup(row.dataset.item);
+  }else{
+    setSelectedItem(row.dataset.item);
+  }
 },true);
 
 /* Visible action feedback: validation errors must not be hidden in the connection tooltip. */
