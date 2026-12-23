@@ -487,33 +487,16 @@ body.view #det .viewmeta{
 }
 @media(max-width:420px){.gate-brand{min-height:360px;padding-left:16px;padding-right:16px}.gate-features{gap:4px}.gate-feature b{font-size:9px}.gbox{margin-left:12px;margin-right:12px;padding:24px 18px}}
 
-/* Item details open as a compact popup; photos swipe horizontally on touch screens */
-#det.item-detail-open{
-  position:fixed!important;z-index:100;left:50%!important;top:50%!important;
-  transform:translate(-50%,-50%);width:min(920px,calc(100vw - 24px))!important;
-  max-height:calc(100dvh - 28px);overflow-y:auto;overscroll-behavior:contain;
-  display:block!important;background:#fff!important;color:#17263b!important;
-  border:1px solid #b9cbe0!important;border-radius:16px!important;
-  padding:20px!important;box-shadow:0 0 0 100vmax rgba(8,20,36,.62),0 18px 60px rgba(0,0,0,.3)!important;
-}
-#det.item-detail-open h2{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-right:2px}
-#det .detail-close{flex:0 0 auto;min-width:42px;min-height:42px;border-radius:50%;font-size:22px;line-height:1;padding:6px}
-#det.item-detail-open .photo-grid{
-  display:flex!important;flex-wrap:nowrap!important;gap:12px!important;
-  overflow-x:auto!important;overflow-y:hidden!important;scroll-snap-type:x mandatory;
-  -webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;
-  padding:3px 2px 12px;margin:12px 0;scrollbar-width:thin;
-}
-#det.item-detail-open .photo-grid a{flex:0 0 min(76%,300px);scroll-snap-align:center}
-#det.item-detail-open .photo-grid img{display:block;width:100%;height:220px;object-fit:contain;background:#f1f5fa}
-@media(max-width:600px){
-  #det.item-detail-open{width:calc(100vw - 16px)!important;max-height:calc(100dvh - 16px);padding:16px 13px!important;border-radius:14px!important}
-  #det.item-detail-open .photo-grid a{flex-basis:82%}
-  #det.item-detail-open .photo-grid img{height:210px}
-}
-@media(min-width:801px){#det.item-detail-open{width:min(980px,calc(100vw - 48px))!important}}
-
-
+/* Independent full item-details modal; #det remains preview-only. */
+#item-details-modal{display:none;position:fixed;inset:0;z-index:250;background:rgba(8,20,36,.62);align-items:center;justify-content:center;padding:14px}
+#item-details-modal.open{display:flex}
+#item-details-content{width:min(980px,100%);max-height:calc(100dvh - 28px);overflow-y:auto;overscroll-behavior:contain;background:#fff;color:#17263b;border:1px solid #b9cbe0;border-radius:16px;padding:20px;box-shadow:0 18px 60px rgba(0,0,0,.3)}
+#item-details-content h2{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-right:2px}
+#item-details-content .detail-close{flex:0 0 auto;min-width:42px;min-height:42px;border-radius:50%;font-size:22px;line-height:1;padding:6px}
+#item-details-content .photo-grid{display:flex!important;flex-wrap:nowrap!important;gap:12px!important;overflow-x:auto!important;overflow-y:hidden!important;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;padding:3px 2px 12px;margin:12px 0;scrollbar-width:thin}
+#item-details-content .photo-grid a{flex:0 0 min(76%,300px);scroll-snap-align:center}
+#item-details-content .photo-grid img{display:block;width:100%;height:220px;object-fit:contain;background:#f1f5fa}
+@media(max-width:600px){#item-details-modal{padding:8px}#item-details-content{width:100%;max-height:calc(100dvh - 16px);padding:16px 13px;border-radius:14px}#item-details-content .photo-grid a{flex-basis:82%}#item-details-content .photo-grid img{height:210px}}
 /* Full-screen swipeable item photo viewer */
 #photo-viewer{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.96);display:none;align-items:center;justify-content:center;padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom);touch-action:none}
 #photo-viewer.open{display:flex}
@@ -928,6 +911,7 @@ header .nav-menu-panel #desktop-update-button[hidden]{display:none!important}
 <main id="rm" hidden><section id="rep" style="grid-column:1/-1"></section></main>
 <main id="bm" hidden><section id="bt" style="grid-column:1/-1"></section></main>
 <main id="tm" hidden><section id="tmx" style="grid-column:1/-1"></section></main>
+<div id="item-details-modal" aria-hidden="true"><section id="item-details-content" role="dialog" aria-modal="true" aria-label="Item details" tabindex="-1"></section></div>
 <main id="fm" hidden><section id="ft" style="grid-column:1/-1"></section></main>
 <main id="qm" hidden><section id="qx" style="grid-column:1/-1"></section></main>
 <main id="pm" hidden><section id="pln" style="grid-column:1/-1"></section></main>
@@ -1138,6 +1122,13 @@ render=function(){renderWithDashboard();syncDashboard()};
 
 document.addEventListener("click",e=>{const k=e.target instanceof Element?e.target.closest("#dashboard-kpis [data-kpi], #list [data-kpi]"):null;if(!k)return;const v=k.dataset.kpi;dashboardFilter=v==="clear"?"":(v==="low"||v==="out"?v:"");render();},true);
 
+function setSelectedItem(id){sel=String(id);detailExpanded=false;armed=null;renderDet();}
+function openItemDetailsPopup(id){
+ const item=find(String(id));if(!item)return;
+ sel=item.id;detailExpanded=true;armed=null;renderDet();
+ const content=$("item-details-content");if(content){content.scrollTop=0;content.focus({preventScroll:true});}
+}
+
 /* Item row interaction: keep single-click immediate and detect double-click
    from the two click events. This is more reliable in Electron than relying
    on the browser's native dblclick event after other UI handlers run. */
@@ -1174,7 +1165,7 @@ document.addEventListener("click",e=>{
   const target=e.target instanceof Element?e.target:null;
   if(!target)return;
   const stock=target.closest('#list [data-act="sprint"]');
-  const history=target.closest('#det [data-act="hprint"]');
+  const history=target.closest('#item-details-content [data-act="hprint"]');
   const report=target.closest("#rprint");
   const forecast=target.closest("#fcp");
   if(!stock&&!history&&!report&&!forecast)return;
@@ -1247,7 +1238,7 @@ document.addEventListener("click",e=>{
 
 /* Reliable stock-entry save handler for the HTML item-details panel. */
 document.addEventListener("click",e=>{
-  const btn=e.target instanceof Element ? e.target.closest('#det [data-act="tx"]') : null;
+  const btn=e.target instanceof Element ? e.target.closest('#item-details-content [data-act="tx"]') : null;
   if(!btn)return;
   e.preventDefault();e.stopImmediatePropagation();
   try{
@@ -1282,7 +1273,7 @@ document.addEventListener("click",e=>{
 
 /* Reliable item rename control: same names are allowed for distinct part numbers; identical or both-empty part numbers are duplicates. */
 document.addEventListener("click",e=>{
-  const btn=e.target instanceof Element ? e.target.closest('#det [data-act="renameitem"]') : null;
+  const btn=e.target instanceof Element ? e.target.closest('#item-details-content [data-act="renameitem"]') : null;
   if(!btn)return;
   e.preventDefault();e.stopImmediatePropagation();
   if(role!=="master"||fileView){stat("Renaming items is available only in the Administrator.");return}
@@ -1319,7 +1310,7 @@ document.addEventListener("click",e=>{
 
 /* Reliable item-remarks controls: open, save, cancel and delete. */
 document.addEventListener("click",e=>{
-  const btn=e.target instanceof Element ? e.target.closest('#det [data-act="openitemremarks"], #det [data-act="saveitemremarks"], #det [data-act="cancelitemremarks"], #det [data-act="deleteitemremarks"]') : null;
+  const btn=e.target instanceof Element ? e.target.closest('#item-details-content [data-act="openitemremarks"], #item-details-content [data-act="saveitemremarks"], #item-details-content [data-act="cancelitemremarks"], #item-details-content [data-act="deleteitemremarks"]') : null;
   if(!btn)return;
   e.preventDefault();e.stopImmediatePropagation();
   if(role!=="master"||fileView){stat("Editing item remarks is available only in the Administrator.");return}
@@ -1342,7 +1333,7 @@ document.addEventListener("click",e=>{
 
 /* Delete an individual stock-in or stock-out history entry with confirmation. */
 document.addEventListener("click",e=>{
-  const btn=e.target instanceof Element ? e.target.closest('#det [data-del]') : null;
+  const btn=e.target instanceof Element ? e.target.closest('#item-details-content [data-del]') : null;
   if(!btn)return;
   e.preventDefault();e.stopImmediatePropagation();
   try{
@@ -1360,17 +1351,14 @@ document.addEventListener("click",e=>{
   }catch(err){console.error("Delete stock entry failed",err);stat("Could not delete the stock entry. Please try again.");}
 },true);
 
-/* Close the item-details overlay when the user clicks outside it. */
+/* Close the independent modal backdrop without clearing the selected preview item. */
 document.addEventListener("click",e=>{
-  if(!sel||!$("det")?.classList.contains("item-detail-open"))return;
-  /* Item-row clicks are used to open the overlay; they are never outside
-     clicks, even when the click handler is delegated at document level. */
-  if(e.__inventoryRowClick||e.target instanceof Element&&e.target.closest("#list tr[data-item]"))return;
-  const target=e.target;
-  if(!(target instanceof Element))return;
-  if(target.closest("#det"))return;
-  sel=null;armed=null;renderDet();
+ const modal=$("item-details-modal");
+ if(modal?.classList.contains("open")&&e.target===modal){detailExpanded=false;armed=null;renderDet();}
 },false);
+document.addEventListener("keydown",e=>{
+ if(e.key==="Escape"&&$("item-details-modal")?.classList.contains("open")){detailExpanded=false;armed=null;renderDet();}
+});
 
 /* Core inventory interactions: shared by the browser and Electron desktop app. */
 document.addEventListener("click",e=>{
@@ -1380,7 +1368,7 @@ document.addEventListener("click",e=>{
   if(sectionTab){sub=sectionTab.dataset.sub;sub2="ALL";sel=null;armed=null;render();return}
   const nestedTab=e.target.closest("#list [data-sub2]");
   if(nestedTab){sub2=nestedTab.dataset.sub2;sel=null;armed=null;render();return}
-  const action=e.target.closest("#list [data-act], #det [data-act]");
+  const action=e.target.closest("#list [data-act], #item-details-content [data-act]");
   if(!action)return;
   const act=action.dataset.act;
   if(act==="sprint"){openMobilePrint("list","Pioneer 1 - Stock List");return}
@@ -1428,7 +1416,7 @@ document.addEventListener("click",e=>{
     S.items.forEach(x=>{if(Array.isArray(x.equivalents))x.equivalents=x.equivalents.filter(y=>y!==id)});
     sel=null;armed=null;save();render();stat("Deleted item: "+name);return;
   }
-  if(act==="closedetail"){sel=null;detailExpanded=false;armed=null;render();return}
+  if(act==="closedetail"){detailExpanded=false;armed=null;renderDet();return}
 });
 document.addEventListener("keydown",e=>{
   if((e.key==="Enter"||e.key===" ")&&e.target.matches("#list [data-item]")){
@@ -1467,9 +1455,10 @@ function stockControlsHtml(i){
   return `<div class="noprint mo stock-controls" style="margin:12px 0;padding:12px;border:1px solid var(--bd);border-radius:10px"><h3 style="margin:0 0 8px">Stock status and alert</h3>${bal(i)<=0?`<label style="margin-bottom:8px">Zero-stock status <select id="availabilityStatus"><option value=""${!i.availabilityStatus?" selected":""}>Out of stock</option><option value="FMR Submitted"${i.availabilityStatus==="FMR Submitted"?" selected":""}>FMR Submitted</option><option value="Available in Drilling Yard"${i.availabilityStatus==="Available in Drilling Yard"?" selected":""}>Available in Drilling Yard</option></select></label>`:""}<label>Low-stock trigger quantity <input id="triggerQty" type="number" min="0" step="1" value="${itemTrigger(i)}" style="width:110px"></label><button type="button" class="p" data-act="savestocksettings" style="margin-top:8px">Save status / trigger</button><p class="mu" style="margin:6px 0 0">Low stock is flagged when the balance is at or below this quantity. Zero-stock status does not add stock to the balance.</p></div>`;
 }
 function renderDet(){
-  const i=find(sel);
-  $("det").classList.toggle("item-detail-open",!!i&&detailExpanded);
-  if(!i){$("det").innerHTML=`<h2>Item history</h2><p class="mu">Click an item to see its stock in, stock out and who withdrew it.</p>`;return}
+  const i=find(sel),preview=$("det"),modal=$("item-details-modal"),content=$("item-details-content");
+  if(!i){preview.innerHTML=`<h2>Item history</h2><p class="mu">Click an item to see its stock in, stock out and who withdrew it.</p>`;content.innerHTML="";modal.classList.remove("open");modal.setAttribute("aria-hidden","true");return}
+  modal.classList.toggle("open",!!detailExpanded);
+  modal.setAttribute("aria-hidden",detailExpanded?"false":"true");
   if(!detailExpanded){
     const recent=[...(i.tx||[])].sort((a,b)=>String(b.d||"").localeCompare(String(a.d||""))).slice(0,2);
     const txHtml=recent.length?`<div class="history-preview-list">${recent.map(t=>`<div class="history-preview-row"><span class="history-preview-type ${t.type==="IN"?"in":"out"}">${t.type==="IN"?"Stock in":"Stock out"}</span><strong>${t.type==="IN"?"+":"−"}${esc(t.q)} ${esc(unitFor(t.q,i.unit))}</strong><span class="mu">${esc(t.d||"—")}</span>${t.w?`<span class="mu">${esc(t.w)}</span>`:""}</div>`).join("")}</div>`:`<p class="mu">No transactions recorded for this item yet.</p>`;
@@ -1490,7 +1479,7 @@ function renderDet(){
   }
   let run=0;
   const rows=[...i.tx].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0).map(t=>{run+=t.type==="IN"?t.q:-t.q;return{...t,b:run}}).filter(t=>(!hf||t.d>=hf)&&(!ht||t.d<=ht)).reverse();
-  $("det").innerHTML=`<img class="logo pronly" src="${LOGO}" alt="PIONEER 1">
+  $("item-details-content").innerHTML=`<img class="logo pronly" src="${LOGO}" alt="PIONEER 1">
   <h2><span>${esc(i.name)}</span><button type="button" class="detail-close" data-act="closedetail" aria-label="Close item details" title="Close">×</button></h2>
   <div class="row noprint mo" style="align-items:center;margin:8px 0 12px"><label style="flex:1 1 220px">Item name <input id="renameItemName" value="${esc(i.name)}" aria-label="New item name" style="width:100%"></label><button type="button" data-act="renameitem">Rename item</button></div>
   ${i.brand?`<p class="pronly viewmeta">Brand: ${esc(i.brand)}</p>`:""}${i.jde?`<p class="pronly viewmeta">JDE number: ${esc(i.jde)}</p>`:""}${i.pn?`<p class="pronly viewmeta">Part no. ${esc(i.pn)}</p>`:""}${i.loc?`<p class="pronly viewmeta">Location: ${esc(i.loc)}</p>`:""}
@@ -1571,7 +1560,7 @@ function stepPhoto(delta){
  photoIndex=(photoIndex+delta+photoGallery.length)%photoGallery.length;photoViewerShow();
 }
 document.addEventListener("click",e=>{
- const removePhoto=e.target.closest("#det [data-photo-delete]");
+ const removePhoto=e.target.closest("#item-details-content [data-photo-delete]");
  if(removePhoto){
   if(role!=="master"||fileView){stat("Removing photos is available only in the Administrator.");return}
   const item=find(sel),index=Number(removePhoto.dataset.photoDelete);
@@ -1580,9 +1569,9 @@ document.addEventListener("click",e=>{
   item.images.splice(index,1);save();renderDet();stat("Photo removed from item.");return;
  }
  const viewer=$("photo-viewer");
- if(e.target.closest("#det .photo-grid a")){
-  const a=e.target.closest("#det .photo-grid a");
-  const links=[...$("det").querySelectorAll(".photo-grid a")];
+ if(e.target.closest("#item-details-content .photo-grid a")){
+  const a=e.target.closest("#item-details-content .photo-grid a");
+  const links=[...$("item-details-content").querySelectorAll(".photo-grid a")];
   e.preventDefault();openPhotoViewer(links.indexOf(a));return;
  }
  if(e.target.closest(".pv-close")){closePhotoViewer();return}
@@ -2938,7 +2927,7 @@ async function uploadSelectedItemPhotos(input){
  if(remaining<=0){err("This item already has the maximum of 12 photos.");return}
  const selected=files.slice(0,remaining),rejected=[];
  if(files.length>remaining)rejected.push("Only "+remaining+" more photo(s) can be added to this item.");
- const button=$("det").querySelector(".photo-add-btn");
+ const button=$("item-details-content").querySelector(".photo-add-btn");
  if(button){button.disabled=true;button.textContent="Uploading…"}
  let uploaded=0;
  try{
