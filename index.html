@@ -1173,37 +1173,13 @@ function openItemDetailsPopup(id){
   stat("Item details opened. You can edit the item and view its transaction history.");
 }
 
-/* Restore the proven delayed-single-click interaction from the earlier working build.
-   The first click is held briefly so it cannot trigger the side preview before
-   a slower second click is recognized. Stop competing delegated handlers. */
-let lastItemTap={id:null,at:0,timer:null};
+/* Single-click item selection: open the right-side preview immediately.
+   No click timer and no double-click details popup. */
 document.addEventListener("click",e=>{
   const row=e.target instanceof Element ? e.target.closest("#list tr[data-item]") : null;
   if(!row)return;
   e.__inventoryRowClick=true;
-  e.preventDefault();
-  e.stopImmediatePropagation();
-  const id=String(row.dataset.item||"");
-  const now=Date.now();
-  if(lastItemTap.id===id && now-lastItemTap.at<=1100){
-    openItemDetailsPopup(id);
-    return;
-  }
-  if(lastItemTap.timer)clearTimeout(lastItemTap.timer);
-  lastItemTap={id,at:now,timer:setTimeout(()=>{
-    if(lastItemTap.id!==id)return;
-    lastItemTap={id:null,at:0,timer:null};
-    setSelectedItem(id);
-  },1150)};
-},true);
-/* Native double-click fallback; both routes open the same full details view. */
-document.addEventListener("dblclick",e=>{
-  const row=e.target instanceof Element ? e.target.closest("#list tr[data-item]") : null;
-  if(!row)return;
-  e.preventDefault();
-  e.stopImmediatePropagation();
-  e.__inventoryRowClick=true;
-  openItemDetailsPopup(String(row.dataset.item||""));
+  setSelectedItem(String(row.dataset.item||""));
 },true);
 
 /* Visible action feedback: validation errors must not be hidden in the connection tooltip. */
