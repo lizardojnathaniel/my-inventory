@@ -794,6 +794,11 @@ header .nav-menu-panel #desktop-update-button[hidden]{display:none!important}
   #tabs .tab span{color:inherit!important;-webkit-text-fill-color:currentColor!important;opacity:1!important}
 }
 
+
+/* Tools register: distinct, tidy heading and responsive category navigation. */
+#tools-register-banner{display:none;align-items:center;justify-content:space-between;gap:16px;margin:0 0 12px;padding:15px 18px;border:1px solid #cbd8e6;border-radius:13px;background:linear-gradient(115deg,#102b49,#214d78);color:#fff;box-shadow:0 4px 14px rgba(16,43,73,.12)}
+#tools-register-banner.visible{display:flex}#tools-register-banner .trb-kicker{display:block;margin-bottom:4px;color:#bfd2e5;font-size:10px;font-weight:800;letter-spacing:.13em;text-transform:uppercase}#tools-register-banner h2{margin:0;color:#fff;font-size:19px;line-height:1.2}#tools-register-banner p{margin:5px 0 0;color:#dce7f2;font-size:12px}#tools-register-count{flex:0 0 auto;min-width:76px;padding:8px 12px;border:1px solid #ffffff38;border-radius:10px;background:#ffffff12;text-align:center}#tools-register-count strong{display:block;color:#fff;font-size:22px;line-height:1.1}#tools-register-count span{display:block;margin-top:3px;color:#dce7f2;font-size:10px;letter-spacing:.06em;text-transform:uppercase}
+@media(max-width:600px){#tools-register-banner{padding:13px;border-radius:11px}#tools-register-banner h2{font-size:16px}#tools-register-banner p{font-size:11px;line-height:1.35}#tools-register-count{min-width:62px;padding:7px 9px}#tools-register-count strong{font-size:19px}}
 </style><link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="pioneer1-mark.svg?v=20261214">
 <link rel="apple-touch-icon" href="icon-192.png?v=6">
@@ -906,6 +911,7 @@ header .nav-menu-panel #desktop-update-button[hidden]{display:none!important}
 <details class="nav-menu nav-account"><summary>Account ▾</summary><div class="nav-menu-panel"><button id="inv-theme-toggle" type="button" class="inv-theme-toggle" aria-label="Change inventory appearance" title="Appearance: Auto">☾ <span>Auto</span></button><button id="out">Log out</button><button id="desktop-update-button" type="button" hidden>Check for Updates</button></div></details><input id="file" type="file" accept=".json" hidden>
 </header>
 <div id="action-feedback" role="alert" aria-live="assertive" hidden></div>
+<section id="tools-register-banner" aria-live="polite"><div><span class="trb-kicker">Warehouse equipment</span><h2>Tools &amp; Equipment</h2><p>Hand tools, measuring instruments and reusable equipment in one organized register.</p></div><div id="tools-register-count"><strong>0</strong><span>Tool items</span></div></section>
 <nav id="tabs" role="tablist"></nav>
 <div id="app-update" hidden role="status" aria-live="polite"><div class="update-copy"><strong>Update available</strong><span>A newer version of the inventory is ready.</span></div><button id="update-later" type="button">Later</button><button id="update-now" class="p" type="button">Update now</button></div>
 <div id="nt" hidden role="status" style="padding:10px 16px;background:var(--ac2);display:flex;flex-wrap:wrap;gap:8px;align-items:center"><b id="ntt"></b><button id="ntv">View</button><button id="ntx">Dismiss</button></div>
@@ -1006,7 +1012,7 @@ document.addEventListener("click",function(e){
 })();
 </script>
 <script>
-const CATS=["Accumulator","Drawworks","Mud Pump","Mud System","BOP","SCR","Top Drive & ST80","Lift","Handling Tools & Rotating","Generator","Electrical","Consumables"];
+const CATS=["Accumulator","Drawworks","Mud Pump","Mud System","BOP","SCR","Top Drive & ST80","Lift","Handling Tools & Rotating","Tools","Generator","Electrical","Consumables"];
 let CAT_ORDER=CATS.map((_,i)=>i);
 const orderedCatIndexes=()=>{const seen=new Set();return [...CAT_ORDER,...CATS.map((_,i)=>i)].filter(i=>{if(!Number.isInteger(i)||i<0||i>=CATS.length||seen.has(i))return false;seen.add(i);return true})};
 const alphaNames=a=>[...a].sort((x,y)=>String(x).localeCompare(String(y),undefined,{sensitivity:"base"}));
@@ -1051,6 +1057,10 @@ function tabBar(){
 
 function render(){
   $("tabs").innerHTML=tabBar();
+  const toolsIndex=CATS.findIndex(x=>x==="Tools");
+  const toolsActive=cat===toolsIndex;
+  const toolsBanner=$("tools-register-banner");
+  if(toolsBanner){toolsBanner.classList.toggle("visible",toolsActive);if(toolsActive)toolsBanner.querySelector("#tools-register-count strong").textContent=S.items.filter(x=>assignedToTab(x,toolsIndex)).length.toLocaleString();}
   renderList();renderDet();
 }
 /* Live dashboard layer inspired by the supplied Rig Site Inventory mockup.
