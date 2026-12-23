@@ -1661,9 +1661,18 @@ $("xex").onclick=()=>{
   const items=[...S.items].sort((a,b)=>a.cat-b.cat||a.name.localeCompare(b.name));
   const I=[["END USE","Section","Item","Brand","JDE No.","Part No.","Location","Unit","Current Stock"]];
   items.forEach(i=>I.push([CATS[i.cat]||"",i.sub||"",i.name,i.brand||"",i.jde||"",i.pn||"",i.loc||"",i.unit||"pcs",bal(i)]));
-  const T=[["END USE","Section","Item","Part No.","Date","Type","Qty","Unit","Name","Remarks"]];
-  items.forEach(i=>[...(i.tx||[])].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0).forEach(t=>T.push([CATS[i.cat]||"",i.sub||"",i.name,i.pn||"",t.d,t.type==="IN"?"Stock in":"Stock out",t.q,i.unit||"pcs",t.w||"",t.n||""])));
-  saveAs(makeXlsx([["Items",I,[22,20,36,22,14,20,22,12,16],"items"],["Transactions",T,[22,20,36,20,14,14,10,12,22,36],"transactions"]]),"Pioneer-1-Warehouse-Inventory.xlsx","rig-excel","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",".xlsx");
+  const T=[["END USE","Section","Item","Part No.","Date","Type","Qty In","Qty Out","Balance After Transaction","Unit","Name","Remarks"]];
+  items.forEach(i=>{
+    const tx=[...(i.tx||[])].map((t,n)=>({...t,_order:n})).sort((a,b)=>String(a.d||"").localeCompare(String(b.d||""))||a._order-b._order);
+    const net=tx.reduce((sum,t)=>sum+(t.type==="IN"?1:-1)*(Number(t.q)||0),0);
+    let running=(Number(bal(i))||0)-net;
+    tx.forEach(t=>{
+      const qty=Number(t.q)||0;
+      running+=(t.type==="IN"?qty:-qty);
+      T.push([CATS[i.cat]||"",i.sub||"",i.name,i.pn||"",t.d,t.type==="IN"?"Stock in":"Stock out",t.type==="IN"?qty:"",t.type==="IN"?"":qty,running,i.unit||"pcs",t.w||"",t.n||""]);
+    });
+  });
+  saveAs(makeXlsx([["Items",I,[22,20,36,22,14,20,22,12,16],"items"],["Transactions",T,[18,16,32,18,13,13,11,11,20,10,22,36],"transactions"]]),"Pioneer-1-Warehouse-Inventory.xlsx","rig-excel","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",".xlsx");
 };
 async function parseX(buf){
   const sheets=await readWorkbook(buf);
