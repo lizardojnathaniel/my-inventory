@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.23.4",
+  "version": "2026.12.23.3",
   "updated_at": "2026-12-23",
-  "notes": "Added QR codes and secure in-app links for saved Tool Issue, Borrowing, and Return forms."
+  "notes": "Automatically synchronized with the HTML app version."
 }
