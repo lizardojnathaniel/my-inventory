@@ -1149,8 +1149,9 @@ window.selectInventoryItem=function(id){
   render();
 };
 
-/* A single tap selects an item for the side panel; a quick second tap opens its full history. */
-let lastItemTap={id:null,at:0};
+/* Delay the single-tap side panel briefly so the row stays in place long enough
+   for a second tap. A quick second tap opens the full item details/history directly. */
+let lastItemTap={id:null,at:0,timer:null};
 document.addEventListener("click",e=>{
   const row=e.target instanceof Element ? e.target.closest("tr[data-item]") : null;
   if(!row)return;
@@ -1158,15 +1159,23 @@ document.addEventListener("click",e=>{
   e.preventDefault();
   const id=String(row.dataset.item||"");
   const now=Date.now();
-  const doubleTap=lastItemTap.id===id&&(now-lastItemTap.at)<=550;
-  lastItemTap={id,at:doubleTap?0:now};
-  window.selectInventoryItem(id);
+  const doubleTap=lastItemTap.id===id&&(now-lastItemTap.at)<=700;
   if(doubleTap){
+    if(lastItemTap.timer)clearTimeout(lastItemTap.timer);
+    lastItemTap={id:null,at:0,timer:null};
+    sel=id;
     detailExpanded=true;
-    renderDet();
-    stat("Full stock history opened.");
-    lastItemTap={id:null,at:0};
+    armed=null;
+    render();
+    stat("Full item details and transaction history opened.");
+    return;
   }
+  if(lastItemTap.timer)clearTimeout(lastItemTap.timer);
+  lastItemTap={id,at:now,timer:setTimeout(()=>{
+    if(lastItemTap.id!==id)return;
+    lastItemTap={id:null,at:0,timer:null};
+    window.selectInventoryItem(id);
+  },320)};
 },true);
 
 /* Visible action feedback: validation errors must not be hidden in the connection tooltip. */
