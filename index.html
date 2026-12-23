@@ -79,6 +79,12 @@ tr.it:hover,tr.sel{background:var(--ac2)}
 .photo-upload{padding:12px;margin:12px 0;border:1px dashed var(--bd);border-radius:8px}
 .photo-upload input{width:100%;margin-top:8px}
 
+/* Dedicated hybrid register for Tools END USE. */
+.tools-register{margin:14px 0 4px}.tools-register-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}.tools-register-head h3{margin:0;font-size:18px}.tools-register-head p{margin:3px 0 0;color:var(--mu);font-size:13px}
+.tools-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 14px}.tools-kpi{padding:10px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--sf)}.tools-kpi strong{display:block;font-size:21px;font-variant-numeric:tabular-nums}.tools-kpi span{font-size:12px;color:var(--mu)}
+.tools-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}.tools-controls input{flex:1 1 220px;min-width:150px}.tools-filter{border-radius:20px;padding:6px 12px;font-size:13px}.tools-filter.active{background:var(--ac);border-color:var(--ac);color:#fff}
+.tools-list{display:grid;gap:8px}.tool-row{display:flex;align-items:center;gap:12px;padding:10px;border:1px solid var(--bd);border-radius:11px;background:var(--sf);cursor:pointer;min-width:0;transition:border-color .15s,background .15s}.tool-row:hover,.tool-row.sel{border-color:var(--ac);background:var(--ac2)}.tool-thumb{width:62px;height:62px;flex:0 0 62px;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:9px;background:var(--ac2);color:var(--mu);font-size:25px}.tool-thumb img{width:100%;height:100%;object-fit:cover}.tool-main{flex:1;min-width:0}.tool-name{font-weight:750;overflow-wrap:anywhere}.tool-meta{display:flex;gap:5px 12px;flex-wrap:wrap;margin-top:3px;color:var(--mu);font-size:12px}.tool-status{flex:0 0 auto;padding:5px 9px;border-radius:20px;font-size:12px;font-weight:700;white-space:nowrap;background:var(--ac2);color:var(--tx)}.tool-status.available{background:#dcfce7;color:#166534}.tool-status.issued{background:#fef3c7;color:#92400e}.tool-row .tool-chevron{color:var(--mu);flex:0 0 auto}
+@media(max-width:600px){.tools-kpis{gap:6px}.tools-kpi{padding:8px}.tools-kpi strong{font-size:19px}.tool-row{gap:9px;padding:8px}.tool-thumb{width:54px;height:54px;flex-basis:54px}.tool-status{font-size:11px;padding:4px 7px}}
 /* Four primary navigation groups with consistent inline line icons. */
 header .nav-menu{position:relative;flex:0 0 auto}
 header .nav-group>summary{display:flex;align-items:center;gap:8px;list-style:none;cursor:pointer;min-height:42px;padding:9px 12px;border:1px solid #426080;border-radius:9px;background:#203e63;color:#f5f9ff;font-size:13px;font-weight:700;white-space:nowrap}
@@ -1025,6 +1031,7 @@ const orderedCatIndexes=()=>{const seen=new Set();return [...CAT_ORDER,...CATS.m
 const alphaNames=a=>[...a].sort((x,y)=>String(x).localeCompare(String(y),undefined,{sensitivity:"base"}));
 const K="rig-inv-v1";
 let S={items:[]},cat=-1,sel=null,q="",armed=null,detailExpanded=false;
+let toolsFilter="all";
 try{const r=localStorage.getItem(K);if(r)S=JSON.parse(r)}catch(e){}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}queueSync()};
 const $=id=>document.getElementById(id);
@@ -1150,7 +1157,7 @@ function openItemDetailsPopup(id){
    on the browser's native dblclick event after other UI handlers run. */
 let lastInventoryRowClick={id:null,time:0};
 document.addEventListener("click",e=>{
-  const row=e.target instanceof Element ? e.target.closest("#list tr[data-item]") : null;
+  const row=e.target instanceof Element ? e.target.closest("#list [data-item]") : null;
   if(!row)return;
   e.__inventoryRowClick=true;
   const id=String(row.dataset.item||"");
@@ -1386,6 +1393,8 @@ document.addEventListener("keydown",e=>{
 });
 
 /* Core inventory interactions: shared by the browser and Electron desktop app. */
+document.addEventListener("input",e=>{if(e.target&&e.target.id==="tools-search"){q=e.target.value;const p=e.target.selectionStart;renderList();const next=$("tools-search");if(next){next.focus();try{next.setSelectionRange(p,p)}catch(_){}}}});
+document.addEventListener("click",e=>{const f=e.target instanceof Element?e.target.closest("#list [data-tools-filter]"):null;if(f){toolsFilter=f.dataset.toolsFilter||"all";renderList();return}});
 document.addEventListener("click",e=>{
   const tab=e.target.closest("#tabs [data-tab]");
   if(tab){cat=Number(tab.dataset.tab);sub="ALL";sub2="ALL";dashboardFilter="";armed=null;render();return}
@@ -1450,6 +1459,7 @@ document.addEventListener("keydown",e=>{
   }
 });
 
+function toolRegisterStatus(item){const tx=Array.isArray(item&&item.tx)?item.tx:[];const latest=[...tx].sort((a,b)=>String(b.d||"").localeCompare(String(a.d||"")))[0];return bal(item)>0?"available":latest&&latest.type==="OUT"?"issued":"issued";}
 function renderList(){
   const searchWords=String(q||"").toLowerCase().trim().split(/[\\s,]+/).filter(Boolean);
   const items=S.items.filter(x=>{
@@ -1464,8 +1474,9 @@ function renderList(){
         if(sub2!=="ALL"&&!assignedToSub2(x,cat,sub,sub2==="NONE"?"":sub2))return false;
       }
     }
-    const haystack=(x.name+" "+(x.brand||"")+" "+(x.jde||"")+" "+(x.pn||"")+" "+(x.loc||"")+" "+(x.bc||"")+" "+itemAssignments(x).map(a=>CATS[a.cat]+(a.sub?" / "+a.sub:"")+(a.sub2?" / "+a.sub2:"")).join(" ")+" "+(Array.isArray(x.equivalents)?x.equivalents.map(id=>find(id)).filter(Boolean).map(z=>z.name+" "+(z.pn||"")).join(" "):"")).toLowerCase();
+    const haystack=(x.name+" "+(x.brand||"")+" "+(x.jde||"")+" "+(x.pn||"")+" "+(x.loc||"")+" "+(x.bc||"")+" "+((x.toolInfo&&x.toolInfo.serial)||"")+" "+((x.toolInfo&&x.toolInfo.model)||"")+" "+itemAssignments(x).map(a=>CATS[a.cat]+(a.sub?" / "+a.sub:"")+(a.sub2?" / "+a.sub2:"")).join(" ")+" "+(Array.isArray(x.equivalents)?x.equivalents.map(id=>find(id)).filter(Boolean).map(z=>z.name+" "+(z.pn||"")).join(" "):"")).toLowerCase();
     if(searchWords.some(w=>!haystack.includes(w)))return false;
+    if(cat===CATS.findIndex(c=>c==="Tools")&&toolsFilter!=="all"&&toolRegisterStatus(x)!==toolsFilter)return false;
     return true;
   }).sort(cmpItems);
   shown=items;
@@ -1475,7 +1486,12 @@ function renderList(){
   <p class="pronly">Stock list as of ${today()}${SUBS[cat]&&sub!=="ALL"?", "+esc(sub==="NONE"?"Others":sub):""}</p>
   <div class="row noprint"><button data-act="sprint">Print stock list</button><button data-act="scsv">Export stock CSV</button><button class="mo" data-act="mkbc">Make barcodes</button><button class="mo" data-act="plabels">Print labels</button><label>Sort <select id="srt"><option value="def"${sortBy==="def"?" selected":""}>Default</option><option value="name"${sortBy==="name"?" selected":""}>Name (A-Z)</option><option value="loc"${sortBy==="loc"?" selected":""}>Location</option><option value="stock"${sortBy==="stock"?" selected":""}>Stock (low to high)</option></select></label></div>
   <div class="noprint mo add-item-form"><div class="add-item-heading"><strong>Add a new item</strong>${cat===-1?`<select id="nc" aria-label="Inventory tab">${CATS.map((c,k)=>isDel(k)?"":`<option value="${k}">${esc(c)}</option>`).join("")}</select>`:""}</div><label>Item<input id="nn" placeholder="Required" aria-label="Item name"></label><label>Brand<input id="nbrand" list="brandOptions" placeholder="Optional" aria-label="Brand"><datalist id="brandOptions">${[...new Set(S.items.map(x=>String(x.brand||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b)).map(x=>`<option value="${esc(x)}"></option>`).join("")}</datalist></label><label>JDE No.<input id="njde" placeholder="Optional" aria-label="JDE number"></label><label>Part No.<input id="np" placeholder="Optional" aria-label="Part number"></label><label>Location<input id="nl" placeholder="Optional" aria-label="Location"></label><label>Unit<input id="nu" placeholder="pcs, set, kg" aria-label="Unit"></label><label>Serial No.<input id="nToolSerial" placeholder="Optional"></label><label>Model No.<input id="nToolModel" placeholder="Optional"></label><label>Barcode<input id="nb" placeholder="Optional" aria-label="Barcode"></label><div class="add-item-inline"><button type="button" data-act="scanadd">Scan barcode</button><label>Opening stock<input id="no" type="number" min="0" placeholder="0" aria-label="Opening stock"></label><label>Date added<input id="nd" type="date" value="${today()}" aria-label="Date added" title="Date added"></label><button class="p add-item-save" data-act="add">Add item</button></div></div>
-  ${items.length?`<div class="scroll"><table><thead><tr><th>Item</th><th class="n">In stock</th></tr></thead><tbody>${items.map((i,ix)=>grpHdr(items,ix)+`<tr class="it${i.id===sel?" sel":""}" tabindex="0" role="button" aria-label="View details for ${esc(i.name)}" data-item="${i.id}"><td>${esc(i.name)}${i.brand?` <span class="mu">Brand: ${esc(i.brand)}</span>`:""}${i.jde?` <span class="mu">JDE: ${esc(i.jde)}</span>`:""}${i.pn?` <span class="mu">P/N ${esc(i.pn)}</span>`:""}${i.loc?` <span class="mu">Loc: ${esc(i.loc)}</span>`:""}${cat===-1?` <span class="mu">${esc(CATS[i.cat])}${i.sub?" / "+esc(i.sub):""}</span>`:""}</td><td class="n">${bal(i)} <span class="mu">${esc(unitFor(bal(i),i.unit))}</span></td></tr>`).join("")}</tbody></table></div>`:`<p class="mu">${q?"No items match your search.":"No items in this tab yet. Add the first item above."}</p>`}`;
+  ${cat===CATS.findIndex(c=>c==="Tools")?`<div class="tools-register">
+    <div class="tools-register-head"><div><h3>Tool Register</h3><p>Compact photo list · Select once for a quick preview, double-click for full details.</p></div></div>
+    <div class="tools-kpis"><div class="tools-kpi"><strong>${items.length}</strong><span>Tools shown</span></div><div class="tools-kpi"><strong>${items.filter(x=>toolRegisterStatus(x)==="available").length}</strong><span>Available</span></div><div class="tools-kpi"><strong>${items.filter(x=>toolRegisterStatus(x)==="issued").length}</strong><span>Issued / unavailable</span></div></div>
+    <div class="tools-controls"><input id="tools-search" type="search" value="${esc(q)}" placeholder="Search tool, brand, serial or model number" aria-label="Search tools"><button type="button" class="tools-filter${toolsFilter==="all"?" active":""}" data-tools-filter="all">All</button><button type="button" class="tools-filter${toolsFilter==="available"?" active":""}" data-tools-filter="available">Available</button><button type="button" class="tools-filter${toolsFilter==="issued"?" active":""}" data-tools-filter="issued">Issued</button></div>
+    ${items.length?`<div class="tools-list">${items.map(i=>{const photo=Array.isArray(i.images)?i.images.find(p=>p&&typeof p.url==="string"&&/^https:\/\/res\.cloudinary\.com\/dg0tuchb\//.test(p.url)):null;const info=i.toolInfo||{};const status=toolRegisterStatus(i);return '<div class="tool-row'+(i.id===sel?' sel':'')+'" tabindex="0" role="button" aria-label="Open '+esc(i.name)+'" data-item="'+esc(i.id)+'"><div class="tool-thumb">'+(photo?'<img src="'+esc(photo.url)+'" alt="">':'🔧')+'</div><div class="tool-main"><div class="tool-name">'+esc(i.name)+'</div><div class="tool-meta">'+(i.brand?'<span>'+esc(i.brand)+'</span>':'')+(info.model?'<span>Model: '+esc(info.model)+'</span>':'')+(info.serial?'<span>S/N: '+esc(info.serial)+'</span>':'')+(i.loc?'<span>'+esc(i.loc)+'</span>':'')+'</div></div><span class="tool-status '+status+'">'+(status==="available"?"Available":"Issued / unavailable")+'</span><span class="tool-chevron" aria-hidden="true">›</span></div>';}).join("")}</div>`:`<p class="mu">${q?"No tools match your search.":"No tools registered in Tools END USE yet. Add the first tool above."}</p>`}
+  </div>`:${items.length?`<div class="scroll"><table><thead><tr><th>Item</th><th class="n">In stock</th></tr></thead><tbody>${items.map((i,ix)=>grpHdr(items,ix)+`<tr class="it${i.id===sel?" sel":""}" tabindex="0" role="button" aria-label="View details for ${esc(i.name)}" data-item="${i.id}"><td>${esc(i.name)}${i.brand?` <span class="mu">Brand: ${esc(i.brand)}</span>`:""}${i.jde?` <span class="mu">JDE: ${esc(i.jde)}</span>`:""}${i.pn?` <span class="mu">P/N ${esc(i.pn)}</span>`:""}${i.loc?` <span class="mu">Loc: ${esc(i.loc)}</span>`:""}${cat===-1?` <span class="mu">${esc(CATS[i.cat])}${i.sub?" / "+esc(i.sub):""}</span>`:""}</td><td class="n">${bal(i)} <span class="mu">${esc(unitFor(bal(i),i.unit))}</span></td></tr>`).join("")}</tbody></table></div>`:`<p class="mu">${q?"No items match your search.":"No items in this tab yet. Add the first item above."}</p>`}}`;
 }
 function stockControlsHtml(i){
   return `<div class="noprint mo stock-controls" style="margin:12px 0;padding:12px;border:1px solid var(--bd);border-radius:10px"><h3 style="margin:0 0 8px">Stock status and alert</h3>${bal(i)<=0?`<label style="margin-bottom:8px">Zero-stock status <select id="availabilityStatus"><option value=""${!i.availabilityStatus?" selected":""}>Out of stock</option><option value="FMR Submitted"${i.availabilityStatus==="FMR Submitted"?" selected":""}>FMR Submitted</option><option value="Available in Drilling Yard"${i.availabilityStatus==="Available in Drilling Yard"?" selected":""}>Available in Drilling Yard</option></select></label>`:""}<label>Low-stock trigger quantity <input id="triggerQty" type="number" min="0" step="1" value="${itemTrigger(i)}" style="width:110px"></label><button type="button" class="p" data-act="savestocksettings" style="margin-top:8px">Save status / trigger</button><p class="mu" style="margin:6px 0 0">Low stock is flagged when the balance is at or below this quantity. Zero-stock status does not add stock to the balance.</p></div>`;
