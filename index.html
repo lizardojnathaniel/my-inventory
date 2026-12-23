@@ -1372,7 +1372,7 @@ document.addEventListener("click",e=>{
   if(!action)return;
   const act=action.dataset.act;
   if(act==="sprint"){openMobilePrint("list","Pioneer 1 - Stock List");return}
-  if(act==="hprint"){openMobilePrint("det","Pioneer 1 - Item History");return}
+  if(act==="hprint"){openMobilePrint("item-details-content","Pioneer 1 - Item History");return}
   if(act==="savestocksettings"){
      if(role!=="master"||fileView){stat("Only an Administrator can change stock status and trigger quantity.");return}
      const item=find(sel);if(!item)return;
