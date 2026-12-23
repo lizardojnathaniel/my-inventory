@@ -80,6 +80,8 @@ tr.it:hover,tr.sel{background:var(--ac2)}
 .photo-upload input{width:100%;margin-top:8px}
 
 /* Dedicated hybrid register for Tools END USE. */
+.tool-movement-panel{margin:14px 0;padding:13px;border:1px solid var(--bd);border-radius:11px;background:#f8fbff;color:#17263b}.tool-movement-actions{display:flex;gap:7px;flex-wrap:wrap}.tool-movement-actions button{flex:1 1 100px}.tool-movement-form{margin-top:12px;padding:12px;background:#fff;border:1px solid #cbd8e8;border-radius:9px}.tool-movement-form h4{margin:0 0 10px;font-size:15px}.tool-movement-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.tool-movement-grid label{display:flex;flex-direction:column;align-items:stretch;gap:4px;font-size:12px;font-weight:650}.tool-movement-grid input,.tool-movement-grid select,.tool-movement-grid textarea{width:100%;min-width:0}.tool-movement-grid .wide{grid-column:1/-1}.tool-movement-history{display:grid;gap:6px;margin-top:10px}.tool-movement-record{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px;border:1px solid var(--bd);border-radius:8px;background:#fff;font-size:13px}.tool-movement-record span{min-width:0;overflow-wrap:anywhere}@media(max-width:520px){.tool-movement-grid{grid-template-columns:1fr}.tool-movement-grid .wide{grid-column:auto}}
+
 main.tools-mode #dashboard-kpis{display:none!important}.tools-register{margin:14px 0 4px}.tools-register-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}.tools-register-head h3{margin:0;font-size:18px}.tools-register-head p{margin:3px 0 0;color:var(--mu);font-size:13px}
 .tools-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 14px}.tools-kpi{padding:10px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--sf)}.tools-kpi strong{display:block;font-size:21px;font-variant-numeric:tabular-nums}.tools-kpi span{font-size:12px;color:var(--mu)}
 .tools-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}.tools-controls input{flex:1 1 220px;min-width:150px}.tools-filter{border-radius:20px;padding:6px 12px;font-size:13px}.tools-filter.active{background:var(--ac);border-color:var(--ac);color:#fff}
@@ -1403,9 +1405,29 @@ document.addEventListener("click",e=>{
   if(sectionTab){sub=sectionTab.dataset.sub;sub2="ALL";sel=null;armed=null;render();return}
   const nestedTab=e.target.closest("#list [data-sub2]");
   if(nestedTab){sub2=nestedTab.dataset.sub2;sel=null;armed=null;render();return}
-  const action=e.target.closest('#list [data-act], #item-details-content [data-act], #det [data-act="opendetails"]');
+  const action=e.target.closest('#list [data-act], #item-details-content [data-act], #det [data-act]');
   if(!action)return;
   const act=action.dataset.act;
+  if(act==="toolform"){if(role!=="master"||fileView){stat("Tool movement forms can be created only by an Administrator.");return}const type=action.dataset.toolType;if(!["issue","borrow","return"].includes(type))return;toolFormMode={itemId:String(sel),type};renderDet();return}
+  if(act==="canceltoolmovement"){toolFormMode=null;renderDet();return}
+  if(act==="savetoolmovement"){
+    if(role!=="master"||fileView){stat("Only an Administrator can save tool movement forms.");return}
+    const item=find(sel),type=action.dataset.toolType;if(!item||!["issue","borrow","return"].includes(type))return;
+    const person=($("tool-move-person")?.value||"").trim(),date=$("tool-move-date")?.value||"";
+    if(!person){stat("Enter the person's name before saving the form.");$("tool-move-person")?.focus();return}
+    if(!date){stat("Choose the movement date.");$("tool-move-date")?.focus();return}
+    const record={id:"TM-"+Date.now().toString(36).toUpperCase()+"-"+uid().toUpperCase(),type,person,date,due:$("tool-move-due")?.value||"",previous:$("tool-move-previous")?.value.trim()||"",condition:$("tool-move-condition")?.value||"",remarks:$("tool-move-remarks")?.value.trim()||"",defects:$("tool-move-defects")?.value.trim()||"",createdAt:new Date().toISOString()};
+    item.toolMovements=Array.isArray(item.toolMovements)?item.toolMovements:[];
+    item.toolMovements.push(record);
+    if(type==="issue")item.toolStatus="Issued";
+    else if(type==="borrow")item.toolStatus="Borrowed";
+    else item.toolStatus=record.condition==="Good"?"Good":record.condition==="Defective"?"Defective":"Returned";
+    toolFormMode=null;save();render();renderDet();stat((type==="issue"?"Issue":type==="borrow"?"Borrowing":"Return")+" form saved. You can now print it for signatures.");return;
+  }
+  if(act==="printtoolrecord"){
+    const item=find(sel),record=item&&Array.isArray(item.toolMovements)?item.toolMovements.find(r=>String(r.id)===String(action.dataset.toolRecord)):null;
+    if(item&&record)printToolMovement(item,record);return;
+  }
   if(act==="sprint"){openMobilePrint("list","Pioneer 1 - Stock List");return}
   if(act==="hprint"){openMobilePrint("item-details-content","Pioneer 1 - Item History");return}
   if(act==="savestocksettings"){
@@ -1460,7 +1482,47 @@ document.addEventListener("keydown",e=>{
   }
 });
 
-function toolRegisterStatus(item){const tx=Array.isArray(item&&item.tx)?item.tx:[];const latest=[...tx].sort((a,b)=>String(b.d||"").localeCompare(String(a.d||"")))[0];return bal(item)>0?"available":latest&&latest.type==="OUT"?"issued":"unavailable";}
+function toolRegisterStatus(item){
+ const status=String(item&&item.toolStatus||"").toLowerCase();
+ if(status==="issued"||status==="borrowed")return"issued";
+ if(status==="new"||status==="good"||status==="available")return"available";
+ if(status==="returned"||status==="defective"||status==="needs inspection")return"unavailable";
+ const tx=Array.isArray(item&&item.tx)?item.tx:[],latest=[...tx].sort((a,b)=>String(b.d||"").localeCompare(String(a.d||"")))[0];
+ return bal(item)>0?"available":latest&&latest.type==="OUT"?"issued":"unavailable";
+}
+let toolFormMode=null;
+function toolMovementPanelHtml(item){
+ const info=item.toolInfo||{},records=Array.isArray(item.toolMovements)?item.toolMovements:[];
+ const status=String(item.toolStatus||"Good");
+ const form=toolFormMode&&toolFormMode.itemId===String(item.id)?toolFormMode.type:"";
+ const labels={issue:"Tool Issue Form",borrow:"Tool Borrowing Form",return:"Tool Return Form"};
+ const formHtml=form?'<div class="tool-movement-form"><h4>'+labels[form]+'</h4><div class="tool-movement-grid">'+
+ '<label class="wide">Tool<input value="'+esc(item.name)+'" readonly></label>'+
+ '<label>Brand<input value="'+esc(item.brand||"")+'" readonly></label><label>Model Number<input value="'+esc(info.model||"")+'" readonly></label>'+
+ '<label>Serial Number<input value="'+esc(info.serial||"")+'" readonly></label><label>Tool ID / Barcode<input value="'+esc(item.bc||item.id)+'" readonly></label>'+
+ (form==="issue"?'<label>Issued To<input id="tool-move-person" required placeholder="Name of recipient"></label>':'')+
+ (form==="borrow"?'<label>Borrowed By<input id="tool-move-person" required placeholder="Name of borrower"></label>':'')+
+ (form==="return"?'<label>Returned By<input id="tool-move-person" required placeholder="Name of person returning tool"></label><label>Previously issued / borrowed to<input id="tool-move-previous" placeholder="Previous recipient / borrower"></label>':'')+
+ '<label>Date '+(form==="issue"?"Issued":form==="borrow"?"Borrowed":"Returned")+'<input id="tool-move-date" type="date" value="'+today()+'" required></label>'+
+ (form!=="return"?'<label>Expected Return Date<input id="tool-move-due" type="date"></label>':'<label>Condition on Return<select id="tool-move-condition"><option value="Good">Good</option><option value="Defective">Defective</option><option value="Needs Inspection">Needs Inspection</option></select></label>')+
+ '<label class="wide">Purpose / Remarks<textarea id="tool-move-remarks" rows="2" placeholder="Optional details"></textarea></label>'+
+ (form==="return"?'<label class="wide">Missing Parts / Defect Details<textarea id="tool-move-defects" rows="2" placeholder="List missing parts or damage, if any"></textarea></label>':'')+
+ '</div><div class="tool-movement-actions" style="margin-top:10px"><button type="button" class="p" data-act="savetoolmovement" data-tool-type="'+form+'">Save '+(form==="issue"?"Issue":form==="borrow"?"Borrowing":"Return")+' Form</button><button type="button" data-act="canceltoolmovement">Cancel</button></div></div>':'';
+ return '<div class="tool-movement-panel"><strong>Tool Movement Forms</strong><p class="mu" style="margin:4px 0 10px;font-size:13px">Current tool status: <b>'+esc(status)+'</b>. Complete a form, save it, then print it for signatures.</p>'+
+ '<div class="tool-movement-actions"><button type="button" data-act="toolform" data-tool-type="issue">＋ Issue Tool</button><button type="button" data-act="toolform" data-tool-type="borrow">＋ Borrow Tool</button><button type="button" data-act="toolform" data-tool-type="return">＋ Return Tool</button></div>'+formHtml+
+ (records.length?'<h4 style="margin:13px 0 6px">Saved movement forms</h4><div class="tool-movement-history">'+records.slice().reverse().map(r=>'<div class="tool-movement-record"><span><b>'+esc(labels[r.type]||r.type)+'</b><br>'+esc(r.person||"—")+' · '+esc(r.date||"—")+'</span><button type="button" data-act="printtoolrecord" data-tool-record="'+esc(r.id)+'">Print</button></div>').join("")+'</div>':'<p class="mu" style="margin:10px 0 0;font-size:13px">No issue, borrowing, or return forms saved yet.</p>')+
+ '</div>';
+}
+function printToolMovement(item,record){
+ const info=item.toolInfo||{},labels={issue:"TOOL ISSUE FORM",borrow:"TOOL BORROWING FORM",return:"TOOL RETURN FORM"};
+ const field=(label,value)=>'<div style="border-bottom:1px solid #aab4c0;padding:8px 4px;min-height:35px"><small style="display:block;color:#526173;font-size:10px;text-transform:uppercase;font-weight:700">'+label+'</small><b>'+esc(value||"")+'</b></div>';
+ const signature=(label)=>'<div style="margin-top:44px;width:46%;display:inline-block;vertical-align:top;border-top:1px solid #111;padding-top:7px;text-align:center;font-size:11px">'+label+'<br>Signature / Date</div>';
+ const body='<div style="font-family:Aptos,Arial,sans-serif;color:#17263b"><div style="display:flex;align-items:center;gap:15px;border-bottom:3px solid #183b60;padding-bottom:12px;margin-bottom:20px"><img src="'+LOGO+'" style="height:48px;max-width:130px;object-fit:contain"><div><h1 style="margin:0;font-size:21px;color:#142b4a">PIONEER 1</h1><div style="font-size:11px;letter-spacing:1px">WAREHOUSE · TOOL CONTROL</div></div></div><h2 style="text-align:center;font-size:18px;letter-spacing:1px">'+labels[record.type]+'</h2><p style="text-align:right;font-size:11px">Reference No.: '+esc(record.id)+'<br>Date: '+esc(record.date)+'</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:0 18px">'+field("Tool Name",item.name)+field("Brand",item.brand)+field("Model Number",info.model)+field("Serial Number",info.serial)+field("Tool ID / Barcode",item.bc||item.id)+field(record.type==="issue"?"Issued To":record.type==="borrow"?"Borrowed By":"Returned By",record.person)+field("Date",record.date)+field("Expected Return Date",record.due)+field("Previous Recipient / Borrower",record.previous)+field("Condition on Return",record.condition)+field("Purpose / Remarks",record.remarks)+field("Missing Parts / Defect Details",record.defects)+'</div><div style="margin-top:28px;min-height:55px;border:1px solid #cbd5e1;padding:10px"><b style="font-size:11px">ACKNOWLEDGMENT</b><p style="margin:6px 0 0;font-size:12px">I acknowledge the tool movement and the details recorded on this form.</p></div><div style="display:flex;justify-content:space-between;flex-wrap:wrap">'+signature(record.type==="issue"?"Issued To / Received By":record.type==="borrow"?"Borrowed By":"Returned By")+signature(record.type==="return"?"Received By / Inspected By":"Released By")+'</div><p style="margin-top:35px;font-size:9px;color:#64748b;text-align:center">Pioneer 1 Warehouse Inventory · Keep this signed form for tool movement documentation.</p></div>';
+ const old=$("tool-movement-print");if(old)old.remove();
+ const target=document.createElement("div");target.id="tool-movement-print";target.className="print-content";target.style.cssText="position:fixed;left:-10000px;top:0;width:190mm;background:#fff;padding:0";target.innerHTML=body;document.body.appendChild(target);
+ openMobilePrint("tool-movement-print","Pioneer 1 - "+labels[record.type]);
+}
+
 function renderList(){
   const toolsMode=cat===toolsCategoryIndex();$("mn")?.classList.toggle("tools-mode",toolsMode);
   const searchWords=String(q||"").toLowerCase().trim().split(/[\\s,]+/).filter(Boolean);
@@ -1509,13 +1571,13 @@ function renderDet(){
     const meta=[i.pn?"P/N "+i.pn:"",i.loc?"Location: "+i.loc:"",i.brand?"Brand: "+i.brand:""].filter(Boolean).map(esc).join(" · ")||"Item overview";
     const remarks=String(i.remark||"").trim();
     const quickStock='<div class="noprint mo" data-stock-form="quick" style="margin:14px 0;padding:12px;border:1px solid var(--bd);border-radius:10px"><h3 style="margin:0 0 9px">Stock movement</h3><div class="row" style="margin:0 0 8px;gap:7px"><select id="qtt" aria-label="Stock movement type" style="flex:1 1 100%"><option value="IN">Stock in</option><option value="OUT">Stock out</option></select><input id="qtq" type="number" min="1" step="1" placeholder="Quantity" aria-label="Quantity" style="flex:1 1 100px"><input id="qtd" type="date" value="'+today()+'" aria-label="Date" style="flex:1 1 130px"></div>'+'<input id="qtparty" placeholder="Received From" aria-label="Received From" style="width:100%;margin-bottom:8px">'+'<input id="qtn" placeholder="Transaction remarks (optional)" aria-label="Transaction remarks" style="width:100%;margin-bottom:8px"><button type="button" class="p" data-act="tx" style="width:100%">Save stock movement</button><p id="qerr" class="out" role="alert" style="margin:6px 0 0"></p></div>';
-    preview.innerHTML="<h2>"+esc(i.name)+"</h2><p class=\"mu\">"+meta+"</p><div class=\"big\">"+bal(i)+" <span class=\"mu\" style=\"font-size:15px;font-weight:400\">"+esc(unitFor(bal(i),i.unit))+" in stock</span></div>"+(remarks?'<div style="margin:0 0 12px;padding:10px 12px;border:1px solid var(--bd);border-radius:9px;background:var(--ac2)"><strong>Remarks</strong><p style="margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere">'+esc(remarks)+'</p></div>':'<p class="mu" style="margin:0 0 12px">No item remarks recorded.</p>')+quickStock+'<h3 style="margin:16px 0 8px">Recent activity</h3>'+(recent.length?'<div class="history-preview-list">'+txHtml+'</div>':txHtml)+'<p class="mu" style="margin-top:14px;font-size:13px;text-align:center">Double-click the item to see full details.</p>';
+    preview.innerHTML="<h2>"+esc(i.name)+"</h2><p class=\"mu\">"+meta+"</p><div class=\"big\">"+bal(i)+" <span class=\"mu\" style=\"font-size:15px;font-weight:400\">"+esc(unitFor(bal(i),i.unit))+" in stock</span></div>"+(cat===toolsCategoryIndex()?toolMovementPanelHtml(i):"")+(remarks?'<div style="margin:0 0 12px;padding:10px 12px;border:1px solid var(--bd);border-radius:9px;background:var(--ac2)"><strong>Remarks</strong><p style="margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere">'+esc(remarks)+'</p></div>':'<p class="mu" style="margin:0 0 12px">No item remarks recorded.</p>')+quickStock+'<h3 style="margin:16px 0 8px">Recent activity</h3>'+(recent.length?'<div class="history-preview-list">'+txHtml+'</div>':txHtml)+'<p class="mu" style="margin-top:14px;font-size:13px;text-align:center">Double-click the item to see full details.</p>';
     return;
   }
   let run=0;
   const rows=[...i.tx].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0).map(t=>{run+=t.type==="IN"?t.q:-t.q;return{...t,b:run}}).filter(t=>(!hf||t.d>=hf)&&(!ht||t.d<=ht)).reverse();
   $("item-details-content").innerHTML=`<img class="logo pronly" src="${LOGO}" alt="PIONEER 1">
-  <h2><span>${esc(i.name)}</span><button type="button" class="detail-close" data-act="closedetail" aria-label="Close item details" title="Close">×</button></h2>
+  <h2><span>${esc(i.name)}</span><button type="button" class="detail-close" data-act="closedetail" aria-label="Close item details" title="Close">×</button></h2>${cat===toolsCategoryIndex()?toolMovementPanelHtml(i):""}
   <div class="row noprint mo" style="align-items:center;margin:8px 0 12px"><label style="flex:1 1 220px">Item name <input id="renameItemName" value="${esc(i.name)}" aria-label="New item name" style="width:100%"></label><button type="button" data-act="renameitem">Rename item</button></div>
   ${i.brand?`<p class="pronly viewmeta">Brand: ${esc(i.brand)}</p>`:""}${i.jde?`<p class="pronly viewmeta">JDE number: ${esc(i.jde)}</p>`:""}${i.pn?`<p class="pronly viewmeta">Part no. ${esc(i.pn)}</p>`:""}${i.loc?`<p class="pronly viewmeta">Location: ${esc(i.loc)}</p>`:""}
   
