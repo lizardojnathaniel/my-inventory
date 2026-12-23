@@ -1173,22 +1173,21 @@ function openItemDetailsPopup(id){
   stat("Item details opened. You can edit the item and view its transaction history.");
 }
 
-/* Item rows respond to single-click only. Double-click is intentionally disabled. */
+/* Item rows: one click selects; a native double-click opens the full item details. */
 document.addEventListener("click",e=>{
   const row=e.target instanceof Element ? e.target.closest("#list tr[data-item]") : null;
   if(!row)return;
-  e.preventDefault();
   e.__inventoryRowClick=true;
-  e.stopImmediatePropagation();
   setSelectedItem(String(row.dataset.item||""));
 },true);
 
-/* Suppress the browser/Electron double-click action without opening anything. */
 document.addEventListener("dblclick",e=>{
   const row=e.target instanceof Element ? e.target.closest("#list tr[data-item]") : null;
   if(!row)return;
   e.preventDefault();
   e.stopPropagation();
+  e.__inventoryRowClick=true;
+  openItemDetailsPopup(String(row.dataset.item||""));
 },true);
 
 /* Visible action feedback: validation errors must not be hidden in the connection tooltip. */
@@ -1403,6 +1402,17 @@ document.addEventListener("click",e=>{
   if(target.closest("#det"))return;
   sel=null;armed=null;renderDet();
 },false);
+
+/* Keep the item-photo picker directly reachable from the detail panel. */
+document.addEventListener("click",e=>{
+  const button=e.target instanceof Element?e.target.closest('#det [data-act="addphoto"]'):null;
+  if(!button)return;
+  e.preventDefault();
+  e.stopPropagation();
+  if(role!=="master"||fileView){stat("Adding photos is available only in the Administrator.");return}
+  const picker=$("photoFiles");
+  if(picker)picker.click();
+},true);
 
 /* Core inventory interactions: shared by the browser and Electron desktop app. */
 document.addEventListener("click",e=>{
