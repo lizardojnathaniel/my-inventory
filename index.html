@@ -1197,6 +1197,18 @@ document.addEventListener("click",e=>{
   }
 },true);
 
+/* Native double-click fallback: after two row clicks, explicitly open the
+   editable item-details popup. The click handler above keeps single-click
+   preview behavior unchanged. */
+document.addEventListener("dblclick",e=>{
+  const row=e.target instanceof Element ? e.target.closest("#list tr[data-item]") : null;
+  if(!row)return;
+  e.preventDefault();
+  e.stopPropagation();
+  e.__inventoryRowClick=true;
+  openItemDetailsPopup(row.dataset.item);
+},true);
+
 /* Visible action feedback: validation errors must not be hidden in the connection tooltip. */
 let actionFeedbackTimer=null;
 function showActionFeedback(message,type="error"){
