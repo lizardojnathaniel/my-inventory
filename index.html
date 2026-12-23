@@ -1138,58 +1138,25 @@ render=function(){renderWithDashboard();syncDashboard()};
 
 document.addEventListener("click",e=>{const k=e.target instanceof Element?e.target.closest("#dashboard-kpis [data-kpi], #list [data-kpi]"):null;if(!k)return;const v=k.dataset.kpi;dashboardFilter=v==="clear"?"":(v==="low"||v==="out"?v:"");render();},true);
 
-/* Item row interaction: update only the detail pane on single click so the
-   row stays mounted and the browser can deliver its native dblclick event. */
-function setSelectedItem(id){
-  const item=find(String(id));
-  if(!item)return;
-  sel=item.id;
-  detailExpanded=false;
-  armed=null;
-  document.querySelectorAll("#list tr[data-item]").forEach(row=>{
-    row.classList.toggle("sel",String(row.dataset.item)===String(item.id));
-    row.setAttribute("aria-pressed",String(String(row.dataset.item)===String(item.id)));
-  });
-  renderDet();
-}
-window.selectInventoryItem=setSelectedItem;
-
-function openItemDetailsPopup(id){
-  const item=find(String(id));
-  if(!item)return;
-  sel=item.id;
-  detailExpanded=true;
-  armed=null;
-  /* Render only the detail pane: do not rebuild the inventory list while
-     handling a double-click, which can swallow the second click in Electron. */
-  renderDet();
-  const panel=$("det");
-  if(panel){
-    panel.classList.add("item-detail-open");
-    panel.scrollTop=0;
-    panel.setAttribute("role","dialog");
-    panel.setAttribute("aria-modal","true");
-  }
-  stat("Item details opened. You can edit the item and view its transaction history.");
-}
-
-/* Single-click selects the item and keeps the right-side preview immediate. */
+/* Item row interaction: keep single-click immediate and detect double-click
+   from the two click events. This is more reliable in Electron than relying
+   on the browser's native dblclick event after other UI handlers run. */
+let lastInventoryRowClick={id:null,time:0};
 document.addEventListener("click",e=>{
   const row=e.target instanceof Element ? e.target.closest("#list tr[data-item]") : null;
   if(!row)return;
   e.__inventoryRowClick=true;
-  setSelectedItem(String(row.dataset.item||""));
-},true);
-
-/* Double-click opens the full editable item-details dialog.
-   It is separate from click, so single-click remains immediate. */
-document.addEventListener("dblclick",e=>{
-  const row=e.target instanceof Element ? e.target.closest("#list tr[data-item]") : null;
-  if(!row)return;
-  e.preventDefault();
-  e.stopImmediatePropagation();
-  e.__inventoryRowClick=true;
-  openItemDetailsPopup(String(row.dataset.item||""));
+  const id=String(row.dataset.item||"");
+  const now=Date.now();
+  const isSecondClick=lastInventoryRowClick.id===id&&now-lastInventoryRowClick.time<=550;
+  lastInventoryRowClick={id:isSecondClick?null:id,time:isSecondClick?0:now};
+  if(isSecondClick){
+    e.preventDefault();
+    e.stopPropagation();
+    openItemDetailsPopup(id);
+    return;
+  }
+  setSelectedItem(id);
 },true);
 
 /* Visible action feedback: validation errors must not be hidden in the connection tooltip. */
