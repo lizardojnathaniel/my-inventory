@@ -2023,7 +2023,7 @@ function renderPlanner(){
     const dateHint=c.when?plannerDate(c.when):"Cannot estimate";
     return '<tr><td><b>'+esc(item.name)+'</b><div class="mu" style="font-size:12px">'+plannerMeta(item)+'</div></td>'+
       '<td class="n">'+c.local+' '+esc(unitFor(c.local,item.unit))+'</td>'+
-      '<td><input type="number" min="0" step="1" inputmode="numeric" aria-label="Other warehouse transferable stock for '+esc(item.name)+'" data-plan-field="other" data-plan-id="'+esc(item.id)+'" value="'+(item.planOtherQty==null?"":esc(item.planOtherQty))+'" placeholder="0" style="width:90px"></td>'+
+      '<td><input type="number" min="0" step="1" inputmode="numeric" aria-label="Drilling Yard stock quantity for '+esc(item.name)+'" data-plan-field="other" data-plan-id="'+esc(item.id)+'" value="'+(item.planOtherQty==null?"":esc(item.planOtherQty))+'" placeholder="0" style="width:90px"></td>'+
       '<td class="n">'+c.available+' '+esc(unitFor(c.available,item.unit))+'</td>'+
       '<td>'+usage+'</td><td>'+coverage+'</td>'+
       '<td><b>'+dateHint+'</b><div class="'+statusClass(c.status)+'" style="font-size:12px">'+esc(c.status)+'</div></td>'+
@@ -2034,14 +2034,14 @@ function renderPlanner(){
   if(plannerSub!=="ALL"&&!sections.includes(plannerSub))plannerSub="ALL";
   if(plannerSub2!=="ALL"&&!children.includes(plannerSub2))plannerSub2="ALL";
   root.innerHTML='<h2>Stock Forecast &amp; Replenishment Planner</h2>'+
-    '<p class="mu">All inventory items are included automatically. Filter by END USE and sub-tabs when needed. The estimate uses stock-out history, current Rig Site stock and optional transferable stock from another warehouse. It does not change actual inventory balances.</p>'+
+    '<p class="mu">All inventory items are included automatically. Filter by END USE and sub-tabs when needed. The estimate uses stock-out history, current Rig Site stock and optional stock available at Drilling Yard. It does not change actual inventory balances.</p>'+
     '<div class="row planner-filters"><input id="planner-search" type="search" placeholder="Search item, part number, JDE number, brand or location" value="'+esc(plannerSearch)+'" style="flex:2 1 250px">'+
     '<select id="planner-tab" style="flex:1 1 180px"><option value="ALL">All END USES</option>'+orderedCatIndexes().filter(i=>!isDel(i)).map(i=>'<option value="'+i+'"'+(plannerTab===String(i)?" selected":"")+'>'+esc(CATS[i])+'</option>').join("")+'</select>'+
     '<select id="planner-sub" style="flex:1 1 170px" '+(plannerTab==="ALL"?"disabled":"")+'><option value="ALL">All sub-tabs</option>'+sections.map(x=>'<option value="'+esc(x)+'"'+(plannerSub===x?" selected":"")+'>'+esc(x)+'</option>').join("")+'</select>'+
     '<select id="planner-sub2" style="flex:1 1 170px" '+(plannerSub==="ALL"?"disabled":"")+'><option value="ALL">All nested sub-tabs</option>'+children.map(x=>'<option value="'+esc(x)+'"'+(plannerSub2===x?" selected":"")+'>'+esc(x)+'</option>').join("")+'</select></div>'+
     '<div class="row" style="justify-content:space-between;align-items:center"><b>Automatic replenishment overview</b><span class="mu">'+scoped.length+' item(s)</span></div>'+
-    (scoped.length?'<div class="scroll"><table class="planner-table"><thead><tr><th>Item</th><th class="n">Rig Site stock</th><th>Other warehouse stock (optional)</th><th class="n">Total stock</th><th>Avg. withdrawn / month</th><th>Coverage</th><th>Estimated stock-out</th><th>Consumption period</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<p class="mu">No items match these filters.</p>')+
-    '<p class="mu" style="font-size:12px;margin-top:14px">Average monthly withdrawal is rounded up. Use the optional Usage period control on an item to isolate a project period; otherwise all available history is used. Other-warehouse stock is planning-only and is not added to the actual Rig Site balance. Stock-out dates are estimates, not delivery dates.</p>';
+    (scoped.length?'<div class="scroll"><table class="planner-table"><thead><tr><th>Item</th><th class="n">Rig Site stock</th><th>Drilling Yard qty (optional)</th><th class="n">Total stock</th><th>Avg. withdrawn / month</th><th>Coverage</th><th>Estimated stock-out</th><th>Consumption period</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<p class="mu">No items match these filters.</p>')+
+    '<p class="mu" style="font-size:12px;margin-top:14px">Average monthly withdrawal is rounded up. Use the optional Usage period control on an item to isolate a project period; otherwise all available history is used. Drilling Yard qty is planning-only and is not added to the actual Rig Site balance. Stock-out dates are estimates, not delivery dates.</p>';
 }
 document.addEventListener("change",e=>{
   const field=e.target.closest("#pln [data-plan-field]");
