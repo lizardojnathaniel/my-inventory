@@ -1236,39 +1236,38 @@ document.addEventListener("click",e=>{
   if(shouldOpen)setTimeout(()=> $("tq")?.focus(),0);
 },true);
 
-/* Reliable stock-entry save handler for the HTML item-details panel. */
+/* Save stock movements from either the compact right panel or full Item Details. */
 document.addEventListener("click",e=>{
-  const btn=e.target instanceof Element ? e.target.closest('#item-details-content [data-act="tx"]') : null;
+  const btn=e.target instanceof Element ? e.target.closest('#det [data-act="tx"], #item-details-content [data-act="tx"]') : null;
   if(!btn)return;
   e.preventDefault();e.stopImmediatePropagation();
+  const quick=!!btn.closest("#det");
+  const field=id=>$(quick?("q"+id):id);
+  const showError=message=>{const box=$(quick?"qerr":"err");if(box)box.textContent=message;};
   try{
     if(role!=="master"||fileView){stat("Stock entries can only be saved in the Administrator.");return}
     const item=find(sel);if(!item){stat("Select an item first.");return}
-    const type=$("tt")?.value==="OUT"?"OUT":"IN";
-    const raw=$("tq")?.value;
+    const type=field("t")?.value==="OUT"?"OUT":"IN";
+    const raw=field("q")?.value;
     const qty=Number(raw);
-    const date=$("td")?.value||today();
-    const who=isToolsEndUse(item)?(type==="OUT"?(($("tissued")?.value||"").trim()||($("tborrowed")?.value||"").trim()):(($("treturned")?.value||"").trim()||($("tborrowed")?.value||"").trim()||($("tissued")?.value||"").trim())):($("tw")?.value||"").trim();
-    const issuedTo=isToolsEndUse(item)?($("tissued")?.value||"").trim():"";
-    const borrowedBy=isToolsEndUse(item)?($("tborrowed")?.value||"").trim():"";
-    const returnedBy=isToolsEndUse(item)?($("treturned")?.value||"").trim():"";
-    const note=($("tn")?.value||"").trim();
-    const err=$("err");
+    const date=field("d")?.value||today();
+    const who=isToolsEndUse(item)?(type==="OUT"?((field("issued")?.value||"").trim()||(field("borrowed")?.value||"").trim()):((field("returned")?.value||"").trim()||(field("borrowed")?.value||"").trim()||(field("issued")?.value||"").trim())):(field("w")?.value||"").trim();
+    const issuedTo=isToolsEndUse(item)?(field("issued")?.value||"").trim():"";
+    const borrowedBy=isToolsEndUse(item)?(field("borrowed")?.value||"").trim():"";
+    const returnedBy=isToolsEndUse(item)?(field("returned")?.value||"").trim():"";
+    const note=(field("n")?.value||"").trim();
     if(!raw||!Number.isFinite(qty)||!Number.isInteger(qty)||qty<1){
-      if(err)err.textContent="Enter a whole-number quantity greater than zero.";
-      stat("Enter a valid quantity.");$("tq")?.focus();return;
+      showError("Enter a whole-number quantity greater than zero.");stat("Enter a valid quantity.");field("q")?.focus();return;
     }
     if(type==="OUT"&&qty>bal(item)){
-      if(err)err.textContent="Not enough stock. Current balance: "+bal(item)+".";
-      stat("Stock out quantity exceeds the available balance.");$("tq")?.focus();return;
+      showError("Not enough stock. Current balance: "+bal(item)+".");stat("Stock out quantity exceeds the available balance.");field("q")?.focus();return;
     }
-    if(!date){if(err)err.textContent="Choose a transaction date.";stat("Choose a date.");return}
+    if(!date){showError("Choose a transaction date.");stat("Choose a date.");return}
     item.tx=Array.isArray(item.tx)?item.tx:[];
     item.tx.push({id:uid(),type,q:qty,d:date,w:who,n:note,...(isToolsEndUse(item)?{issuedTo,borrowedBy,returnedBy}:{})});
-    armed=null;
-    save();render();
+    armed=null;save();render();
     stat((type==="IN"?"Stock in":"Stock out")+" saved for "+item.name+".");
-  }catch(err){console.error("Stock entry save failed",err);const box=$("err");if(box)box.textContent="Could not save this entry. Please try again.";stat("Could not save the stock entry.");}
+  }catch(err){console.error("Stock entry save failed",err);showError("Could not save this entry. Please try again.");stat("Could not save the stock entry.");}
 },true);
 
 /* Reliable item rename control: same names are allowed for distinct part numbers; identical or both-empty part numbers are duplicates. */
@@ -1464,7 +1463,9 @@ function renderDet(){
     const recent=[...(i.tx||[])].sort((a,b)=>String(b.d||"").localeCompare(String(a.d||""))).slice(0,2);
     const txHtml=recent.length?recent.map(t=>"<div class=\"history-preview-row\"><span class=\"history-preview-type "+(t.type==="IN"?"in":"out")+"\">"+(t.type==="IN"?"Stock in":"Stock out")+"</span><strong>"+(t.type==="IN"?"+":"−")+esc(t.q)+" "+esc(unitFor(t.q,i.unit))+"</strong><span class=\"mu\">"+esc(t.d||"—")+"</span>"+(t.w?"<span class=\"mu\">"+esc(t.w)+"</span>":"")+"</div>").join(""):"<p class=\"mu\">No transactions recorded for this item yet.</p>";
     const meta=[i.pn?"P/N "+i.pn:"",i.loc?"Location: "+i.loc:"",i.brand?"Brand: "+i.brand:""].filter(Boolean).map(esc).join(" · ")||"Item overview";
-    preview.innerHTML="<h2>"+esc(i.name)+"</h2><p class=\"mu\">"+meta+"</p><div class=\"big\">"+bal(i)+" <span class=\"mu\" style=\"font-size:15px;font-weight:400\">"+esc(unitFor(bal(i),i.unit))+" in stock</span></div><h3 style=\"margin:18px 0 8px\">Recent activity</h3>"+(recent.length?"<div class=\"history-preview-list\">"+txHtml+"</div>":txHtml)+"<button type=\"button\" class=\"p\" data-act=\"opendetails\" style=\"width:100%;margin-top:12px\">View / Edit Details</button>";
+    const remarks=String(i.remark||"").trim();
+    const quickStock='<div class="noprint mo" data-stock-form="quick" style="margin:14px 0;padding:12px;border:1px solid var(--bd);border-radius:10px"><h3 style="margin:0 0 9px">Stock movement</h3><div class="row" style="margin:0 0 8px;gap:7px"><select id="qtt" aria-label="Stock movement type" style="flex:1 1 100%"><option value="IN">Stock in</option><option value="OUT">Stock out</option></select><input id="qtq" type="number" min="1" step="1" placeholder="Quantity" aria-label="Quantity" style="flex:1 1 100px"><input id="qtd" type="date" value="'+today()+'" aria-label="Date" style="flex:1 1 130px"></div>'+(isToolsEndUse(i)?'<div class="row" style="margin:0 0 8px"><input id="qtissued" placeholder="Issued To (optional)"><input id="qtborrowed" placeholder="Borrowed By (optional)"><input id="qtreturned" placeholder="Returned By (optional)"></div>':'<input id="qtw" placeholder="Responsible person" aria-label="Responsible person" style="width:100%;margin-bottom:8px">')+'<input id="qtn" placeholder="Transaction remarks (optional)" aria-label="Transaction remarks" style="width:100%;margin-bottom:8px"><button type="button" class="p" data-act="tx" style="width:100%">Save stock movement</button><p id="qerr" class="out" role="alert" style="margin:6px 0 0"></p></div>';
+    preview.innerHTML="<h2>"+esc(i.name)+"</h2><p class=\"mu\">"+meta+"</p><div class=\"big\">"+bal(i)+" <span class=\"mu\" style=\"font-size:15px;font-weight:400\">"+esc(unitFor(bal(i),i.unit))+" in stock</span></div>"+(remarks?'<div style="margin:0 0 12px;padding:10px 12px;border:1px solid var(--bd);border-radius:9px;background:var(--ac2)"><strong>Remarks</strong><p style="margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere">'+esc(remarks)+'</p></div>':'<p class="mu" style="margin:0 0 12px">No item remarks recorded.</p>')+quickStock+'<h3 style="margin:16px 0 8px">Recent activity</h3>'+(recent.length?'<div class="history-preview-list">'+txHtml+'</div>':txHtml)+'<p class="mu" style="margin-top:14px;font-size:13px;text-align:center">Double-click the item to see full details.</p>';
     return;
   }
   let run=0;
