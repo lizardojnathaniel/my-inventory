@@ -1173,40 +1173,22 @@ function openItemDetailsPopup(id){
   stat("Item details opened. You can edit the item and view its transaction history.");
 }
 
-/* Reliable double-click recognition for Electron and browser builds.
-   Do not depend on MouseEvent.detail: Electron can report 1 for both clicks
-   when the first click updates the adjacent detail pane. Match two clicks on
-   the same item row within the system double-click interval instead. */
-let lastItemRowClick={id:null,at:0};
+/* Item rows respond to single-click only. Double-click is intentionally disabled. */
 document.addEventListener("click",e=>{
   const row=e.target instanceof Element ? e.target.closest("#list tr[data-item]") : null;
   if(!row)return;
   e.preventDefault();
-  /* Mark this event so the document-level outside-click closer does not
-     immediately dismiss the item-details overlay opened by this row click. */
   e.__inventoryRowClick=true;
   e.stopImmediatePropagation();
-  const id=String(row.dataset.item||"");
-  const now=Date.now();
-  const isDouble=!!id&&lastItemRowClick.id===id&&(now-lastItemRowClick.at)<=650;
-  lastItemRowClick={id:isDouble?null:id,at:isDouble?0:now};
-  if(isDouble){
-    openItemDetailsPopup(id);
-  }else{
-    setSelectedItem(id);
-  }
+  setSelectedItem(String(row.dataset.item||""));
 },true);
 
-/* Native double-click fallback: after two row clicks, explicitly open the
-   editable item-details popup. The click handler above keeps single-click
-   preview behavior unchanged. */
+/* Suppress the browser/Electron double-click action without opening anything. */
 document.addEventListener("dblclick",e=>{
   const row=e.target instanceof Element ? e.target.closest("#list tr[data-item]") : null;
   if(!row)return;
   e.preventDefault();
   e.stopPropagation();
-  e.__inventoryRowClick=true;
-  openItemDetailsPopup(row.dataset.item);
 },true);
 
 /* Visible action feedback: validation errors must not be hidden in the connection tooltip. */
