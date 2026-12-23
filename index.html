@@ -1032,7 +1032,7 @@ const alphaNames=a=>[...a].sort((x,y)=>String(x).localeCompare(String(y),undefin
 const K="rig-inv-v1";
 let S={items:[]},cat=-1,sel=null,q="",armed=null,detailExpanded=false;
 let toolsFilter="all";
-const toolsCategoryIndex=()=>CATS.findIndex(c=>/^tools(?:\\s+end\\s+use)?$/i.test(String(c||"").trim()));
+const toolsCategoryIndex=()=>CATS.findIndex(c=>/^tools(?:\s+end\s+use)?$/i.test(String(c||"").trim()));
 try{const r=localStorage.getItem(K);if(r)S=JSON.parse(r)}catch(e){}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}queueSync()};
 const $=id=>document.getElementById(id);
