@@ -849,6 +849,8 @@ header .nav-menu-panel #desktop-update-button[hidden]{display:none!important}
 #rep .transaction-report-table th,#rep .transaction-report-table td{padding:9px 10px;line-height:1.35;vertical-align:middle;white-space:nowrap;overflow-wrap:normal;word-break:normal}
 #rep .transaction-report-table td:nth-child(3),#rep .transaction-report-table td:nth-child(8){white-space:normal;overflow-wrap:anywhere}
 #rep .transaction-report-table th:nth-child(6),#rep .transaction-report-table th:nth-child(7){min-width:140px}
+
+.quick-stock-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.quick-stock-actions button{min-height:44px;font-weight:800;border-width:1px}.quick-stock-actions .quick-stock-in{color:#166534;background:#ecfdf3;border-color:#86d6a5}.quick-stock-actions .quick-stock-in.active{color:#fff;background:#16834a;border-color:#16834a;box-shadow:0 0 0 2px rgba(22,131,74,.16)}.quick-stock-actions .quick-stock-out{color:#b4232c;background:#fff1f1;border-color:#f0a5aa}.quick-stock-actions .quick-stock-out.active{color:#fff;background:#c43d45;border-color:#c43d45;box-shadow:0 0 0 2px rgba(196,61,69,.16)}.quick-stock-actions button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 </style><link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="pioneer1-mark.svg?v=20261214">
 <link rel="apple-touch-icon" href="icon-192.png?v=6">
@@ -1307,6 +1309,20 @@ document.addEventListener("change",e=>{
   party.placeholder=incoming?"Received From":"Issued To";
   party.setAttribute("aria-label",incoming?"Received From":"Issued To");
 });
+/* Separate one-click Stock In / Stock Out selectors in the right-side preview. */
+document.addEventListener("click",e=>{
+  const btn=e.target instanceof Element?e.target.closest("#det [data-stock-type]"):null;
+  if(!btn)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  const panel=btn.closest("[data-stock-form=quick]"),type=panel?.querySelector("#qtt");
+  if(!type)return;
+  type.value=btn.dataset.stockType==="OUT"?"OUT":"IN";
+  panel.querySelectorAll("[data-stock-type]").forEach(b=>{const active=b===btn;b.classList.toggle("active",active);b.setAttribute("aria-pressed",active?"true":"false")});
+  const party=panel.querySelector("#qtparty"),incoming=type.value==="IN";
+  party.placeholder=incoming?"Received From":"Issued To";party.setAttribute("aria-label",incoming?"Received From":"Issued To");
+  panel.querySelector("#qtq")?.focus();
+},true);
+
 /* Save stock movements from either the compact right panel or full Item Details. */
 document.addEventListener("click",e=>{
   const btn=e.target instanceof Element ? e.target.closest('#det [data-act="tx"], #item-details-content [data-act="tx"]') : null;
@@ -1640,7 +1656,7 @@ function renderDet(){
     const txHtml=recent.length?recent.map(t=>"<div class=\"history-preview-row\"><span class=\"history-preview-type "+(t.type==="IN"?"in":"out")+"\">"+(t.type==="IN"?"Stock in":"Stock out")+"</span><strong>"+(t.type==="IN"?"+":"−")+esc(t.q)+" "+esc(unitFor(t.q,i.unit))+"</strong><span class=\"mu\">"+esc(t.d||"—")+"</span>"+((t.type==="IN"?(t.receivedFrom||t.w):(t.issuedTo||""))?"<span class=\"mu\">"+esc(t.type==="IN"?(t.receivedFrom||t.w):t.issuedTo)+"</span>":"")+"</div>").join(""):"<p class=\"mu\">No transactions recorded for this item yet.</p>";
     const meta=[i.pn?"P/N "+i.pn:"",i.loc?"Location: "+i.loc:"",i.brand?"Brand: "+i.brand:""].filter(Boolean).map(esc).join(" · ")||"Item overview";
     const remarks=String(i.remark||"").trim();
-    const quickStock='<div class="noprint mo" data-stock-form="quick" style="margin:14px 0;padding:12px;border:1px solid var(--bd);border-radius:10px"><h3 style="margin:0 0 9px">Stock movement</h3><div class="row" style="margin:0 0 8px;gap:7px"><select id="qtt" aria-label="Stock movement type" style="flex:1 1 100%"><option value="IN">Stock in</option><option value="OUT">Stock out</option></select><input id="qtq" type="number" min="1" step="1" placeholder="Quantity" aria-label="Quantity" style="flex:1 1 100px"><input id="qtd" type="date" value="'+today()+'" aria-label="Date" style="flex:1 1 130px"></div>'+'<input id="qtparty" placeholder="Received From" aria-label="Received From" style="width:100%;margin-bottom:8px">'+'<input id="qtn" placeholder="Transaction remarks (optional)" aria-label="Transaction remarks" style="width:100%;margin-bottom:8px"><button type="button" class="p" data-act="tx" style="width:100%">Save stock movement</button><p id="qerr" class="out" role="alert" style="margin:6px 0 0"></p></div>';
+    const quickStock='<div class="noprint mo quick-stock-panel" data-stock-form="quick" style="margin:14px 0;padding:12px;border:1px solid var(--bd);border-radius:10px"><h3 style="margin:0 0 9px">Stock movement</h3><div class="quick-stock-actions"><button type="button" class="quick-stock-in active" data-stock-type="IN" aria-pressed="true">＋ Stock In</button><button type="button" class="quick-stock-out" data-stock-type="OUT" aria-pressed="false">− Stock Out</button></div><input type="hidden" id="qtt" value="IN"><div class="row" style="margin:8px 0;gap:7px"><input id="qtq" type="number" min="1" step="1" placeholder="Quantity" aria-label="Quantity" style="flex:1 1 100px"><input id="qtd" type="date" value="'+today()+'" aria-label="Date" style="flex:1 1 130px"></div><input id="qtparty" placeholder="Received From" aria-label="Received From" style="width:100%;margin-bottom:8px"><input id="qtn" placeholder="Transaction remarks (optional)" aria-label="Transaction remarks" style="width:100%;margin-bottom:8px"><button type="button" class="p" data-act="tx" style="width:100%">Save stock movement</button><p id="qerr" class="out" role="alert" style="margin:6px 0 0"></p></div>';
     preview.innerHTML="<h2>"+esc(i.name)+"</h2><p class=\"mu\">"+meta+"</p><div class=\"big\">"+bal(i)+" <span class=\"mu\" style=\"font-size:15px;font-weight:400\">"+esc(unitFor(bal(i),i.unit))+" in stock</span></div>"+(cat===toolsCategoryIndex()?toolMovementPanelHtml(i):"")+(remarks?'<div style="margin:0 0 12px;padding:10px 12px;border:1px solid var(--bd);border-radius:9px;background:var(--ac2)"><strong>Remarks</strong><p style="margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere">'+esc(remarks)+'</p></div>':'<p class="mu" style="margin:0 0 12px">No item remarks recorded.</p>')+quickStock+'<h3 style="margin:16px 0 8px">Recent activity</h3>'+(recent.length?'<div class="history-preview-list">'+txHtml+'</div>':txHtml)+'<p class="mu" style="margin-top:14px;font-size:13px;text-align:center">Double-click the item to see full details.</p>';
     return;
   }
