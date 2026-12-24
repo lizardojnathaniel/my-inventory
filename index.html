@@ -75,7 +75,7 @@ tr.it:hover,tr.sel{background:var(--ac2)}
 
 .photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin:12px 0}
 .photo-grid img{width:100%;height:110px;object-fit:cover;border-radius:8px;border:1px solid var(--bd);cursor:pointer}
-.photo-grid a{display:block}.photo-card{min-width:0}.photo-delete-btn{width:100%;margin-top:5px;min-height:36px;color:#b4232c;border-color:#e4b5b8;background:#fff7f7;font-size:13px;padding:6px 8px}
+.photo-grid a{display:block}.photo-card{min-width:0}.photo-select-btn{width:100%;margin-top:5px;min-height:36px;font-size:12px;padding:6px 8px}.photo-select-btn.is-selected{background:#eaf5ee;border-color:#8bc5a0;color:#176b37;font-weight:750}.photo-delete-btn{width:100%;margin-top:5px;min-height:36px;color:#b4232c;border-color:#e4b5b8;background:#fff7f7;font-size:13px;padding:6px 8px}
 .photo-upload{padding:12px;margin:12px 0;border:1px dashed var(--bd);border-radius:8px}
 .photo-upload input{width:100%;margin-top:8px}
 
@@ -1612,6 +1612,11 @@ function printToolMovement(item,record){
  openMobilePrint("tool-movement-print","Pioneer 1 - "+labels[record.type]);
 }
 
+function getItemDisplayPhoto(item){
+ const photos=Array.isArray(item&&item.images)?item.images.filter(p=>p&&typeof p.url==="string"&&/^https:\/\/res\.cloudinary\.com\/dg0tuchb\//.test(p.url)):[];
+ if(!photos.length)return null;
+ return photos.find(p=>p.url===item.displayPhotoUrl)||photos[0];
+}
 function renderList(){
   const toolsMode=cat===toolsCategoryIndex();$("mn")?.classList.toggle("tools-mode",toolsMode);
   const searchWords=String(q||"").toLowerCase().trim().split(/[\\s,]+/).filter(Boolean);
@@ -1643,8 +1648,8 @@ function renderList(){
     <div class="tools-register-head"><div><h3>Tool Register</h3><p>Compact photo list · Select once for a quick preview, double-click for full details.</p></div></div>
     <div class="tools-kpis"><div class="tools-kpi"><strong>${items.length}</strong><span>Tools shown</span></div><div class="tools-kpi"><strong>${items.filter(x=>toolRegisterStatus(x)==="available").length}</strong><span>Available</span></div><div class="tools-kpi"><strong>${items.filter(x=>toolRegisterStatus(x)!=="available").length}</strong><span>Issued / unavailable</span></div></div>
     <div class="tools-controls"><input id="tools-search" type="search" value="${esc(q)}" placeholder="Search tool, brand, serial or model number" aria-label="Search tools"><button type="button" class="tools-filter${toolsFilter==="all"?" active":""}" data-tools-filter="all">All</button><button type="button" class="tools-filter${toolsFilter==="available"?" active":""}" data-tools-filter="available">Available</button><button type="button" class="tools-filter${toolsFilter==="issued"?" active":""}" data-tools-filter="issued">Issued</button></div>
-    ${items.length?`<div class="tools-list">${items.map(i=>{const photo=Array.isArray(i.images)?i.images.find(p=>p&&typeof p.url==="string"&&/^https:\/\/res\.cloudinary\.com\/dg0tuchb\//.test(p.url)):null;const info=i.toolInfo||{};const status=toolRegisterStatus(i);return '<div class="tool-row'+(i.id===sel?' sel':'')+'" tabindex="0" role="button" aria-label="Open '+esc(i.name)+'" data-item="'+esc(i.id)+'"><div class="tool-thumb">'+(photo?'<img src="'+esc(photo.url)+'" alt="">':'🔧')+'</div><div class="tool-main"><div class="tool-name">'+esc(i.name)+'</div><div class="tool-meta">'+(i.brand?'<span>'+esc(i.brand)+'</span>':'')+(info.model?'<span>Model: '+esc(info.model)+'</span>':'')+(info.serial?'<span>S/N: '+esc(info.serial)+'</span>':'')+(i.loc?'<span>'+esc(i.loc)+'</span>':'')+'</div></div><span class="tool-status '+status+'">'+(String(i.toolStatus||"").trim()||(status==="available"?"Good":status==="issued"?"Issued":"Unavailable"))+'</span><span class="tool-chevron" aria-hidden="true">›</span></div>';}).join("")}</div>`:`<p class="mu">${q?"No tools match your search.":"No tools registered in Tools END USE yet. Add the first tool above."}</p>`}
-  </div>`:items.length?`<div class="scroll inventory-photo-list"><table><thead><tr><th>Item</th><th class="n">In stock</th></tr></thead><tbody>${items.map((i,ix)=>grpHdr(items,ix)+`<tr class="it inventory-photo-row${i.id===sel?" sel":""}" tabindex="0" role="button" aria-label="View details for ${esc(i.name)}" data-item="${esc(i.id)}"><td><div class="inventory-photo-cell"><span class="inventory-item-thumb">${(()=>{const p=Array.isArray(i.images)?i.images.find(p=>p&&typeof p.url==="string"&&/^https:\/\/res\.cloudinary\.com\/dg0tuchb\//.test(p.url)):null;return p?`<img src="${esc(p.url)}" alt="" loading="lazy">`:"<span aria-hidden=\"true\">▧</span>"})()}</span><span class="inventory-item-info"><strong>${esc(i.name)}</strong><span class="inventory-item-meta">${[i.brand?"Brand: "+i.brand:"",i.jde?"JDE: "+i.jde:"",i.pn?"P/N "+i.pn:"",i.loc?"Loc: "+i.loc:"",cat===-1?(CATS[i.cat]||"")+(i.sub?" / "+i.sub:""):""].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join("")}</span></span></div></td><td class="n inventory-qty">${bal(i)} <span class="mu">${esc(unitFor(bal(i),i.unit))}</span></td></tr>`).join("")}</tbody></table></div>`:`<p class="mu">${q?"No items match your search.":"No items in this tab yet. Add the first item above."}</p>`}`;
+    ${items.length?`<div class="tools-list">${items.map(i=>{const photo=getItemDisplayPhoto(i);const info=i.toolInfo||{};const status=toolRegisterStatus(i);return '<div class="tool-row'+(i.id===sel?' sel':'')+'" tabindex="0" role="button" aria-label="Open '+esc(i.name)+'" data-item="'+esc(i.id)+'"><div class="tool-thumb">'+(photo?'<img src="'+esc(photo.url)+'" alt="">':'🔧')+'</div><div class="tool-main"><div class="tool-name">'+esc(i.name)+'</div><div class="tool-meta">'+(i.brand?'<span>'+esc(i.brand)+'</span>':'')+(info.model?'<span>Model: '+esc(info.model)+'</span>':'')+(info.serial?'<span>S/N: '+esc(info.serial)+'</span>':'')+(i.loc?'<span>'+esc(i.loc)+'</span>':'')+'</div></div><span class="tool-status '+status+'">'+(String(i.toolStatus||"").trim()||(status==="available"?"Good":status==="issued"?"Issued":"Unavailable"))+'</span><span class="tool-chevron" aria-hidden="true">›</span></div>';}).join("")}</div>`:`<p class="mu">${q?"No tools match your search.":"No tools registered in Tools END USE yet. Add the first tool above."}</p>`}
+  </div>`:items.length?`<div class="scroll inventory-photo-list"><table><thead><tr><th>Item</th><th class="n">In stock</th></tr></thead><tbody>${items.map((i,ix)=>grpHdr(items,ix)+`<tr class="it inventory-photo-row${i.id===sel?" sel":""}" tabindex="0" role="button" aria-label="View details for ${esc(i.name)}" data-item="${esc(i.id)}"><td><div class="inventory-photo-cell"><span class="inventory-item-thumb">${(()=>{const p=getItemDisplayPhoto(i);return p?`<img src="${esc(p.url)}" alt="" loading="lazy">`:"<span aria-hidden=\"true\">▧</span>"})()}</span><span class="inventory-item-info"><strong>${esc(i.name)}</strong><span class="inventory-item-meta">${[i.brand?"Brand: "+i.brand:"",i.jde?"JDE: "+i.jde:"",i.pn?"P/N "+i.pn:"",i.loc?"Loc: "+i.loc:"",cat===-1?(CATS[i.cat]||"")+(i.sub?" / "+i.sub:""):""].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join("")}</span></span></div></td><td class="n inventory-qty">${bal(i)} <span class="mu">${esc(unitFor(bal(i),i.unit))}</span></td></tr>`).join("")}</tbody></table></div>`:`<p class="mu">${q?"No items match your search.":"No items in this tab yet. Add the first item above."}</p>`}`;
 }
 function stockControlsHtml(i){
   return `<div class="noprint mo stock-controls" style="margin:12px 0;padding:12px;border:1px solid var(--bd);border-radius:10px"><h3 style="margin:0 0 8px">Stock status and alert</h3>${bal(i)<=0?`<label style="margin-bottom:8px">Zero-stock status <select id="availabilityStatus"><option value=""${!i.availabilityStatus?" selected":""}>Out of stock</option><option value="FMR Submitted"${i.availabilityStatus==="FMR Submitted"?" selected":""}>FMR Submitted</option><option value="Available in Drilling Yard"${i.availabilityStatus==="Available in Drilling Yard"?" selected":""}>Available in Drilling Yard</option></select></label>`:""}<label>Low-stock trigger quantity <input id="triggerQty" type="number" min="0" step="1" value="${itemTrigger(i)}" style="width:110px"></label><button type="button" class="p" data-act="savestocksettings" style="margin-top:8px">Save status / trigger</button><p class="mu" style="margin:6px 0 0">Low stock is flagged when the balance is at or below this quantity. Zero-stock status does not add stock to the balance.</p></div>`;
@@ -1693,6 +1698,7 @@ function renderDet(){
           <a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">
             <img src="${esc(p.url)}" alt="${esc(i.name)} photo ${n+1}" loading="lazy">
           </a>
+          <button type="button" class="photo-select-btn mo${p.url===i.displayPhotoUrl?" is-selected":""}" data-photo-select="${n}">${p.url===i.displayPhotoUrl?"✓ Display photo":"Use in inventory list"}</button>
           <button type="button" class="photo-delete-btn mo" data-photo-delete="${n}">Delete photo</button>
         </div>
       `).join("")}
@@ -1746,6 +1752,13 @@ function stepPhoto(delta){
  photoIndex=(photoIndex+delta+photoGallery.length)%photoGallery.length;photoViewerShow();
 }
 document.addEventListener("click",e=>{
+ const selectPhoto=e.target.closest("#item-details-content [data-photo-select]");
+ if(selectPhoto){
+  if(role!=="master"||fileView){stat("Changing the display photo is available only to the Administrator.");return}
+  const item=find(sel),index=Number(selectPhoto.dataset.photoSelect),photo=item&&Array.isArray(item.images)?item.images[index]:null;
+  if(!item||!photo||typeof photo.url!=="string"||!/^https:\/\/res\.cloudinary\.com\/dg0tuchb\//.test(photo.url))return;
+  item.displayPhotoUrl=photo.url;save();renderList();renderDet();stat("Inventory list photo changed for "+item.name+".");return;
+ }
  const removePhoto=e.target.closest("#item-details-content [data-photo-delete]");
  if(removePhoto){
   if(role!=="master"||fileView){stat("Removing photos is available only in the Administrator.");return}
@@ -3301,7 +3314,7 @@ render();
  if(gate)gate.addEventListener("click",cycle);if(main)main.addEventListener("click",cycle);apply();
 })();
 
-const APP_VERSION="2026.12.23.3";
+const APP_VERSION="2026.12.24.1";
 const gateVersionLabel=document.getElementById("gate-version-label");
 if(gateVersionLabel)gateVersionLabel.textContent="v"+APP_VERSION;
 let updateDismissed=false,updateChecking=false,desktopUpdateDismissed=false,desktopUpdateState="idle";
