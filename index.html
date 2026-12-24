@@ -1698,7 +1698,7 @@ function renderDet(){
           <a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">
             <img src="${esc(p.url)}" alt="${esc(i.name)} photo ${n+1}" loading="lazy">
           </a>
-          <button type="button" class="photo-select-btn mo${p.url===i.displayPhotoUrl?" is-selected":""}" data-photo-select="${n}">${p.url===i.displayPhotoUrl?"✓ Display photo":"Use in inventory list"}</button>
+          <button type="button" class="photo-select-btn mo${p.url===getItemDisplayPhoto(i)?.url?" is-selected":""}" data-photo-select="${n}">${p.url===getItemDisplayPhoto(i)?.url?"✓ Display photo":"Use in inventory list"}</button>
           <button type="button" class="photo-delete-btn mo" data-photo-delete="${n}">Delete photo</button>
         </div>
       `).join("")}
