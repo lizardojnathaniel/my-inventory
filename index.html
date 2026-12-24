@@ -3350,6 +3350,10 @@ $("update-now").onclick=async()=>{
  }catch(error){renderDesktopUpdateNotice({state:"error",message:error.message||String(error)});}
  finally{button.disabled=false}
 };
+// Keep the service worker registered for offline caching. No HTML version polling or update prompts.
+if("serviceWorker" in navigator&&!window.claude&&/^https?:/.test(location.protocol)){
+ navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
 (function () {
   const updater = window.pioneerUpdater;
   const button = document.getElementById("desktop-update-button");
