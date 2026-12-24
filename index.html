@@ -934,7 +934,7 @@ header .nav-menu-panel #desktop-update-button[hidden]{display:none!important}
         <h2>Pioneer 1<br>Warehouse</h2>
         <p>— Inventory Management System —</p>
       </div>
-      <div class="gate-status"><i></i><span>Connected</span><em></em><small id="gate-version-label">v2026.12.23.1</small></div>
+      <div class="gate-status"><i></i><span>Connected</span><em></em></div>
       <div id="g1"><button class="p" id="gm">Administrator</button><button id="gv">View Only</button></div>
       <div id="g2" hidden>
         <label>Username or Email <input id="gem" type="text" placeholder="Username or Email" autocomplete="username"></label>
@@ -1665,6 +1665,11 @@ function renderDet(){
     const meta=[i.pn?"P/N "+i.pn:"",i.loc?"Location: "+i.loc:"",i.brand?"Brand: "+i.brand:""].filter(Boolean).map(esc).join(" · ")||"Item overview";
     const remarks=String(i.remark||"").trim();
     const quickStock='<div class="noprint mo quick-stock-panel" data-stock-form="quick" style="margin:14px 0;padding:12px;border:1px solid var(--bd);border-radius:10px"><h3 style="margin:0 0 9px">Stock movement</h3><div class="quick-stock-actions"><button type="button" class="quick-stock-in active" data-stock-type="IN" aria-pressed="true">＋ Stock In</button><button type="button" class="quick-stock-out" data-stock-type="OUT" aria-pressed="false">− Stock Out</button></div><input type="hidden" id="qtt" value="IN"><div class="row" style="margin:8px 0;gap:7px"><input id="qtq" type="number" min="1" step="1" placeholder="Quantity" aria-label="Quantity" style="flex:1 1 100px"><input id="qtd" type="date" value="'+today()+'" aria-label="Date" style="flex:1 1 130px"></div><input id="qtparty" placeholder="Received From" aria-label="Received From" style="width:100%;margin-bottom:8px"><input id="qtn" placeholder="Transaction remarks (optional)" aria-label="Transaction remarks" style="width:100%;margin-bottom:8px"><button type="button" class="p" data-act="tx" style="width:100%">Save stock movement</button><p id="qerr" class="out" role="alert" style="margin:6px 0 0"></p></div>';
+    if(role!=="master"||fileView){
+      const photo=getItemDisplayPhoto(i);
+      preview.innerHTML="<h2>"+esc(i.name)+"</h2><p class=\"mu\">"+meta+"</p>"+(photo?'<img src="'+esc(photo.url)+'" alt="'+esc(i.name)+'" style="display:block;width:100%;max-height:190px;object-fit:contain;border:1px solid var(--bd);border-radius:9px;margin:10px 0">':"")+'<div class="big">'+bal(i)+' <span class="mu" style="font-size:15px;font-weight:400">'+esc(unitFor(bal(i),i.unit))+' in stock</span></div>'+(remarks?'<div style="margin:10px 0;padding:10px 12px;border:1px solid var(--bd);border-radius:9px;background:var(--ac2)"><strong>Remarks</strong><p style="margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere">'+esc(remarks)+'</p></div>':"");
+      return;
+    }
     preview.innerHTML="<h2>"+esc(i.name)+"</h2><p class=\"mu\">"+meta+"</p><div class=\"big\">"+bal(i)+" <span class=\"mu\" style=\"font-size:15px;font-weight:400\">"+esc(unitFor(bal(i),i.unit))+" in stock</span></div>"+(cat===toolsCategoryIndex()?toolMovementPanelHtml(i):"")+(remarks?'<div style="margin:0 0 12px;padding:10px 12px;border:1px solid var(--bd);border-radius:9px;background:var(--ac2)"><strong>Remarks</strong><p style="margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere">'+esc(remarks)+'</p></div>':'<p class="mu" style="margin:0 0 12px">No item remarks recorded.</p>')+quickStock+'<h3 style="margin:16px 0 8px">Recent activity</h3>'+(recent.length?'<div class="history-preview-list">'+txHtml+'</div>':txHtml)+'<p class="mu" style="margin-top:14px;font-size:13px;text-align:center">Double-click the item to see full details.</p>';
     return;
   }
@@ -1687,6 +1692,7 @@ function renderDet(){
     </div>
   </div><p class="noprint mo"><label>Brand <input id="ib" list="brandOptions" value="${esc(i.brand||"")}" placeholder="optional"></label> <label>JDE number <input id="ijde" value="${esc(i.jde||"")}" placeholder="optional"></label> <label>Part no. <input id="ip" value="${esc(i.pn||"")}" placeholder="optional"></label> <label>Location <input id="il" value="${esc(i.loc||"")}" placeholder="optional"></label> <label>Unit measure <input id="iu" value="${esc(i.unit||"pcs")}" placeholder="e.g. pcs, set, kg" maxlength="30"></label> <label>Barcode <input id="ic" value="${esc(i.bc||"")}" placeholder="optional"></label><button data-act="scanitem">Scan</button></p>
   <p class="noprint mo"><label>Move to tab <select id="imcat">${CATS.map((c,k)=>isDel(k)?"":`<option value="${k}"${i.cat===k?" selected":""}>${esc(c)}</option>`).join("")}</select></label> <label>Section <span style="display:inline-flex;align-items:center;gap:6px"><select id="is"><option value="">Others</option>${[...new Set([...(SUBS[i.cat]||[]),...S.items.filter(x=>x.cat===i.cat&&x.sub).map(x=>x.sub)])].map(s=>`<option${i.sub===s?" selected":""}>${esc(s)}</option>`).join("")}</select><button type="button" data-addsection="1" aria-label="Add another section" title="Add another section" style="min-width:38px;padding:6px 10px;font-size:20px;line-height:1">+</button></span></label> <label>Sub-tab <select id="is2"><option value="">Others</option>${(SUB2S[i.cat]&&SUB2S[i.cat][i.sub]||[]).map(s=>`<option${i.sub2===s?" selected":""}>${esc(s)}</option>`).join("")}</select></label></p>${additionalSectionRows(i)}<p class="pronly">${esc(CATS[i.cat]||"")}${i.sub?" / "+esc(i.sub):""}${i.sub2?" / "+esc(i.sub2):""}</p>
+  ${role==="master"&&!fileView?stockControlsHtml(i):""}
   <div class="noprint mo" style="margin:12px 0"><h3>Equivalent items</h3><div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0">${equivalentItems(i).map(x=>`<span class="chip">${esc(x.name)}${x.pn?" — "+esc(x.pn):""} · ${bal(x)} ${esc(unitFor(bal(x),x.unit))}${bal(x)>0?" in stock":" · hidden until stock is available"} <button type="button" data-eqremove="${esc(x.id)}" aria-label="Remove equivalent">×</button></span>`).join("")}</div><input id="ieqtext" list="ieqoptions" style="width:100%" placeholder="Type item name or part number to add an equivalent"><datalist id="ieqoptions">${S.items.filter(x=>x.id!==i.id&&!equivalentItems(i).some(y=>y.id===x.id)).sort((a,b)=>a.name.localeCompare(b.name)).map(x=>`<option value="${esc(x.name+(x.pn?" — "+x.pn:""))}"></option><option value="${esc(x.pn||"")}"></option>`).join("")}</datalist><p class="mu">Items with zero stock can still be linked. They will appear as available equivalents when their stock becomes greater than zero.</p></div>
   <div class="noprint vo" style="margin:12px 0">${equivalentItems(i).filter(x=>bal(x)>0).length?`<h3>Equivalent items in stock</h3><ul>${equivalentItems(i).filter(x=>bal(x)>0).map(x=>`<li>${esc(x.name)}${x.pn?" — P/N "+esc(x.pn):""} · ${bal(x)} ${esc(unitFor(bal(x),x.unit))} in stock</li>`).join("")}</ul>`:""}</div>
   <div class="big">${bal(i)} <span class="mu" style="font-size:15px;font-weight:400">${esc(unitFor(bal(i),i.unit))} in stock</span></div>
@@ -3314,10 +3320,7 @@ render();
  if(gate)gate.addEventListener("click",cycle);if(main)main.addEventListener("click",cycle);apply();
 })();
 
-const APP_VERSION="2026.12.24.1";
-const gateVersionLabel=document.getElementById("gate-version-label");
-if(gateVersionLabel)gateVersionLabel.textContent="v"+APP_VERSION;
-let updateDismissed=false,updateChecking=false,desktopUpdateDismissed=false,desktopUpdateState="idle";
+let desktopUpdateDismissed=false,desktopUpdateState="idle";
 function renderDesktopUpdateNotice(payload){
  if(!window.pioneerUpdater)return;
  const bar=$("app-update"),copy=bar&&bar.querySelector(".update-copy span"),action=$("update-now");
@@ -3333,82 +3336,20 @@ function renderDesktopUpdateNotice(payload){
   bar.hidden=true;
  }
 }
-const GITHUB_RAW="https://raw.githubusercontent.com/lizardojnathaniel/my-inventory/main/";
-const LOCAL_HTML=location.protocol==="file:";
-async function checkAppUpdate(){
- // Electron desktop uses its own installer updater. Suppress the HTML/PWA
- // notice here to prevent stale cached app shells from repeatedly prompting.
- if(window.pioneerUpdater){
-  $("app-update").hidden=true;
-  return;
- }
- if(updateChecking||(!LOCAL_HTML&&!/^https?:/.test(location.protocol)))return;
- updateChecking=true;
- try{
-  const versionUrl=(LOCAL_HTML?GITHUB_RAW:"")+"version.json?check="+Date.now();
-  const r=await fetch(versionUrl,{cache:"no-store"});
-  if(!r.ok)throw new Error("Version check unavailable");
-  const v=await r.json();
-  if(v&&v.version){
-   const latest=String(v.version);
-   if(latest===APP_VERSION){
-    $("app-update").hidden=true;
-    updateDismissed=true;
-   }else if(!updateDismissed){
-    $("app-update").hidden=false;
-    $("app-update").querySelector("span").textContent=LOCAL_HTML
-     ?"Version "+latest+" is ready. Download the latest HTML, then replace your old file."
-     :"Version "+latest+" is ready. Update the app to load the latest changes.";
-    $("update-now").textContent=LOCAL_HTML?"Download update":"Update now";
-   }
-  }
- }catch(e){}finally{updateChecking=false}
-}
-$("update-later").onclick=()=>{$("app-update").hidden=true;updateDismissed=true;if(window.pioneerUpdater)desktopUpdateDismissed=true};
+$("update-later").onclick=()=>{$("app-update").hidden=true;desktopUpdateDismissed=true};
 $("update-now").onclick=async()=>{
- const b=$("update-now");b.disabled=true;b.textContent=LOCAL_HTML?"Downloading…":"Updating…";
+ const updater=window.pioneerUpdater;
+ if(!updater){$("app-update").hidden=true;return}
+ const button=$("update-now");button.disabled=true;
  try{
-  if(window.pioneerUpdater){
-   const updater=window.pioneerUpdater;
-   const current=await updater.getState();
-   desktopUpdateState=current.state||desktopUpdateState;
-   if(desktopUpdateState==="available")renderDesktopUpdateNotice(await updater.download());
-   else if(desktopUpdateState==="downloaded")renderDesktopUpdateNotice(await updater.install());
-   else renderDesktopUpdateNotice(await updater.check());
-   return;
-  }
-  if(LOCAL_HTML){
-   const r=await fetch(GITHUB_RAW+"index.html?download="+Date.now(),{cache:"no-store"});
-   if(!r.ok)throw new Error("Could not download the latest HTML");
-   const blob=new Blob([await r.text()],{type:"text/html;charset=utf-8"});
-   const url=URL.createObjectURL(blob),a=document.createElement("a");
-   a.href=url;a.download="index.html";document.body.appendChild(a);a.click();a.remove();
-   setTimeout(()=>URL.revokeObjectURL(url),30000);
-   b.textContent="Downloaded";
-   $("app-update").querySelector("span").textContent="Latest HTML downloaded. Replace your old index.html with this file, then open it again.";
-   return;
-  }
-  if("serviceWorker" in navigator){
-   const reg=await navigator.serviceWorker.getRegistration();
-   if(reg){await reg.update();if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});}
-  }
-  location.reload();
- }catch(e){
-  $("app-update").querySelector("span").textContent=LOCAL_HTML
-   ?"Update download failed. Check your internet connection and try again."
-   :"Could not refresh automatically. Please reload the page.";
-  b.textContent=LOCAL_HTML?"Retry download":"Reload";
-  b.disabled=false;
-  if(!LOCAL_HTML)location.reload();
- }
+  const current=await updater.getState();
+  const state=current.state||desktopUpdateState;
+  if(state==="available")renderDesktopUpdateNotice(await updater.download());
+  else if(state==="downloaded")renderDesktopUpdateNotice(await updater.install());
+  else renderDesktopUpdateNotice(await updater.check());
+ }catch(error){renderDesktopUpdateNotice({state:"error",message:error.message||String(error)});}
+ finally{button.disabled=false}
 };
-// Do not reload automatically on controllerchange: that hides the update notice.
-if("serviceWorker" in navigator&&!window.claude&&/^https?:/.test(location.protocol)){
- navigator.serviceWorker.register("sw.js").then(reg=>{reg.update().catch(()=>{});}).catch(()=>{});
-}
-checkAppUpdate();
-setInterval(checkAppUpdate,60000);
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkAppUpdate()});
 (function () {
   const updater = window.pioneerUpdater;
   const button = document.getElementById("desktop-update-button");
