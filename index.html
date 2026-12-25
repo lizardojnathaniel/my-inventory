@@ -917,6 +917,56 @@ header .nav-menu-panel #desktop-update-button[hidden]{display:none!important}
 /* Restrained green and red highlights integrated into the existing blue S-curve. */
 @media(min-width:851px){#gate .gate-shell:before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20300%201000%22%20preserveAspectRatio%3D%22none%22%3E%0A%3Cpath%20d%3D%22M222%200%20L270%200%20C225%20125%20187%20250%20181%20390%20C175%20535%20239%20650%20176%20800%20C154%20855%20116%20935%2072%201000%20L20%201000%20C61%20928%2098%20850%20119%20800%20C182%20650%20118%20535%20124%20390%20C130%20250%20169%20125%20222%200Z%22%20fill%3D%22%230b5cab%22%2F%3E%0A%3Cpath%20d%3D%22M247%200%20L270%200%20C225%20125%20187%20250%20181%20390%20C175%20535%20239%20650%20176%20800%20C154%20855%20116%20935%2072%201000%20L53%201000%20C97%20925%20130%20850%20151%20800%20C214%20650%20150%20535%20156%20390%20C162%20250%20201%20125%20247%200Z%22%20fill%3D%22%2346b5ff%22%2F%3E%0A%3Cpath%20d%3D%22M231%2045%20C196%20160%20168%20275%20166%20390%22%20fill%3D%22none%22%20stroke%3D%22%2342b883%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22%2F%3E%0A%3Cpath%20d%3D%22M194%20635%20C207%20705%20190%20760%20164%20825%20C145%20872%20119%20925%2094%20968%22%20fill%3D%22none%22%20stroke%3D%22%23e35b62%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22%2F%3E%0A%3C%2Fsvg%3E")!important}}
 </style>
+
+<style id="transaction-history-no-horizontal-scroll-v2">
+/* The actual item-details modal uses #det (not #item-details-content).
+   Fit every history column in the modal so Balance is visible without dragging. */
+#det .history-scroll{
+  width:100%!important;max-width:100%!important;
+  overflow-x:hidden!important;overflow-y:visible!important;
+  box-sizing:border-box!important;
+}
+#det .history-scroll table{
+  width:100%!important;min-width:0!important;max-width:100%!important;
+  table-layout:fixed!important;border-collapse:collapse!important;
+}
+#det .history-scroll th,#det .history-scroll td{
+  box-sizing:border-box!important;min-width:0!important;
+  padding:8px 5px!important;font-size:12px!important;line-height:1.3!important;
+  white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;
+}
+#det .history-scroll th:nth-child(1),#det .history-scroll td:nth-child(1){width:14%!important}
+#det .history-scroll th:nth-child(2),#det .history-scroll td:nth-child(2){width:13%!important}
+#det .history-scroll th:nth-child(3),#det .history-scroll td:nth-child(3){width:8%!important;text-align:center!important}
+#det .history-scroll th:nth-child(4),#det .history-scroll td:nth-child(4){width:20%!important}
+#det .history-scroll th:nth-child(5),#det .history-scroll td:nth-child(5){width:20%!important}
+#det .history-scroll th:nth-child(6),#det .history-scroll td:nth-child(6){
+  width:15%!important;text-align:center!important;font-weight:850!important;
+  background:#edf4ff!important;color:#124f98!important;
+}
+#det .history-scroll th:nth-child(7),#det .history-scroll td:nth-child(7){width:10%!important;text-align:center!important}
+@media(max-width:760px){
+  #det .history-scroll{overflow:visible!important}
+  #det .history-scroll table,#det .history-scroll tbody{display:block!important;width:100%!important;min-width:0!important}
+  #det .history-scroll thead{display:none!important}
+  #det .history-scroll tr{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"date type" "qty balance" "name name" "remarks remarks" "action action";gap:0 8px;margin:0 0 10px;border:1px solid #cbd8e8;border-radius:11px;overflow:hidden}
+  #det .history-scroll td{display:flex!important;flex-direction:column;width:auto!important;padding:9px 10px!important;font-size:13px!important}
+  #det .history-scroll td:nth-child(1){grid-area:date}
+  #det .history-scroll td:nth-child(2){grid-area:type}
+  #det .history-scroll td:nth-child(3){grid-area:qty}
+  #det .history-scroll td:nth-child(4){grid-area:name}
+  #det .history-scroll td:nth-child(5){grid-area:remarks}
+  #det .history-scroll td:nth-child(6){grid-area:balance}
+  #det .history-scroll td:nth-child(7){grid-area:action}
+  #det .history-scroll td:nth-child(1)::before{content:"DATE"}
+  #det .history-scroll td:nth-child(2)::before{content:"TRANSACTION"}
+  #det .history-scroll td:nth-child(3)::before{content:"QUANTITY"}
+  #det .history-scroll td:nth-child(4)::before{content:"RECEIVED FROM / ISSUED TO"}
+  #det .history-scroll td:nth-child(5)::before{content:"REMARKS"}
+  #det .history-scroll td:nth-child(6)::before{content:"RUNNING BALANCE"}
+}
+</style>
+
 </head><body class="locked">
 <div id="gate">
   <button id="gate-theme-toggle" class="gate-theme-toggle" type="button" aria-label="Change appearance" title="Appearance: Auto"><span class="theme-sun">☼</span><span class="theme-moon">☾</span><span class="theme-auto">Auto</span></button>
