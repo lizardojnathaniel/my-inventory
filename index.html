@@ -2206,7 +2206,7 @@ function openMobilePrint(targetId,title){
   frame.onload=()=>{frame.contentWindow?.scrollTo(0,0)};
 
   document.body.style.overflow="hidden";
-  $("pp-print").onclick=()=>{
+  $("pp-print").onclick=async()=>{
     try{
       const win=frame.contentWindow;
       if(!win)throw new Error("Preview is not ready");
