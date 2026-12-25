@@ -711,6 +711,36 @@ button:hover{background:#F8FAFC;border-color:#94A3B8}
 #rep .transaction-report-table{width:100%;min-width:900px;table-layout:fixed;border-collapse:collapse}
 #rep .transaction-report-table th,#rep .transaction-report-table td{padding:8px 9px;line-height:1.35;vertical-align:top;overflow-wrap:break-word;word-break:normal}
 #rep .transaction-report-table th{font-weight:700;white-space:normal}
+/* Transaction report: keep columns distinct and headings on one line. */
+#rep .transaction-report-table{width:100%;min-width:0;max-width:100%;table-layout:fixed;border-collapse:collapse}
+#rep .transaction-report-table th{white-space:nowrap!important;word-break:keep-all!important;overflow-wrap:normal!important;font-size:11px;letter-spacing:0}
+#rep .transaction-report-table td{min-width:0;white-space:normal;overflow-wrap:anywhere;word-break:normal}
+#rep .transaction-report-table td:nth-child(1),
+#rep .transaction-report-table td:nth-child(4),
+#rep .transaction-report-table td:nth-child(5),
+#rep .transaction-report-table td:nth-child(8){white-space:nowrap!important;overflow-wrap:normal!important}
+#rep .transaction-report-table td:nth-child(3),
+#rep .transaction-report-table td:nth-child(6),
+#rep .transaction-report-table td:nth-child(7){overflow-wrap:anywhere!important;word-break:normal!important}
+#rep .transaction-report-table td .mu{white-space:normal!important;overflow-wrap:anywhere!important}
+@media(max-width:900px){
+ #rep .report-history-scroll{overflow-x:auto}
+ #rep .transaction-report-table{min-width:900px}
+}
+@media print{
+ #rep .transaction-report-table th{white-space:nowrap!important;word-break:keep-all!important;overflow-wrap:normal!important;font-size:8pt!important;padding:5px 4px!important}
+ #rep .transaction-report-table td{overflow-wrap:anywhere!important;word-break:normal!important}
+ #rep .transaction-report-table td:nth-child(1){white-space:nowrap!important}
+ #rep .transaction-report-table col:nth-child(1){width:9%!important}
+ #rep .transaction-report-table col:nth-child(2){width:12%!important}
+ #rep .transaction-report-table col:nth-child(3){width:22%!important}
+ #rep .transaction-report-table col:nth-child(4){width:9%!important}
+ #rep .transaction-report-table col:nth-child(5){width:6%!important}
+ #rep .transaction-report-table col:nth-child(6){width:20%!important}
+ #rep .transaction-report-table col:nth-child(7){width:16%!important}
+ #rep .transaction-report-table col:nth-child(8){width:6%!important}
+}
+
 #rep .transaction-report-table td:nth-child(1),#rep .transaction-report-table td:nth-child(4),#rep .transaction-report-table td:nth-child(5),#rep .transaction-report-table td:nth-child(8){white-space:nowrap}
 #rep .transaction-report-table td:nth-child(3),#rep .transaction-report-table td:nth-child(6),#rep .transaction-report-table td:nth-child(7){overflow-wrap:anywhere}
 @media print{
@@ -2280,7 +2310,7 @@ function openMobilePrint(targetId,title){
   const buildPrintDocument=()=>{
     const styles=Array.from(document.querySelectorAll("style")).map(x=>x.textContent).join("\n");
     const base=document.querySelector("base")?.href||location.href;
-    const pageCss='@page{size:'+paper.value+' '+orientation.value+';margin:'+margin.value+'}'+
+    const pageCss='@page{size:'+paper+' '+orientation+';margin:'+margin+'}'+
       'html,body{background:#fff!important;color:#000!important;margin:0;padding:0;font-family:Aptos,"Aptos Display","Segoe UI",Arial,sans-serif}'+
       'body{padding:'+margin.value+'}'+
       '.print-content{width:100%;max-width:none;margin:0;padding:0}'+
