@@ -2329,19 +2329,47 @@ function openMobilePrint(targetId,title){
   // Reveal the preview shell immediately; the iframe then paints the report.
   modal.classList.add("open");
   modal.style.display="flex";
-  frame.onload=()=>{const win=frame.contentWindow,doc=frame.contentDocument;if(!win||!doc)return;const images=Array.from(doc.images||[]);Promise.all(images.map(img=>{if(img.complete)return img.decode?img.decode().catch(()=>{}):Promise.resolve();return new Promise(resolve=>{img.addEventListener("load",resolve,{once:true});img.addEventListener("error",resolve,{once:true})})})).then(()=>win.scrollTo(0,0));};
+  let previewReady=false;
+  frame.onload=()=>{
+    previewReady=false;
+    const win=frame.contentWindow,doc=frame.contentDocument;
+    if(!win||!doc)return;
+    const images=Array.from(doc.images||[]);
+    Promise.all(images.map(img=>{
+      if(img.complete)return img.decode?img.decode().catch(()=>{}):Promise.resolve();
+      return new Promise(resolve=>{
+        img.addEventListener("load",resolve,{once:true});
+        img.addEventListener("error",resolve,{once:true});
+      });
+    })).then(()=>{
+      if(frame.contentWindow===win){
+        win.scrollTo(0,0);
+        previewReady=true;
+      }
+    });
+  };
 
   document.body.style.overflow="hidden";
-  $("pp-print").onclick=async()=>{
+  $("pp-print").onclick=()=>{
+    const win=frame.contentWindow;
+    if(!win||!frame.contentDocument||!frame.contentDocument.body){
+      stat("Print preview is still loading. Please wait a moment and try again.");
+      return;
+    }
+    // Do not await anything here: Electron/Chromium may block window.print()
+    // if the call no longer occurs directly within the user's click gesture.
+    if(!previewReady){
+      stat("Preparing photos for printing. Please wait a moment, then press Print again.");
+      return;
+    }
     try{
-      const win=frame.contentWindow;
-      if(!win)throw new Error("Preview is not ready");
-      const images=Array.from(win.document?.images||[]);
-      await Promise.all(images.map(img=>{if(img.complete)return img.decode?img.decode().catch(()=>{}):Promise.resolve();return new Promise(resolve=>{img.addEventListener("load",resolve,{once:true});img.addEventListener("error",resolve,{once:true})})}));
       win.focus();
       win.print();
-      stat("Print dialog opened. Choose your printer or Save as PDF.");
-    }catch(error){stat("Could not open the print dialog. Close the preview and try again.");}
+      stat("Print dialog requested. If it does not appear, use Ctrl+P.");
+    }catch(error){
+      console.error("Print dialog request failed:",error);
+      stat("Could not open the print dialog: "+(error&&error.message?error.message:"unknown error"));
+    }
   };
   [paper,orientation,margin].forEach(control=>control.onchange=buildPreview);
   const close=()=>{
