@@ -2325,10 +2325,8 @@ function openMobilePrint(targetId,title){
     const doc='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="'+esc(base)+'"><title>'+esc(title)+'</title><style>'+styles+'\n'+pageCss+'</style></head><body><main class="print-content'+(targetId==="list"?" print-stock-list":"")+'">'+previewContent+'</main></body></html>';
     frame.srcdoc=doc;
   };
-  buildPreview();
-  // Reveal the preview shell immediately; the iframe then paints the report.
-  modal.classList.add("open");
-  modal.style.display="flex";
+  // Register the load handler before assigning srcdoc; otherwise a fast
+  // iframe load can finish before the handler is attached.
   let previewReady=false;
   frame.onload=()=>{
     previewReady=false;
@@ -2348,6 +2346,11 @@ function openMobilePrint(targetId,title){
       }
     });
   };
+  // Reveal the preview shell, then load the prepared document after its
+  // readiness handler is in place.
+  modal.classList.add("open");
+  modal.style.display="flex";
+  buildPreview();
 
   document.body.style.overflow="hidden";
   $("pp-print").onclick=()=>{
