@@ -2247,9 +2247,9 @@ let rv=false,rf=today(),rt=today(),rk="ALL",rc="ALL",rq="",rs="ALL",rsel=[],rope
 function repRows(){const r=[];S.items.forEach(i=>{if(rsel.length){if(!rsel.includes(i.id))return}else{if(rc!=="ALL"&&!assignedToTab(i,+rc))return;if(rc!=="ALL"&&rs!=="ALL"){const hasSection=itemAssignments(i).some(a=>a.cat===+rc&&a.sub);if(rs==="NONE"?hasSection:!assignedToSection(i,+rc,rs))return}}if(terms(rq).length&&!terms(rq).some(w=>(i.name+" "+(i.pn||"")+" "+(i.loc||"")+" "+(i.bc||"")).toLowerCase().includes(w)))return;let run=0;const tabLabel=itemAssignments(i).map(a=>CATS[a.cat]+(a.sub?" / "+a.sub:"")+(a.sub2?" / "+a.sub2:"")).join("; ")||CATS[i.cat]||"";[...i.tx].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0).forEach(t=>{run+=t.type==="IN"?t.q:-t.q;if(t.d>=rf&&t.d<=rt&&(rk==="ALL"||t.type===rk))r.push({c:tabLabel,i:i.name,p:i.pn||"",l:i.loc||"",u:i.unit,b:run,...t})})});return r.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.c<b.c?-1:a.c>b.c?1:a.i<b.i?-1:a.i>b.i?1:0)}
 
 function openMobilePrint(targetId,title){
-  const source=$(targetId),modal=$("print-preview-modal"),frame=$("print-preview-frame");
-  if(!source||!modal||!frame){stat("The print preview could not be opened.");return}
-  const paper=$("pp-paper"),orientation=$("pp-orientation"),margin=$("pp-margin");
+  const source=$(targetId);
+  if(!source){stat("The content to print could not be found.");return}
+  const paper="A4",orientation=(targetId==="list"?"portrait":"landscape"),margin="10mm";
   // Snapshot the opened report so changing print settings cannot pick up a re-rendered panel.
   let previewContent=source.innerHTML;
   if(targetId==="list"){
@@ -2277,10 +2277,7 @@ function openMobilePrint(targetId,title){
     }
     previewContent=printRoot.innerHTML;
   }
-  paper.value="A4";
-  orientation.value=targetId==="list"?"portrait":"landscape";
-  margin.value="10mm";
-  const buildPreview=()=>{
+  const buildPrintDocument=()=>{
     const styles=Array.from(document.querySelectorAll("style")).map(x=>x.textContent).join("\n");
     const base=document.querySelector("base")?.href||location.href;
     const pageCss='@page{size:'+paper.value+' '+orientation.value+';margin:'+margin.value+'}'+
@@ -2323,69 +2320,43 @@ function openMobilePrint(targetId,title){
       '.transaction-report-table tr{break-inside:avoid!important;page-break-inside:avoid!important}'+
       '*{-webkit-print-color-adjust:exact;print-color-adjust:exact}';
     const doc='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="'+esc(base)+'"><title>'+esc(title)+'</title><style>'+styles+'\n'+pageCss+'</style></head><body><main class="print-content'+(targetId==="list"?" print-stock-list":"")+'">'+previewContent+'</main></body></html>';
-    frame.srcdoc=doc;
+    return doc;
   };
-  // Register the load handler before assigning srcdoc; otherwise a fast
-  // iframe load can finish before the handler is attached.
-  let previewReady=false;
-  frame.onload=()=>{
-    previewReady=false;
-    const win=frame.contentWindow,doc=frame.contentDocument;
-    if(!win||!doc)return;
-    const images=Array.from(doc.images||[]);
-    Promise.all(images.map(img=>{
-      if(img.complete)return img.decode?img.decode().catch(()=>{}):Promise.resolve();
-      return new Promise(resolve=>{
-        img.addEventListener("load",resolve,{once:true});
-        img.addEventListener("error",resolve,{once:true});
-      });
-    })).then(()=>{
-      if(frame.contentWindow===win){
-        win.scrollTo(0,0);
-        previewReady=true;
-      }
-    });
-  };
-  // Reveal the preview shell, then load the prepared document after its
-  // readiness handler is in place.
-  modal.classList.add("open");
-  modal.style.display="flex";
-  buildPreview();
 
-  document.body.style.overflow="hidden";
-  $("pp-print").onclick=()=>{
-    const win=frame.contentWindow;
-    if(!win||!frame.contentDocument||!frame.contentDocument.body){
-      stat("Print preview is still loading. Please wait a moment and try again.");
-      return;
-    }
-    // Do not await anything here: Electron/Chromium may block window.print()
-    // if the call no longer occurs directly within the user's click gesture.
-    if(!previewReady){
-      stat("Preparing photos for printing. Please wait a moment, then press Print again.");
-      return;
-    }
-    try{
-      win.focus();
-      win.print();
-      stat("Print dialog requested. If it does not appear, use Ctrl+P.");
-    }catch(error){
-      console.error("Print dialog request failed:",error);
-      stat("Could not open the print dialog: "+(error&&error.message?error.message:"unknown error"));
-    }
-  };
-  [paper,orientation,margin].forEach(control=>control.onchange=buildPreview);
-  const close=()=>{
-    modal.classList.remove("open");
-    modal.style.display="";
-    document.body.style.overflow="";
-    $("pp-print").onclick=null;
-  };
-  $("pp-close").onclick=close;
-  modal.onkeydown=e=>{if(e.key==="Escape"){e.preventDefault();close()}};
-  modal.onclick=e=>{if(e.target===modal)close()};
-  $("pp-close").focus();
+  // Direct print window: no in-app preview step.
+  const printWindow=window.open("about:blank","_blank");
+  if(!printWindow){
+    stat("The print window was blocked. Allow pop-ups for this inventory app and try again.");
+    return;
+  }
+  try{
+    printWindow.document.open();
+    printWindow.document.write(buildPrintDocument());
+    printWindow.document.close();
+    printWindow.focus();
+    const startPrint=()=>{
+      const images=Array.from(printWindow.document.images||[]);
+      Promise.all(images.map(img=>{
+        if(img.complete)return img.decode?img.decode().catch(()=>{}):Promise.resolve();
+        return new Promise(resolve=>{
+          img.addEventListener("load",resolve,{once:true});
+          img.addEventListener("error",resolve,{once:true});
+        });
+      })).then(()=>{
+        try{printWindow.focus();printWindow.print();}
+        catch(error){console.error("Direct print failed:",error);stat("Unable to open printer dialog: "+(error.message||String(error)));}
+      });
+    };
+    if(printWindow.document.readyState==="complete")startPrint();
+    else printWindow.addEventListener("load",startPrint,{once:true});
+    stat("Opening printer dialog...");
+  }catch(error){
+    console.error("Unable to prepare direct print:",error);
+    stat("Unable to prepare printing: "+(error.message||String(error)));
+    try{printWindow.close()}catch(_){}
+  }
 }
+
 function renderRep(){
   const r=repRows(),ni=r.filter(x=>x.type==="IN").length,no=r.length-ni,reportSections=rc==="ALL"?[]:[...new Set([...(SUBS[+rc]||[]),...S.items.flatMap(i=>itemAssignments(i).filter(a=>a.cat===+rc&&a.sub).map(a=>a.sub))])];
   $("rep").innerHTML=`<img class="logo pronly" src="${LOGO}" alt="PIONEER 1">
