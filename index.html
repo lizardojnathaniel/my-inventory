@@ -1145,6 +1145,58 @@ header .nav-menu-panel #desktop-update-button[hidden]{display:none!important}
   #item-details-content .history-scroll:not(.report-history-scroll) td:nth-child(6):before{content:""}
 }
 </style>
+
+<style id="mobile-transaction-history-horizontal-columns">
+@media(max-width:760px){
+  /* Keep the complete transaction history as a compact horizontal table on phones. */
+  #item-details-content{padding-left:5px!important;padding-right:5px!important}
+  #item-details-content .history-scroll:not(.report-history-scroll){
+    display:block!important;width:100%!important;max-width:100%!important;
+    overflow-x:hidden!important;overflow-y:visible!important;border:0!important;
+  }
+  #item-details-content .history-scroll:not(.report-history-scroll) table{
+    display:table!important;width:100%!important;min-width:0!important;max-width:100%!important;
+    table-layout:fixed!important;border-collapse:collapse!important;border-spacing:0!important;
+  }
+  #item-details-content .history-scroll:not(.report-history-scroll) thead{display:table-header-group!important}
+  #item-details-content .history-scroll:not(.report-history-scroll) tbody{display:table-row-group!important}
+  #item-details-content .history-scroll:not(.report-history-scroll) tr{
+    display:table-row!important;width:auto!important;min-width:0!important;margin:0!important;
+    border:0!important;border-radius:0!important;overflow:visible!important;background:transparent!important;
+  }
+  #item-details-content .history-scroll:not(.report-history-scroll) th,
+  #item-details-content .history-scroll:not(.report-history-scroll) td{
+    display:table-cell!important;position:static!important;float:none!important;
+    min-width:0!important;max-width:none!important;width:auto!important;
+    padding:5px 2px!important;border:1px solid #d8e1eb!important;
+    font-size:8px!important;line-height:1.2!important;
+    white-space:normal!important;overflow-wrap:anywhere!important;word-break:break-word!important;
+    vertical-align:middle!important;text-align:left!important;
+  }
+  #item-details-content .history-scroll:not(.report-history-scroll) th{
+    display:table-cell!important;font-size:7px!important;font-weight:800!important;
+    text-transform:uppercase!important;letter-spacing:0!important;background:#edf3fa!important;
+  }
+  #item-details-content .history-scroll:not(.report-history-scroll) td:before{display:none!important;content:none!important}
+  #item-details-content .history-scroll:not(.report-history-scroll) th:nth-child(1),
+  #item-details-content .history-scroll:not(.report-history-scroll) td:nth-child(1){width:13%!important}
+  #item-details-content .history-scroll:not(.report-history-scroll) th:nth-child(2),
+  #item-details-content .history-scroll:not(.report-history-scroll) td:nth-child(2){width:13%!important}
+  #item-details-content .history-scroll:not(.report-history-scroll) th:nth-child(3),
+  #item-details-content .history-scroll:not(.report-history-scroll) td:nth-child(3){width:8%!important;text-align:center!important}
+  #item-details-content .history-scroll:not(.report-history-scroll) th:nth-child(4),
+  #item-details-content .history-scroll:not(.report-history-scroll) td:nth-child(4){width:22%!important}
+  #item-details-content .history-scroll:not(.report-history-scroll) th:nth-child(5),
+  #item-details-content .history-scroll:not(.report-history-scroll) td:nth-child(5){width:22%!important}
+  #item-details-content .history-scroll:not(.report-history-scroll) th:nth-child(6),
+  #item-details-content .history-scroll:not(.report-history-scroll) td:nth-child(6){width:8%!important;text-align:center!important}
+  #item-details-content .history-scroll:not(.report-history-scroll) th:nth-child(7),
+  #item-details-content .history-scroll:not(.report-history-scroll) td:nth-child(7){
+    width:14%!important;text-align:center!important;font-weight:800!important;
+    background:#edf4ff!important;color:#124f98!important;
+  }
+}
+</style>
 </head><body class="locked">
 <div id="gate">
   <button id="gate-theme-toggle" class="gate-theme-toggle" type="button" aria-label="Change appearance" title="Appearance: Auto"><span class="theme-sun">☼</span><span class="theme-moon">☾</span><span class="theme-auto">Auto</span></button>
