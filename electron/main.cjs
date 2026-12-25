@@ -1,4 +1,4 @@
-const { app, BrowserWindow, session, shell, dialog, ipcMain, Menu } = require("electron");
+const { app, BrowserWindow, session, shell, dialog, ipcMain, Menu, net } = require("electron");
 const { autoUpdater } = require("electron-updater");
 
 const APP_URL = "https://lizardojnathaniel.github.io/my-inventory/";
@@ -188,7 +188,20 @@ function createWindow() {
       (permission === "media" || permission === "notifications");
   });
 
-  win.loadURL(APP_URL);
+  // Prefer the hosted app when a network is available. If the PC starts offline,
+  // open the packaged copy immediately so saved local data remains accessible.
+  const loadLocalCopy = () => {
+    if (win.isDestroyed()) return;
+    win.__usingLocalCopy = true;
+    win.loadFile(require("path").join(app.getAppPath(), "index.html")).catch((error) => {
+      console.error("Unable to open the packaged offline inventory:", error);
+    });
+  };
+  if (net.isOnline()) {
+    win.loadURL(APP_URL);
+  } else {
+    loadLocalCopy();
+  }
   // Start the first update check only after the renderer and preload bridge are ready.
   // This prevents the available-update event from arriving before the UI can receive it.
   win.webContents.once("did-finish-load", () => {
@@ -198,7 +211,10 @@ function createWindow() {
   // The service worker serves the previously cached app shell and localStorage data.
   win.webContents.on("did-fail-load", (_event, code, description, validatedURL, isMainFrame) => {
     if (isMainFrame && code !== -3) {
-      console.warn("Inventory navigation failed; keeping the cached app available:", code, description, validatedURL);
+      console.warn("Inventory navigation failed:", code, description, validatedURL);
+      // A first offline launch may not have a service-worker cache yet. Fall
+      // back to the installer-packaged copy rather than showing a network error.
+      if (!win.__usingLocalCopy) loadLocalCopy();
     }
   });
 }
