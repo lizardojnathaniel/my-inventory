@@ -1065,6 +1065,38 @@ header .nav-menu-panel #desktop-update-button[hidden]{display:none!important}
  #item-details-content .history-scroll:not(.report-history-scroll) td:nth-child(7)::before{content:"RUNNING BALANCE"}
 }
 </style>
+
+<style id="transaction-report-no-overlap-final">
+/* Keep the on-screen transaction report readable: rows grow to fit wrapped content. */
+#rep .report-history-scroll{width:100%;max-width:100%;overflow-x:auto!important;overflow-y:visible!important}
+#rep .transaction-report-table{width:100%!important;min-width:1200px!important;max-width:none!important;table-layout:fixed!important;border-collapse:collapse!important}
+#rep .transaction-report-table th{white-space:nowrap!important;word-break:keep-all!important;overflow-wrap:normal!important}
+#rep .transaction-report-table td{height:auto!important;min-height:0!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;vertical-align:top!important;line-height:1.4!important}
+#rep .transaction-report-table td:nth-child(1),#rep .transaction-report-table td:nth-child(4),#rep .transaction-report-table td:nth-child(5),#rep .transaction-report-table td:nth-child(8){white-space:nowrap!important;overflow-wrap:normal!important}
+#rep .transaction-report-table col:nth-child(1){width:9%!important}
+#rep .transaction-report-table col:nth-child(2){width:15%!important}
+#rep .transaction-report-table col:nth-child(3){width:25%!important}
+#rep .transaction-report-table col:nth-child(4){width:10%!important}
+#rep .transaction-report-table col:nth-child(5){width:5%!important}
+#rep .transaction-report-table col:nth-child(6){width:16%!important}
+#rep .transaction-report-table col:nth-child(7){width:13%!important}
+#rep .transaction-report-table col:nth-child(8){width:7%!important}
+@media print{
+ #rep .transaction-report-table{width:100%!important;min-width:0!important;max-width:100%!important;table-layout:fixed!important}
+ #rep .transaction-report-table th{white-space:nowrap!important;word-break:keep-all!important;overflow-wrap:normal!important;font-size:7.5pt!important;letter-spacing:0!important}
+ #rep .transaction-report-table td{white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;height:auto!important}
+ #rep .transaction-report-table th:first-child,#rep .transaction-report-table td:first-child{white-space:nowrap!important;word-break:keep-all!important;overflow-wrap:normal!important}
+ #rep .transaction-report-table col:nth-child(1){width:9%!important}
+ #rep .transaction-report-table col:nth-child(2){width:13%!important}
+ #rep .transaction-report-table col:nth-child(3){width:23%!important}
+ #rep .transaction-report-table col:nth-child(4){width:8%!important}
+ #rep .transaction-report-table col:nth-child(5){width:6%!important}
+ #rep .transaction-report-table col:nth-child(6){width:12%!important}
+ #rep .transaction-report-table col:nth-child(7){width:17%!important}
+ #rep .transaction-report-table col:nth-child(8){width:12%!important}
+}
+</style>
+
 </head><body class="locked">
 <div id="gate">
   <button id="gate-theme-toggle" class="gate-theme-toggle" type="button" aria-label="Change appearance" title="Appearance: Auto"><span class="theme-sun">☼</span><span class="theme-moon">☾</span><span class="theme-auto">Auto</span></button>
