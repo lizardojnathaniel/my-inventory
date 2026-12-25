@@ -1311,6 +1311,16 @@ document.addEventListener("click",e=>{
  if(open)$( "triggerQty")?.focus();
 },true);
 
+/* Keep tool movement forms collapsed until requested in either panel. */
+document.addEventListener("click",e=>{
+ const btn=e.target instanceof Element?e.target.closest('[data-act="toggletoolmovement"]'):null;
+ if(!btn)return;
+ e.preventDefault();e.stopImmediatePropagation();
+ const panel=btn.nextElementSibling;
+ if(!panel||!panel.classList.contains("tool-movement-panel"))return;
+ const open=panel.hidden;panel.hidden=!open;btn.setAttribute("aria-expanded",String(open));
+},true);
+
 /* Optional quick stock movement panel: closed until the user explicitly opens it. */
 document.addEventListener("click",e=>{
   const openBtn=e.target instanceof Element ? e.target.closest('#det [data-act="togglequickstock"]') : null;
@@ -1619,7 +1629,7 @@ function toolMovementPanelHtml(item){
  '<label class="wide">Purpose / Remarks<textarea id="tool-move-remarks" rows="2" placeholder="Optional details">'+esc(editRecord?.remarks||"")+'</textarea></label>'+
  (form==="return"?'<label class="wide">Missing Parts / Defect Details<textarea id="tool-move-defects" rows="2" placeholder="List missing parts or damage, if any">'+esc(editRecord?.defects||"")+'</textarea></label><label class="wide">Optional Return Condition Photo<input id="tool-return-photo" type="file" accept="image/jpeg,image/png,image/webp"><small id="tool-return-photo-name" class="mu">'+(editRecord?.returnPhotoUrl?"Existing return photo is saved. Select a new photo only to replace it.":"Optional · JPG, PNG, or WEBP · maximum 10 MB")+'</small></label>':'')+
  '</div><div class="tool-movement-actions" style="margin-top:10px"><button type="button" class="p" data-act="savetoolmovement" data-tool-type="'+form+'">'+(editing?"Update ":"Save ")+(form==="issue"?"Issue":form==="borrow"?"Borrowing":"Return")+' Form</button><button type="button" data-act="canceltoolmovement">Cancel</button></div></div>':'';
- return '<div class="tool-movement-panel"><strong>Tool Movement Forms</strong><p class="mu" style="margin:4px 0 10px;font-size:13px">Current tool status: <b>'+esc(status)+'</b>. Complete a form, save it, then print it for signatures.</p>'+
+ return '<div class="tool-movement-wrap"><button type="button" class="tool-movement-toggle" data-act="toggletoolmovement" aria-expanded="false" style="width:100%;text-align:left">↔ Tool Movement Forms</button><div class="tool-movement-panel" hidden style="margin-top:8px"><strong>Tool Movement Forms</strong><p class="mu" style="margin:4px 0 10px;font-size:13px">Current tool status: <b>'+esc(status)+'</b>. Complete a form, save it, then print it for signatures.</p>'+
  '<div class="tool-movement-actions"><button type="button" data-act="toolform" data-tool-type="issue">＋ Issue Tool</button><button type="button" data-act="toolform" data-tool-type="borrow">＋ Borrow Tool</button><button type="button" data-act="toolform" data-tool-type="return">＋ Return Tool</button></div><div class="tool-movement-actions" style="margin-top:8px"><span style="flex:1 1 100%;font-size:12px;color:var(--mu)">Condition update (after inspection):</span><button type="button" data-act="settoolstatus" data-status="New">New</button><button type="button" data-act="settoolstatus" data-status="Good">Good</button><button type="button" data-act="settoolstatus" data-status="Defective">Defective</button></div>'+formHtml+
  (records.length?'<h4 style="margin:13px 0 6px">Saved movement forms</h4><div class="tool-movement-history">'+[...records].sort((a,b)=>{if(String(a.id)===focusedToolRecordId)return -1;if(String(b.id)===focusedToolRecordId)return 1;return String(b.createdAt||"").localeCompare(String(a.createdAt||""))}).map(r=>'<div class="tool-movement-record" '+(String(r.id)===focusedToolRecordId?'data-tool-record-focus="1" style="border:2px solid var(--ac);background:var(--ac2);padding:9px;border-radius:8px"':'')+'><span><b>'+esc(labels[r.type]||r.type)+'</b><br><small>Ref: '+esc(r.id)+'</small><br>'+esc(r.person||"—")+' · '+esc(r.date||"—")+'</span><div class="tool-movement-actions"><button type="button" data-act="printtoolrecord" data-tool-record="'+esc(r.id)+'">Print</button><button type="button" data-act="edittoolrecord" data-tool-record="'+esc(r.id)+'">Edit</button><button type="button" data-act="deletetoolrecord" data-tool-record="'+esc(r.id)+'">Delete</button></div></div>').join("")+'</div>':'<p class="mu" style="margin:10px 0 0;font-size:13px">No issue, borrowing, or return forms saved yet.</p>')+
  '</div>';
@@ -2063,7 +2073,7 @@ function additionalSectionRows(i){
     const sections=alphaNames([...new Set([...(SUBS[a.cat]||[]),...S.items.flatMap(x=>itemAssignments(x).filter(v=>v.cat===a.cat&&v.sub).map(v=>v.sub))])]);
     const children=alphaNames([...new Set([...(SUB2S[a.cat]&&SUB2S[a.cat][a.sub]||[]),...S.items.flatMap(x=>itemAssignments(x).filter(v=>v.cat===a.cat&&v.sub===a.sub&&v.sub2).map(v=>v.sub2))])]);
     return '<div class="row" style="gap:6px;margin:7px 0;align-items:center"><select data-extra-cat="'+index+'" aria-label="Additional tab">'+CATS.map((c,k)=>isDel(k)?'':'<option value="'+k+'"'+(k===a.cat?' selected':'')+'>'+esc(c)+'</option>').join("")+'</select><select data-extra-sub="'+index+'" aria-label="Additional section">'+opts(sections,a.sub)+'</select><select data-extra-sub2="'+index+'" aria-label="Additional sub-tab"><option value="">All / no sub-tab</option>'+children.map(v=>'<option value="'+esc(v)+'"'+(v===a.sub2?' selected':'')+'>'+esc(v)+'</option>').join("")+'</select><button type="button" data-removesection="'+index+'" aria-label="Remove additional section">×</button></div>';
-  }).join("")+'</div>';
+  }).join("")+'</div></div>';
 }
 
 function assignmentPicker(item,mode){
