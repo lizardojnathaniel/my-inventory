@@ -532,18 +532,6 @@ body.view #det .viewmeta{
 #action-feedback[data-type="success"]{border-color:#16834a;background:#eaf8ef;color:#105b34}
 #action-feedback[hidden]{display:none}
 
-/* In-app print preview shared by browser and Electron desktop */
-#print-preview-modal{position:fixed;inset:0;z-index:10050;background:rgba(4,13,27,.82);display:none;flex-direction:column;padding:12px;gap:10px}
-#print-preview-modal.open{display:flex}
-#print-preview-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:9px;padding:10px 12px;background:var(--card,#fff);color:var(--tx,#142033);border-radius:12px}
-#print-preview-toolbar label{display:flex;align-items:center;gap:6px;font-size:13px}
-#print-preview-toolbar select{min-height:36px;max-width:145px}
-#print-preview-toolbar .spacer{flex:1}
-#print-preview-frame{width:100%;flex:1;min-height:0;border:0;border-radius:10px;background:#fff}
-#print-preview-modal .pp-title{font-weight:750;margin-right:8px}
-@media(max-width:600px){#print-preview-modal{padding:6px;gap:6px}#print-preview-toolbar{gap:6px;padding:8px}#print-preview-toolbar label{font-size:12px}#print-preview-toolbar select{max-width:110px;min-height:34px}#print-preview-toolbar button{padding:7px 9px}}
-@media print{#print-preview-modal{display:none!important}}
-
 /* Dashboard adaptation: supplied mockup structure and color language */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 :root{
@@ -1297,18 +1285,6 @@ header .nav-menu-panel #desktop-update-button[hidden]{display:none!important}
 <main id="fm" hidden><section id="ft" style="grid-column:1/-1"></section></main>
 <main id="qm" hidden><section id="qx" style="grid-column:1/-1"></section></main>
 <main id="pm" hidden><section id="pln" style="grid-column:1/-1"></section></main>
-<div id="print-preview-modal" role="dialog" aria-modal="true" aria-label="Print preview">
- <div id="print-preview-toolbar">
-  <span class="pp-title">Print Preview</span>
-  <label>Paper <select id="pp-paper"><option value="A4">A4</option><option value="Letter">Letter</option></select></label>
-  <label>Orientation <select id="pp-orientation"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></label>
-  <label>Margins <select id="pp-margin"><option value="10mm">Normal</option><option value="5mm">Narrow</option><option value="18mm">Wide</option></select></label>
-  <span class="spacer"></span>
-  <button type="button" id="pp-close">Close</button>
-  <button type="button" class="p" id="pp-print">Print / Save PDF</button>
- </div>
- <iframe id="print-preview-frame" title="Printable report preview"></iframe>
-</div>
 <div id="lbl"></div>
 
 <div id="batch-qty-pad" role="dialog" aria-modal="true" aria-labelledby="qpad-title">
@@ -1544,7 +1520,7 @@ function showActionFeedback(message,type="error"){
   actionFeedbackTimer=setTimeout(()=>{box.hidden=true},10000);
 }
 
-/* Force all report print controls through the in-app preview before any legacy print handler can run. */
+/* Route report print controls directly to the system print dialog. */
 document.addEventListener("click",e=>{
   const target=e.target instanceof Element?e.target:null;
   if(!target)return;
@@ -1558,7 +1534,7 @@ document.addEventListener("click",e=>{
   const id=stock?"list":history?"item-details-content":report?"rep":"ft";
   const title=stock?"Pioneer 1 - Stock List":history?"Pioneer 1 - Item History":report?"Pioneer 1 - Transaction Report":"Pioneer 1 - Stock Forecast";
   try{openMobilePrint(id,title)}
-  catch(error){console.error("In-app print preview failed:",error);stat("Print preview could not be opened. Please try again.");}
+  catch(error){console.error("Direct printing failed:",error);stat("The printer dialog could not be opened. Please try again.");}
 },true);
 
 /* Keep the add-item fields collapsed until explicitly requested. */
