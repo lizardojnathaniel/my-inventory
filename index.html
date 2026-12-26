@@ -1924,7 +1924,7 @@ function toolMovementPanelHtml(item){
 }
 function printToolMovement(item,record){
  const info=item.toolInfo||{},labels={issue:"TOOL ISSUE FORM",borrow:"TOOL BORROWING FORM",return:"TOOL RETURN FORM"};
- const toolPhoto=Array.isArray(item.images)?item.images.find(p=>p&&typeof p.url==="string"&&/^https:\/\/res\.cloudinary\.com\/dg0tuchb\//.test(p.url)):null;
+ const toolPhoto=getItemDisplayPhoto(item);
  const field=(label,value)=>'<div style="border-bottom:1px solid #aab4c0;padding:8px 4px;min-height:35px"><small style="display:block;color:#526173;font-size:10px;text-transform:uppercase;font-weight:700">'+label+'</small><b>'+esc(value||"")+'</b></div>';
  const signature=(label)=>'<div style="margin-top:44px;width:46%;display:inline-block;vertical-align:top;border-top:1px solid #111;padding-top:7px;text-align:center;font-size:11px">'+label+'<br>Signature / Date</div>';
  const qrImage="https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data="+encodeURIComponent(toolMovementUrl(record));
@@ -2411,7 +2411,7 @@ function repRows(){const r=[];S.items.forEach(i=>{if(rsel.length){if(!rsel.inclu
 function openMobilePrint(targetId,title){
   const source=$(targetId);
   if(!source){stat("The content to print could not be found.");return}
-  const paper="A4",orientation=(targetId==="list"?"portrait":"landscape"),margin="10mm";
+  const paper="A4",orientation="portrait",margin="10mm";
   // Snapshot the opened report so changing print settings cannot pick up a re-rendered panel.
   let previewContent=source.innerHTML;
   if(targetId==="list"){
