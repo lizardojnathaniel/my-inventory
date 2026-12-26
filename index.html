@@ -1406,9 +1406,65 @@ function tabBar(){
   return `<button class="tab${cat===-1?" on":""}" role="tab" data-tab="-1">All Items<span>${S.items.length}</span></button>`+orderedCatIndexes().map(i=>{const c=CATS[i],label=c==="Tools"?"Tools END USE":c;return isDel(i)?"":`<button class="tab${i===cat?" on":""}" role="tab" data-tab="${i}">${esc(label)}<span>${S.items.filter(x=>assignedToTab(x,i)).length}</span></button>`}).join("")+rq;
 }
 
+/* Persistent local cache for Cloudinary inventory photos. This uses IndexedDB,
+   not Firestore, so viewing/caching images adds no Firestore reads or writes. */
+const PHOTO_CACHE_DB="pioneer1-photo-cache-v1";
+let photoDbPromise=null,photoWarmRunning=false;
+const photoFetches=new Map(),photoWarmScheduled=new Set(),photoWarmQueue=[];
+function openPhotoCacheDb(){
+ if(!window.indexedDB)return Promise.resolve(null);
+ if(photoDbPromise)return photoDbPromise;
+ photoDbPromise=new Promise((resolve,reject)=>{
+  const request=indexedDB.open(PHOTO_CACHE_DB,1);
+  request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains("photos"))db.createObjectStore("photos",{keyPath:"url"});};
+  request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);
+ }).catch(()=>null);
+ return photoDbPromise;
+}
+async function readCachedPhoto(url){
+ const db=await openPhotoCacheDb();if(!db)return null;
+ return new Promise(resolve=>{try{const tx=db.transaction("photos","readonly"),request=tx.objectStore("photos").get(url);request.onsuccess=()=>resolve(request.result&&request.result.blob instanceof Blob?request.result.blob:null);request.onerror=()=>resolve(null);}catch(e){resolve(null);}});
+}
+async function storeCachedPhoto(url,blob){
+ const db=await openPhotoCacheDb();if(!db)return false;
+ return new Promise(resolve=>{try{const tx=db.transaction("photos","readwrite");tx.objectStore("photos").put({url,blob,savedAt:Date.now()});tx.oncomplete=()=>resolve(true);tx.onerror=()=>resolve(false);tx.onabort=()=>resolve(false);}catch(e){resolve(false);}});
+}
+function optimizedPhotoUrl(url){return url.replace("/upload/","/upload/f_auto,q_auto,w_1400,c_limit/");}
+async function getCachedOrFetchPhoto(url){
+ const cached=await readCachedPhoto(url);if(cached)return cached;
+ if(!navigator.onLine)return null;
+ if(photoFetches.has(url))return photoFetches.get(url);
+ const task=(async()=>{try{const response=await fetch(optimizedPhotoUrl(url),{mode:"cors",credentials:"omit"});if(!response.ok)return null;const blob=await response.blob();if(!blob.type.startsWith("image/"))return null;await storeCachedPhoto(url,blob);return blob;}catch(e){return null;}})();
+ photoFetches.set(url,task);try{return await task;}finally{photoFetches.delete(url);}
+}
+function showCachedPhoto(img,url){
+ if(!img||!url||img.dataset.photoCacheLoaded===url)return;
+ img.dataset.photoCacheLoaded=url;
+ getCachedOrFetchPhoto(url).then(blob=>{
+  if(!img.isConnected||(img.dataset.photoCacheUrl&&img.dataset.photoCacheUrl!==url))return;
+  if(blob){const previous=img.dataset.photoObjectUrl;if(previous)URL.revokeObjectURL(previous);const objectUrl=URL.createObjectURL(blob);img.dataset.photoObjectUrl=objectUrl;img.src=objectUrl;}
+  else if(navigator.onLine)img.src=url;else img.removeAttribute("src");
+ }).catch(()=>{if(img.isConnected&&navigator.onLine)img.src=url;});
+}
+function bindCachedPhotoImages(root){
+ const scope=root||document;
+ if(scope.matches&&scope.matches("img[data-photo-cache-url]"))showCachedPhoto(scope,scope.dataset.photoCacheUrl);
+ if(scope.querySelectorAll)scope.querySelectorAll("img[data-photo-cache-url]").forEach(img=>showCachedPhoto(img,img.dataset.photoCacheUrl));
+}
+function warmInventoryPhotoCache(items){
+ if(!navigator.onLine||!window.indexedDB||!Array.isArray(items))return;
+ for(const item of items){for(const photo of (Array.isArray(item.images)?item.images:[])){const url=photo&&photo.url;if(typeof url==="string"&&/^https:\/\/res\.cloudinary\.com\/dg0tuchb\//.test(url)&&!photoWarmScheduled.has(url)){photoWarmScheduled.add(url);photoWarmQueue.push(url);}}}
+ if(photoWarmRunning)return;photoWarmRunning=true;
+ (async()=>{while(photoWarmQueue.length){const batch=photoWarmQueue.splice(0,2);await Promise.all(batch.map(url=>getCachedOrFetchPhoto(url)));await new Promise(resolve=>setTimeout(resolve,120));}photoWarmRunning=false;})();
+}
+const photoCacheObserver=new MutationObserver(records=>{for(const record of records){for(const node of record.addedNodes){if(node.nodeType===1)bindCachedPhotoImages(node);}}});
+photoCacheObserver.observe(document.documentElement,{childList:true,subtree:true});
+window.addEventListener("online",()=>{photoWarmScheduled.clear();warmInventoryPhotoCache(S.items);});
 function render(){
   $("tabs").innerHTML=tabBar();
   renderList();renderDet();
+  warmInventoryPhotoCache(S.items);
+  bindCachedPhotoImages(document);
 }
 /* Live dashboard layer inspired by the supplied Rig Site Inventory mockup.
    It decorates existing inventory rows; it never substitutes demo data. */
@@ -1982,8 +2038,8 @@ function renderList(){
     <div class="tools-register-head"><div><h3>Tool Register</h3><p>Compact photo list · Select once for a quick preview, double-click for full details.</p></div></div>
     <div class="tools-kpis"><div class="tools-kpi"><strong>${items.length}</strong><span>Tools shown</span></div><div class="tools-kpi"><strong>${items.filter(x=>toolRegisterStatus(x)==="available").length}</strong><span>Available</span></div><div class="tools-kpi"><strong>${items.filter(x=>toolRegisterStatus(x)!=="available").length}</strong><span>Issued / unavailable</span></div></div>
     <div class="tools-controls"><input id="tools-search" type="search" value="${esc(q)}" placeholder="Search tool, brand, serial or model number" aria-label="Search tools"><button type="button" class="tools-filter${toolsFilter==="all"?" active":""}" data-tools-filter="all">All</button><button type="button" class="tools-filter${toolsFilter==="available"?" active":""}" data-tools-filter="available">Available</button><button type="button" class="tools-filter${toolsFilter==="issued"?" active":""}" data-tools-filter="issued">Issued</button></div>
-    ${items.length?`<div class="tools-list">${items.map(i=>{const photo=getItemDisplayPhoto(i);const info=i.toolInfo||{};const status=toolRegisterStatus(i);return '<div class="tool-row'+(i.id===sel?' sel':'')+'" tabindex="0" role="button" aria-label="Open '+esc(i.name)+'" data-item="'+esc(i.id)+'"><div class="tool-thumb">'+(photo?'<img src="'+esc(photo.url)+'" alt="">':'🔧')+'</div><div class="tool-main"><div class="tool-name">'+esc(i.name)+'</div><div class="tool-meta">'+(i.brand?'<span>'+esc(i.brand)+'</span>':'')+(info.model?'<span>Model: '+esc(info.model)+'</span>':'')+(info.serial?'<span>S/N: '+esc(info.serial)+'</span>':'')+(i.loc?'<span>'+esc(i.loc)+'</span>':'')+'</div></div><span class="tool-status '+status+'">'+(String(i.toolStatus||"").trim()||(status==="available"?"Good":status==="issued"?"Issued":"Unavailable"))+'</span><span class="tool-chevron" aria-hidden="true">›</span></div>';}).join("")}</div>`:`<p class="mu">${q?"No tools match your search.":"No tools registered in Tools END USE yet. Add the first tool above."}</p>`}
-  </div>`:items.length?`<div class="scroll inventory-photo-list"><table><thead><tr><th>Item</th><th class="n">In stock</th></tr></thead><tbody>${items.map((i,ix)=>grpHdr(items,ix)+`<tr class="it inventory-photo-row${i.id===sel?" sel":""}" tabindex="0" role="button" aria-label="View details for ${esc(i.name)}" data-item="${esc(i.id)}"><td><div class="inventory-photo-cell"><span class="inventory-item-thumb">${(()=>{const p=getItemDisplayPhoto(i);return p?`<img src="${esc(p.url)}" alt="" loading="lazy">`:"<span aria-hidden=\"true\">▧</span>"})()}</span><span class="inventory-item-info"><strong>${esc(i.name)}</strong><span class="inventory-item-meta">${[i.brand?"Brand: "+i.brand:"",i.jde?"JDE: "+i.jde:"",i.pn?"P/N "+i.pn:"",i.loc?"Loc: "+i.loc:"",cat===-1?(CATS[i.cat]||"")+(i.sub?" / "+i.sub:""):""].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join("")}</span></span></div></td><td class="n inventory-qty">${bal(i)} <span class="mu">${esc(unitFor(bal(i),i.unit))}</span></td></tr>`).join("")}</tbody></table></div>`:`<p class="mu">${q?"No items match your search.":"No items in this tab yet. Add the first item above."}</p>`}`;
+    ${items.length?`<div class="tools-list">${items.map(i=>{const photo=getItemDisplayPhoto(i);const info=i.toolInfo||{};const status=toolRegisterStatus(i);return '<div class="tool-row'+(i.id===sel?' sel':'')+'" tabindex="0" role="button" aria-label="Open '+esc(i.name)+'" data-item="'+esc(i.id)+'"><div class="tool-thumb">'+(photo?'<img data-photo-cache-url="'+esc(photo.url)+'" alt="">':'🔧')+'</div><div class="tool-main"><div class="tool-name">'+esc(i.name)+'</div><div class="tool-meta">'+(i.brand?'<span>'+esc(i.brand)+'</span>':'')+(info.model?'<span>Model: '+esc(info.model)+'</span>':'')+(info.serial?'<span>S/N: '+esc(info.serial)+'</span>':'')+(i.loc?'<span>'+esc(i.loc)+'</span>':'')+'</div></div><span class="tool-status '+status+'">'+(String(i.toolStatus||"").trim()||(status==="available"?"Good":status==="issued"?"Issued":"Unavailable"))+'</span><span class="tool-chevron" aria-hidden="true">›</span></div>';}).join("")}</div>`:`<p class="mu">${q?"No tools match your search.":"No tools registered in Tools END USE yet. Add the first tool above."}</p>`}
+  </div>`:items.length?`<div class="scroll inventory-photo-list"><table><thead><tr><th>Item</th><th class="n">In stock</th></tr></thead><tbody>${items.map((i,ix)=>grpHdr(items,ix)+`<tr class="it inventory-photo-row${i.id===sel?" sel":""}" tabindex="0" role="button" aria-label="View details for ${esc(i.name)}" data-item="${esc(i.id)}"><td><div class="inventory-photo-cell"><span class="inventory-item-thumb">${(()=>{const p=getItemDisplayPhoto(i);return p?`<img data-photo-cache-url="${esc(p.url)}" alt="" loading="lazy">`:"<span aria-hidden=\"true\">▧</span>"})()}</span><span class="inventory-item-info"><strong>${esc(i.name)}</strong><span class="inventory-item-meta">${[i.brand?"Brand: "+i.brand:"",i.jde?"JDE: "+i.jde:"",i.pn?"P/N "+i.pn:"",i.loc?"Loc: "+i.loc:"",cat===-1?(CATS[i.cat]||"")+(i.sub?" / "+i.sub:""):""].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join("")}</span></span></div></td><td class="n inventory-qty">${bal(i)} <span class="mu">${esc(unitFor(bal(i),i.unit))}</span></td></tr>`).join("")}</tbody></table></div>`:`<p class="mu">${q?"No items match your search.":"No items in this tab yet. Add the first item above."}</p>`}`;
 }
 function stockControlsHtml(i){
   return `<div class="noprint mo stock-controls" style="margin:12px 0"><button type="button" data-act="togglestocksettings" aria-expanded="false" aria-controls="stockStatusForm" style="width:100%;text-align:left">⚙ Stock Status & Alert</button><div id="stockStatusForm" hidden style="margin-top:8px;padding:12px;border:1px solid var(--bd);border-radius:10px;background:var(--sf)"><h3 style="margin:0 0 8px">Stock status and alert</h3>${bal(i)<=0?`<label style="margin-bottom:8px">Zero-stock status <select id="availabilityStatus"><option value=""${!i.availabilityStatus?" selected":""}>Out of stock</option><option value="FMR Submitted"${i.availabilityStatus==="FMR Submitted"?" selected":""}>FMR Submitted</option><option value="Available in Drilling Yard"${i.availabilityStatus==="Available in Drilling Yard"?" selected":""}>Available in Drilling Yard</option></select></label>`:""}<label>Low-stock trigger quantity <input id="triggerQty" type="number" min="0" step="1" value="${itemTrigger(i)}" style="width:110px"></label><button type="button" class="p" data-act="savestocksettings" style="margin-top:8px">Save status / trigger</button><p class="mu" style="margin:6px 0 0">Low stock is flagged when the balance is at or below this quantity. Zero-stock status does not add stock to the balance.</p></div></div>`;
@@ -2035,7 +2091,7 @@ function renderDet(){
       ${i.images.map((p,n)=>({p,n})).filter(x=>x.p&&typeof x.p.url==="string"&&/^https:\/\/res\.cloudinary\.com\/dg0tuchb\//.test(x.p.url)).map(({p,n})=>`
         <div class="photo-card">
           <a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">
-            <img src="${esc(p.url)}" alt="${esc(i.name)} photo ${n+1}" loading="lazy">
+            <img data-photo-cache-url="${esc(p.url)}" alt="${esc(i.name)} photo ${n+1}" loading="lazy">
           </a>
           <button type="button" class="photo-select-btn mo${p.url===getItemDisplayPhoto(i)?.url?" is-selected":""}" data-photo-select="${n}">${p.url===getItemDisplayPhoto(i)?.url?"✓ Display photo":"Use in inventory list"}</button>
           <button type="button" class="photo-delete-btn mo" data-photo-delete="${n}">Delete photo</button>
@@ -2069,7 +2125,7 @@ let photoGallery=[],photoIndex=0,photoStart=null,photoPointers=new Map(),photoPi
 function photoViewerShow(){
  const v=$("photo-viewer"),img=v.querySelector("img");
  const p=photoGallery[photoIndex];if(!p)return;
- img.src=p.url;img.alt=(find(sel)?.name||"Item")+" photo "+(photoIndex+1);
+ showCachedPhoto(img,p.url);img.alt=(find(sel)?.name||"Item")+" photo "+(photoIndex+1);
  img.style.transform="scale(1)";photoPinchScale=1;
  v.querySelector(".pv-count").textContent=(photoIndex+1)+" of "+photoGallery.length;
  v.querySelector(".pv-prev").hidden=photoGallery.length<2;
