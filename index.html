@@ -94,7 +94,7 @@ header .nav-group>summary::-webkit-details-marker{display:none}
 header .nav-group>summary:hover,header .nav-group[open]>summary{background:#2d527d;border-color:#8ba9ca}
 header .nav-icon{width:18px;height:18px;flex:0 0 18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 header .nav-group .nav-menu-panel{min-width:190px}
-header .nav-menu-panel button{display:flex;align-items:center;gap:9px;width:100%;text-align:left;min-height:40px}
+header .nav-menu-panel button{display:flex;align-items:center;gap:9px;width:100%;text-align:left;min-height:40px}header #return-inventory{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:9px 13px;background:#2678e5;border:1px solid #5798ed;color:#fff;border-radius:9px;font-weight:750}header #return-inventory svg{width:17px;height:17px;flex:0 0 17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}header #return-inventory:hover{background:#3989f2}
 header .nav-chevron{font-size:11px;opacity:.8}
 @media(max-width:800px){header .nav-group>summary{min-height:44px;padding:9px 10px;font-size:13px}header .nav-group .nav-menu-panel{min-width:210px}}
 @media(max-width:600px){header .nav-group{flex:1 1 calc(50% - 8px)}header .nav-group>summary{justify-content:center;width:100%;min-height:46px}header .nav-group .nav-menu-panel{min-width:min(240px,calc(100vw - 28px))}}
@@ -1281,7 +1281,7 @@ header .nav-menu-panel #desktop-update-button[hidden]{display:none!important}
 <details class="nav-menu nav-group"><summary><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h17"/><path d="M8 16v-5M13 16V7M18 16V3"/></svg><span>Reports</span><span class="nav-chevron">▾</span></summary><div class="nav-menu-panel"><button id="rpt">Date report</button><button id="csv">Export CSV</button><button id="xex">Export Excel</button></div></details>
 <details class="nav-menu"><summary>Data ▾</summary><div class="nav-menu-panel"><button id="exp" class="mo">Backup</button><button id="imp">Restore</button><button id="ximp">Import Excel</button></div></details>
 <input id="xfile" type="file" accept=".xlsx,.xls" hidden>
-<details class="nav-menu nav-account"><summary>Account ▾</summary><div class="nav-menu-panel"><button id="inv-theme-toggle" type="button" class="inv-theme-toggle" aria-label="Change inventory appearance" title="Appearance: Auto">☾ <span>Auto</span></button><button id="out">Log out</button><button id="desktop-update-button" type="button" hidden>Check for Updates</button></div></details><input id="file" type="file" accept=".json" hidden>
+<details class="nav-menu nav-account"><summary>Account ▾</summary><div class="nav-menu-panel"><button id="inv-theme-toggle" type="button" class="inv-theme-toggle" aria-label="Change inventory appearance" title="Appearance: Auto">☾ <span>Auto</span></button><button id="out">Log out</button><button id="desktop-update-button" type="button" hidden>Check for Updates</button></div></details><button id="return-inventory" type="button" hidden title="Return to the main inventory"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5M9 21v-7h6v7"/></svg><span>Return to Inventory</span></button><input id="file" type="file" accept=".json" hidden>
 </header>
 <div id="action-feedback" role="alert" aria-live="assertive" hidden></div>
 <nav id="tabs" role="tablist"></nav>
@@ -1812,11 +1812,11 @@ document.addEventListener("input",e=>{if(e.target&&e.target.id==="tools-search")
 document.addEventListener("click",e=>{const f=e.target instanceof Element?e.target.closest("#list [data-tools-filter]"):null;if(f){toolsFilter=f.dataset.toolsFilter||"all";renderList();return}});
 document.addEventListener("click",async e=>{
   const tab=e.target.closest("#tabs [data-tab]");
-  if(tab){cat=Number(tab.dataset.tab);sub="ALL";sub2="ALL";dashboardFilter="";armed=null;render();return}
+  if(tab){cat=Number(tab.dataset.tab);sub="ALL";sub2="ALL";dashboardFilter="";q="";if($("q"))$("q").value="";armed=null;render();return}
   const sectionTab=e.target.closest("#list [data-sub]");
-  if(sectionTab){sub=sectionTab.dataset.sub;sub2="ALL";sel=null;armed=null;render();return}
+  if(sectionTab){sub=sectionTab.dataset.sub;sub2="ALL";q="";if($("q"))$("q").value="";sel=null;armed=null;render();return}
   const nestedTab=e.target.closest("#list [data-sub2]");
-  if(nestedTab){sub2=nestedTab.dataset.sub2;sel=null;armed=null;render();return}
+  if(nestedTab){sub2=nestedTab.dataset.sub2;q="";if($("q"))$("q").value="";sel=null;armed=null;render();return}
   const action=e.target.closest('#list [data-act], #item-details-content [data-act], #det [data-act]');
   if(!action)return;
   const act=action.dataset.act;
@@ -1839,7 +1839,7 @@ document.addEventListener("click",async e=>{
     if(existing){const idx=item.toolMovements.findIndex(r=>String(r.id)===editingId);if(idx>=0)item.toolMovements[idx]=record}else item.toolMovements.push(record);
     if(type==="issue")item.toolStatus="Issued";
     else if(type==="borrow")item.toolStatus="Borrowed";
-    else {item.toolStatus="Returned";item.toolCondition=record.condition||"Needs Inspection";}
+    else {const condition=String(record.condition||"Needs Inspection");item.toolStatus=condition==="Good"?"Good":condition==="Defective"?"Defective":"Needs Inspection";item.toolCondition=item.toolStatus;}
     toolFormMode=null;toolReturnPhotoFile=null;save();render();renderDet();stat((type==="issue"?"Issue":type==="borrow"?"Borrowing":"Return")+(existing?" form updated.":" form saved.")+" You can print it for signatures.");return;
   }
   if(act==="printtoolrecord"){
@@ -2590,13 +2590,14 @@ let tv=false,fv=false,qv=false,pview=false;
 let plannerSearch="",plannerTab="ALL",plannerSub="ALL",plannerSub2="ALL";
 function showView(v){
   rv=v==="rep";bv=v==="batch";tv=v==="tabs";fv=v==="fc";qv=v==="req";pview=v==="planner";
-  $("mn").hidden=v!=="inv";$("rm").hidden=!rv;$("bm").hidden=!bv;$("tm").hidden=!tv;$("fm").hidden=!fv;$("qm").hidden=!qv;$("pm").hidden=!pview;
+  const returnButton=$("return-inventory");if(returnButton)returnButton.hidden=v==="inv";
+   $("mn").hidden=v!=="inv";$("rm").hidden=!rv;$("bm").hidden=!bv;$("tm").hidden=!tv;$("fm").hidden=!fv;$("qm").hidden=!qv;$("pm").hidden=!pview;
   $("tabs").hidden=v!=="inv";$("q").hidden=v!=="inv";
-  $("rpt").textContent=rv?"Back to inventory":"Date report";
-  $("bwb").textContent=bv?"Back to inventory":"Batch withdraw";
-  $("tmb").textContent=tv?"Back to inventory":"Manage END USES";
-  $("fcb").textContent=fv?"Back to inventory":"Forecast";
-  $("plnb").textContent=pview?"Back to inventory":"Stock Planner";
+  $("rpt").textContent="Date report";
+  $("bwb").textContent="Batch withdraw";
+  $("tmb").textContent="Manage END USES";
+  $("fcb").textContent="Forecast";
+  $("plnb").textContent="Stock Planner";
   if(bv&&!bl.length){bh.d=today();bmsg=""}
   if(typeof reqBadge==="function")reqBadge();
   if(rv)renderRep();if(bv)renderBatch();if(tv)renderTabsMgr();if(fv)renderFc();if(qv&&typeof renderReq==="function")renderReq();if(pview)renderPlanner();
@@ -2606,6 +2607,8 @@ $("bwb").onclick=()=>{if(role==="master")showView(bv?"inv":"batch")};
 $("tmb").onclick=()=>{if(role==="master")showView(tv?"inv":"tabs")};
 $("fcb").onclick=()=>showView(fv?"inv":"fc");
 $("plnb").onclick=()=>{if(role==="master")showView(pview?"inv":"planner")};
+$("return-inventory").onclick=()=>showView("inv");
+document.addEventListener("click",e=>{const choice=e.target instanceof Element?e.target.closest("header .nav-menu-panel button"):null;if(choice){const menu=choice.closest("details");if(menu)setTimeout(()=>{menu.open=false},0)}});
 
 function plannerUsage(item){
   const tx=Array.isArray(item.tx)?item.tx:[];
